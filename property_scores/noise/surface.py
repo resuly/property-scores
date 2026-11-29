@@ -147,7 +147,8 @@ def _coverage_gap(lat: float, lng: float) -> bool:
 
 
 def _node(lat: float, lng: float, expected: str | None = None,
-          exclude_aircraft: bool = False, aircraft_estimate: bool = True):
+          exclude_aircraft: bool = False, aircraft_estimate: bool = True,
+          syd_anef_2045: bool = False):
     """(noise_score result or None, off-path node explained by a coverage gap).
 
     The second item is only ever True for a transfer expectation: physics has
@@ -159,6 +160,8 @@ def _node(lat: float, lng: float, expected: str | None = None,
             kw["exclude_aircraft"] = True
         if not aircraft_estimate:
             kw["aircraft_estimate"] = False
+        if syd_anef_2045:
+            kw["syd_anef_2045"] = True
         got = noise_score(lat, lng, **kw)
     except Exception:
         logger.warning("noise surface node failed at %s,%s", lat, lng, exc_info=True)
@@ -175,7 +178,8 @@ def noise_surface(lat: float, lng: float, radius_m: int = RADIUS_DEFAULT_M,
                   deadline_s: float = DEADLINE_S,
                   require_path: str | None = None,
                   exclude_aircraft: bool = False,
-                  aircraft_estimate: bool = True) -> dict | None:
+                  aircraft_estimate: bool = True,
+                  syd_anef_2045: bool = False) -> dict | None:
     """Grid of modelled Lden around a point.
 
     Row 0 is the northern edge and column 0 the western edge (row-major, the
@@ -199,6 +203,9 @@ def noise_surface(lat: float, lng: float, radius_m: int = RADIUS_DEFAULT_M,
     `aircraft_estimate_nodes` (present only when non-zero) counts nodes whose
     level includes the overflight estimate. `aircraft_estimate=False` turns
     the overflight feature off for every node (see noise_score).
+    `syd_anef_2045=True` lets every node read the Sydney Airport ANEF 2045
+    bands (see noise_score); absent, each node call is the old one. Echoed
+    as `syd_anef_2045: true` only when set.
     """
     if cells not in CELLS_ALLOWED:
         cells = CELLS_DEFAULT
@@ -232,8 +239,10 @@ def noise_surface(lat: float, lng: float, radius_m: int = RADIUS_DEFAULT_M,
     # worker, which would make the deadline decorative.
     pool = ThreadPoolExecutor(max_workers=CONCURRENCY)
     try:
-        futures = {pool.submit(_node, nlat, nlng, expected,
-                               exclude_aircraft, aircraft_estimate): (r, c)
+        node_args = ((expected, exclude_aircraft, aircraft_estimate, True)
+                     if syd_anef_2045 else
+                     (expected, exclude_aircraft, aircraft_estimate))
+        futures = {pool.submit(_node, nlat, nlng, *node_args): (r, c)
                    for r, c, nlat, nlng in nodes}
         try:
             for fut in as_completed(futures, timeout=deadline_s):
@@ -331,6 +340,12 @@ def noise_surface(lat: float, lng: float, radius_m: int = RADIUS_DEFAULT_M,
         out["aircraft_estimate_nodes"] = estimate_nodes
     if exclude_aircraft:
         out["aircraft_assessment"] = "not_assessed"
+    elif syd_anef_2045:
+        from property_scores.noise.aircraft import syd_2045_signature
+        out["syd_anef_2045"] = True
+        # Which band file the nodes read ("none": not loaded, so no node
+        # carries a Sydney contour); the caller keys its cache on it.
+        out["syd_anef_2045_data"] = syd_2045_signature()
     if not out["model_path_as_configured"]:
         logger.error(
             "noise surface at %s,%s expected lden_source=%s (from %s) but got "

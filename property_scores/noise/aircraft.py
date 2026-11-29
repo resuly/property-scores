@@ -4,8 +4,10 @@ Aircraft noise penalty from national ANEF data.
 Three data layers, queried by state:
 1. VIC — VicPlan ArcGIS (MAEO/AEO overlays, Melbourne + regional airports)
 2. NSW - ePlanning SEPP layer 280 (Western Sydney Airport). Sydney Kingsford
-        Smith has no licensed contour source: a point in the Sydney basin with
-        no other hit returns assessment="not_assessed" (see _SYD_BBOX).
+        Smith: the Sydney Airport ANEF 2045 bands (SACL, 2026-11-30), read
+        only when the caller passes syd_anef_2045=True. Otherwise a point in
+        the Sydney basin with no other hit returns assessment="not_assessed"
+        (see _SYD_BBOX).
 3. QLD — Brisbane Open Data API (Brisbane + Archerfield airports)
         + Gold Coast City Plan v13 FeatureServer layer 94 (Gold Coast / OOL)
 4. WA  — SLIP MapServer layer 77 (Perth Airport SPP 5.1)
@@ -417,6 +419,163 @@ def _in_syd_bbox(lat: float, lng: float) -> bool:
 
 
 # ---------------------------------------------------------------------------
+# NSW - Sydney Kingsford Smith ANEF 2045 (SACL, received 2026-11-30)
+# ---------------------------------------------------------------------------
+# The Sydney Airport Master Plan 2045 team sent the ANEF 2045 contours on
+# 2026-11-30 in reply to DA Leads' written description of the use. The band
+# file is built by DA Leads (tiles/scripts/import_syd_anef_2045.py there) from
+# the delivered shapefile: four MultiPolygon bands 20-25, 25-30, 30-35 and 35+,
+# each with the next contour cut out as holes, so a point lies in at most one.
+#
+# Read ONLY when the caller asks for it per request (syd_anef_2045=True).
+# Whether a surface may use these contours is DA Leads' call
+# (web/aircraft_noise_rights.py there: a default-off switch, and contract keys
+# whose Schedule A does not name the source never ask). Without the
+# parameter every result is byte-identical to the Sydney honesty gate above.
+_SYD_2045_FILE = "syd_anef_2045_bands.geojson"
+_SYD_2045_SOURCE = "syd_anef_2045"
+_SYD_2045_BANDS = ((20, 25), (25, 30), (30, 35), (35, None))
+# sha256 of the one band file built from the 2026-11-30 delivery. The file
+# itself is never committed here (this repository is public and the contours
+# are SACL's); only its hash is. A file with any other bytes is refused, so a
+# truncated, edited or half-written copy cannot answer a Sydney point.
+_SYD_2045_SHA256 = (
+    "e61a3e91896cecd929d7393e8b5c06b91147c9f0a47b2f111f869d6938c729b2")
+_syd2045_loaded = False
+_syd2045_features: list = []
+_syd2045_sha = "none"
+_syd2045_lock = threading.Lock()
+
+
+def _finite_pair(pt) -> bool:
+    return (isinstance(pt, (list, tuple)) and len(pt) >= 2
+            and all(isinstance(v, (int, float)) and not isinstance(v, bool)
+                    and math.isfinite(v) for v in pt[:2]))
+
+
+def _bands_valid(data) -> bool:
+    """Exactly the four bands, each a non-empty MultiPolygon whose every
+    ring is closed and made of at least four finite coordinate pairs."""
+    if not isinstance(data, dict) or data.get("name") != _SYD_2045_SOURCE:
+        return False
+    feats = data.get("features")
+    if not isinstance(feats, list) or len(feats) != len(_SYD_2045_BANDS):
+        return False
+    for feat, (lo, hi) in zip(feats, _SYD_2045_BANDS):
+        props = feat.get("properties") if isinstance(feat, dict) else None
+        geom = feat.get("geometry") if isinstance(feat, dict) else None
+        if not isinstance(props, dict) or not isinstance(geom, dict):
+            return False
+        if (props.get("source") != _SYD_2045_SOURCE
+                or props.get("anef_min") != lo or props.get("anef_max") != hi
+                or geom.get("type") != "MultiPolygon"):
+            return False
+        polys = geom.get("coordinates")
+        if not isinstance(polys, list) or not polys:
+            return False
+        for poly in polys:
+            if not isinstance(poly, list) or not poly:
+                return False
+            for ring in poly:
+                if (not isinstance(ring, list) or len(ring) < 4
+                        or not all(_finite_pair(pt) for pt in ring)
+                        or list(ring[0][:2]) != list(ring[-1][:2])):
+                    return False
+    return True
+
+
+def _load_syd_2045() -> None:
+    """Load the band file once: pinned bytes, then a full structural check.
+    Any doubt leaves it empty, and empty means not_assessed (never a
+    confident "outside")."""
+    global _syd2045_loaded, _syd2045_features, _syd2045_sha
+    if _syd2045_loaded:
+        return
+    with _syd2045_lock:
+        if _syd2045_loaded:
+            return
+        try:
+            import hashlib
+            path = data_path(_SYD_2045_FILE)
+            if path.exists():
+                raw = path.read_bytes()
+                digest = hashlib.sha256(raw).hexdigest()
+                if digest != _SYD_2045_SHA256:
+                    logger.error("%s sha256 %s is not the pinned delivery; "
+                                 "Sydney stays not_assessed", path, digest)
+                else:
+                    data = json.loads(raw)
+                    if _bands_valid(data):
+                        _syd2045_features = data["features"]
+                        _syd2045_sha = digest[:12]
+                    else:
+                        logger.error("%s failed its structural check; Sydney "
+                                     "stays not_assessed", path)
+        except Exception:
+            logger.exception("could not load %s; Sydney stays not_assessed",
+                             _SYD_2045_FILE)
+        finally:
+            _syd2045_loaded = True
+
+
+def syd_2045_signature() -> str:
+    """Data version of the loaded band file (first 12 hex of its sha256, or
+    "none"): part of the result-cache key, and echoed to the caller as
+    syd_anef_2045_data so it can tell which file answered."""
+    _load_syd_2045()
+    return _syd2045_sha
+
+
+def _in_ring(lat: float, lng: float, ring: list) -> bool:
+    inside = False
+    j = len(ring) - 1
+    for i in range(len(ring)):
+        xi, yi = ring[i][0], ring[i][1]
+        xj, yj = ring[j][0], ring[j][1]
+        if ((yi > lat) != (yj > lat)) and (lng < (xj - xi) * (lat - yi) / (yj - yi) + xi):
+            inside = not inside
+        j = i
+    return inside
+
+
+def _query_syd_2045(lat: float, lng: float) -> dict | None:
+    """The 2045 band containing the point, or None (outside every band).
+
+    Raises LookupError when the band file is not loaded, or when anything at
+    all goes wrong reading it: the caller then keeps the not_assessed gate
+    rather than report a confident miss (or fail the request). Holes are
+    honoured (a point in the 25-30 band is inside the 20-25 outer ring too,
+    and only the hole test keeps it out of that band).
+    """
+    _load_syd_2045()
+    if not _syd2045_features:
+        raise LookupError("syd_anef_2045 bands not loaded")
+    try:
+        for feat in _syd2045_features:
+            for poly in feat["geometry"]["coordinates"]:
+                if not poly or not _in_ring(lat, lng, poly[0]):
+                    continue
+                if any(_in_ring(lat, lng, hole) for hole in poly[1:]):
+                    continue
+                props = feat["properties"]
+                lo, hi = props["anef_min"], props["anef_max"]
+                band = f"{lo}-{hi}" if hi is not None else f"{lo}+"
+                return {
+                    "anef_min": lo,
+                    "anef_max": hi,
+                    "zone_code": f"ANEF {band}",
+                    "zone_desc": (f"Sydney Airport ANEF 2045 forecast: "
+                                  f"ANEF {band}"),
+                    "airfield": "Sydney Airport",
+                    "source": _SYD_2045_SOURCE,
+                }
+    except Exception as exc:
+        logger.exception("syd_anef_2045 lookup failed at %s,%s", lat, lng)
+        raise LookupError("syd_anef_2045 lookup failed") from exc
+    return None
+
+
+# ---------------------------------------------------------------------------
 # Public API
 # ---------------------------------------------------------------------------
 
@@ -427,16 +586,27 @@ def _in_syd_bbox(lat: float, lng: float) -> bool:
 _CIVILIAN_ANEF_STATES = {"VIC", "NSW", "QLD", "WA"}
 
 
-def aircraft_noise_penalty(lat: float, lng: float) -> dict:
-    """Query ANEF zones from all national data sources."""
+def aircraft_noise_penalty(lat: float, lng: float, *,
+                           syd_anef_2045: bool = False) -> dict:
+    """Query ANEF zones from all national data sources.
+
+    ``syd_anef_2045=True`` also reads the Sydney Airport ANEF 2045 bands
+    inside the Sydney box (see _query_syd_2045). Off, the call is exactly
+    the pre-existing one.
+    """
+    if syd_anef_2045:
+        return _aircraft_cached(round(lat, 3), round(lng, 3), True)
     return _aircraft_cached(round(lat, 3), round(lng, 3))
 
 
 @lru_cache(maxsize=256)
-def _aircraft_cached(lat: float, lng: float) -> dict:
+def _aircraft_cached(lat: float, lng: float, syd_anef_2045: bool = False) -> dict:
     state = detect_state(lat, lng)
 
     results: list[dict] = []
+    # True only when the 2045 bands were asked for, apply here and were
+    # actually read: then a miss inside the box is a real "outside".
+    syd_2045_checked = False
 
     # State-specific civilian queries
     if state == "VIC":
@@ -447,6 +617,14 @@ def _aircraft_cached(lat: float, lng: float) -> dict:
         hit = _query_nsw(lat, lng)  # Western Sydney Airport (SEPP layer)
         if hit:
             results.append(hit)
+        if syd_anef_2045 and _in_syd_bbox(lat, lng):
+            try:
+                syd = _query_syd_2045(lat, lng)
+                syd_2045_checked = True
+            except LookupError:
+                syd = None
+            if syd:
+                results.append(syd)
     elif state == "QLD":
         hit = _query_qld(lat, lng)  # Brisbane / Archerfield
         if hit:
@@ -472,7 +650,7 @@ def _aircraft_cached(lat: float, lng: float) -> dict:
         results.append(defence)
 
     if not results:
-        if state == "NSW" and _in_syd_bbox(lat, lng):
+        if state == "NSW" and not syd_2045_checked and _in_syd_bbox(lat, lng):
             # Inside the Sydney basin the civilian contour that matters is SYD's,
             # which we do not hold under licence. Western Sydney, Gold Coast and
             # Defence were all checked and missed, but a miss here says nothing
@@ -508,7 +686,7 @@ def _aircraft_cached(lat: float, lng: float) -> dict:
                 "source": "national",
                 "airport_type": None,
             }
-        return {
+        out = {
             "penalty_db": 0.0,
             "assessment": "no_overlay",
             "zone_code": None,
@@ -520,11 +698,32 @@ def _aircraft_cached(lat: float, lng: float) -> dict:
             "source": "national",
             "airport_type": None,
         }
+        if syd_2045_checked:
+            # Said only when the 2045 bands answered this miss, so the caller
+            # can tell it from a box no_overlay it must not trust.
+            out["syd_anef_2045_data"] = _syd2045_sha
+        return out
 
     # Take worst (highest ANEF)
     worst = max(results, key=lambda r: r["anef_min"])
     anef = worst["anef_min"]
     penalty = _anef_to_penalty(anef)
+
+    if worst.get("source") == _SYD_2045_SOURCE:
+        # Same keys and types as every other hit. The band file states both
+        # edges, so anef_max is filled (None for the open 35+ band).
+        return {
+            "penalty_db": penalty,
+            "zone_code": worst["zone_code"],
+            "zone_desc": worst["zone_desc"],
+            "anef_min": anef,
+            "anef_max": worst["anef_max"],
+            "lga": None,
+            "impact": _anef_impact(anef),
+            "source": _SYD_2045_SOURCE,
+            "airport_type": "civilian",
+            "syd_anef_2045_data": _syd2045_sha,
+        }
 
     return {
         "penalty_db": penalty,

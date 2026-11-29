@@ -93,7 +93,8 @@ def _rail_shapes_near(db, lat: float, lng: float, radius_m: int = 1000) -> list[
 def noise_debug(lat: float, lng: float, radius_m: int = 500,
                 include_overture_roads: bool = True,
                 exclude_aircraft: bool = False,
-                aircraft_estimate: bool = True) -> dict:
+                aircraft_estimate: bool = True,
+                syd_anef_2045: bool = False) -> dict:
     """Full noise score plus source coordinates for map visualization.
 
     ``include_overture_roads`` covers the modelled background segments used by
@@ -108,6 +109,8 @@ def noise_debug(lat: float, lng: float, radius_m: int = 500,
         kw["exclude_aircraft"] = True
     if not aircraft_estimate:
         kw["aircraft_estimate"] = False
+    if syd_anef_2045:
+        kw["syd_anef_2045"] = True
     result = noise_score(lat, lng, radius_m, **kw)
     db = get_db()
 

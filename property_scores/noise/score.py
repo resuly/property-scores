@@ -856,8 +856,18 @@ _AIRCRAFT_EXCLUDED_ESTIMATED_NOTE = (
 def noise_score(lat: float, lng: float, radius_m: int = 500,
                 *, source: str | None = None,
                 exclude_aircraft: bool = False,
-                aircraft_estimate: bool = True) -> dict:
+                aircraft_estimate: bool = True,
+                syd_anef_2045: bool = False) -> dict:
     """Modelled noise at a point.
+
+    `syd_anef_2045=True` lets the aircraft term read the Sydney Airport
+    ANEF 2045 bands inside the Sydney box (aircraft._query_syd_2045), so a
+    point there is treated like one near any airport with an official
+    contour: inside a band the contour penalty is the aircraft term, outside
+    every band the overflight estimate may fill it. Asked for per request by
+    DA Leads only where it may use that source; absent, the call, its cache
+    key and its result are exactly the pre-existing ones. Ignored under
+    exclude_aircraft (no official source is read at all).
 
     `aircraft_estimate=False` switches the overflight feature off for this
     request only: the result is exactly what NOISE_AIRCRAFT_ACTIVITY=0 gives
@@ -890,6 +900,12 @@ def noise_score(lat: float, lng: float, radius_m: int = 500,
     # way round. With the flag off the key is the pre-existing one.
     if _aa_mode != _AA_MODE:
         _ck += ":noaa"
+    # Its own slot, carrying the band file's hash, so a result computed
+    # without the 2045 bands (or on an older file) never answers this one.
+    _syd45 = bool(syd_anef_2045) and not exclude_aircraft
+    if _syd45:
+        from property_scores.noise.aircraft import syd_2045_signature
+        _ck += f":syd45-{syd_2045_signature()}"
     _hit = _cache_get(_CACHE_DB, _ck, _RESULT_CACHE_TTL)
     if _hit is not None:
         return {**_hit, "cached": True}
@@ -902,7 +918,11 @@ def noise_score(lat: float, lng: float, radius_m: int = 500,
     _air_pool = None
     if not exclude_aircraft:
         _air_pool = ThreadPoolExecutor(max_workers=1)
-        _air_future = _air_pool.submit(aircraft_noise_penalty, lat, lng)
+        if _syd45:
+            _air_future = _air_pool.submit(aircraft_noise_penalty, lat, lng,
+                                           syd_anef_2045=True)
+        else:
+            _air_future = _air_pool.submit(aircraft_noise_penalty, lat, lng)
 
     db = get_db()
     state = detect_state(lat, lng)
@@ -1666,6 +1686,11 @@ def noise_score(lat: float, lng: float, radius_m: int = 500,
             "airport_type": aircraft["airport_type"],
             "lga": aircraft["lga"],
         }
+        # The compact copy names its dataset only for the Sydney 2045 bands
+        # (reachable only under syd_anef_2045), so the consumer can attach
+        # SACL's credit and disclaimer; every other copy keeps its shape.
+        if aircraft.get("source") == "syd_anef_2045":
+            result["aircraft"]["source"] = "syd_anef_2045"
         result["aircraft_db"] = round(aircraft_db, 1)
     elif _aa_estimate:
         result["aircraft_db"] = round(aircraft_db, 1)

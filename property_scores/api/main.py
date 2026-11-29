@@ -71,7 +71,8 @@ def _solar_with_footprint(lat: float, lng: float) -> dict:
 def _noise_for_batch(lat: float, lng: float, source: str | None = None,
                      detail: bool = False,
                      exclude_aircraft: bool = False,
-                     aircraft_estimate: bool = True) -> dict:
+                     aircraft_estimate: bool = True,
+                     syd_anef_2045: bool = False) -> dict:
     """Batch noise component, optionally carrying its per-source breakdown.
 
     The detail path skips the Overture road segments: they are ODbL-1.0 and the
@@ -84,6 +85,8 @@ def _noise_for_batch(lat: float, lng: float, source: str | None = None,
     xa = {"exclude_aircraft": True} if exclude_aircraft else {}
     if not aircraft_estimate:
         xa["aircraft_estimate"] = False
+    if syd_anef_2045:
+        xa["syd_anef_2045"] = True
     if not detail:
         return noise_score(lat, lng, source=source, **xa)
     debug = noise_debug(lat, lng, 500, include_overture_roads=False, **xa)
@@ -348,6 +351,11 @@ def get_all_scores(
         True, description="false: no overflight estimate or counts block for "
                           "this request; noise is exactly what the engine "
                           "gives with the overflight feature off."),
+    syd_anef_2045: bool = Query(
+        False, description="true: inside the Sydney Kingsford Smith box, read "
+                           "the Sydney Airport ANEF 2045 bands (a forecast) "
+                           "for the aircraft term and aircraft_noise. Off, "
+                           "the request is the pre-existing one."),
 ):
     from concurrent.futures import ThreadPoolExecutor
 
@@ -355,7 +363,8 @@ def get_all_scores(
         "noise": lambda: _noise_for_batch(lat, lng, source=source_roads,
                                           detail=noise_detail,
                                           exclude_aircraft=exclude_aircraft,
-                                          aircraft_estimate=aircraft_estimate),
+                                          aircraft_estimate=aircraft_estimate,
+                                          syd_anef_2045=syd_anef_2045),
         "walkability": lambda: walkability_score(lat, lng, source=source_pois),
         "solar": lambda: _solar_with_footprint(lat, lng),
         "flood": lambda: flood_score(lat, lng),
@@ -369,6 +378,9 @@ def get_all_scores(
         # this component reports a withheld hit).
         "aircraft_noise": ((lambda: dict(_EXCLUDED_AIRCRAFT_NOISE))
                            if exclude_aircraft
+                           else (lambda: aircraft_noise_penalty(
+                               lat, lng, syd_anef_2045=True))
+                           if syd_anef_2045
                            else (lambda: aircraft_noise_penalty(lat, lng))),
     }
     # Stamped with what produced THIS payload, so a caching consumer records
@@ -469,6 +481,11 @@ def get_noise(
     aircraft_estimate: bool = Query(
         True, description="false: no overflight estimate or counts block for "
                           "this request (see noise_score)."),
+    syd_anef_2045: bool = Query(
+        False, description="true: inside the Sydney Kingsford Smith box, read "
+                           "the Sydney Airport ANEF 2045 bands (a forecast) "
+                           "for the aircraft term and aircraft_noise. Off, "
+                           "the request is the pre-existing one."),
 ):
     ip = request.headers.get("x-real-ip") or request.client.host
     limit = 10 if detail else 30
@@ -476,7 +493,10 @@ def get_noise(
         return JSONResponse({"error": "Rate limit exceeded."}, status_code=429)
     try:
         from property_scores.noise import score as _ns
-        if exclude_aircraft or (not aircraft_estimate and _ns._AA_MODE != "off"):
+        # syd_anef_2045 never reads the grid either: no grid was baked with
+        # the 2045 bands.
+        if (exclude_aircraft or syd_anef_2045
+                or (not aircraft_estimate and _ns._AA_MODE != "off")):
             # Never the precomputed grid: it was baked with the official
             # aircraft term in, and in estimate mode it only matches the
             # process stamp if it was baked WITH the estimate (-aa1), so it
@@ -489,6 +509,8 @@ def get_noise(
                 kw["exclude_aircraft"] = True
             if not aircraft_estimate:
                 kw["aircraft_estimate"] = False
+            if syd_anef_2045 and not exclude_aircraft:
+                kw["syd_anef_2045"] = True
             if detail:
                 return noise_debug(lat, lng, radius, **kw)
             return noise_score(lat, lng, radius, source=source, **kw)
@@ -640,6 +662,11 @@ def get_noise_surface(
     aircraft_estimate: bool = Query(
         True, description="false: no node carries the overflight estimate "
                           "(see noise_score)."),
+    syd_anef_2045: bool = Query(
+        False, description="true: inside the Sydney Kingsford Smith box, read "
+                           "the Sydney Airport ANEF 2045 bands (a forecast) "
+                           "for the aircraft term and aircraft_noise. Off, "
+                           "the request is the pre-existing one."),
 ):
     """Modelled Lden on a grid around a point, for the licensed property API's
     per-property noise surface.
@@ -665,7 +692,10 @@ def get_noise_surface(
                              require_path=require_path,
                              exclude_aircraft=exclude_aircraft,
                              **({"aircraft_estimate": False}
-                                if not aircraft_estimate else {}))
+                                if not aircraft_estimate else {}),
+                             **({"syd_anef_2045": True}
+                                if syd_anef_2045 and not exclude_aircraft
+                                else {}))
         if not grid:
             return JSONResponse({"error": "no noise coverage"}, status_code=404)
         return grid
@@ -744,9 +774,12 @@ def get_elevation_contours(
 
 
 @app.get("/scores/aircraft-noise")
-def get_aircraft_noise(lat: Lat, lng: Lng):
+def get_aircraft_noise(lat: Lat, lng: Lng,
+                       syd_anef_2045: bool = Query(False)):
     """Query airport noise overlay (MAEO/AEO) for a coordinate."""
     try:
+        if syd_anef_2045:
+            return aircraft_noise_penalty(lat, lng, syd_anef_2045=True)
         return aircraft_noise_penalty(lat, lng)
     except Exception as e:
         logger.exception("aircraft noise query failed")

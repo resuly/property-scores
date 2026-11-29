@@ -8,10 +8,11 @@ not usable-roof area, roof-plane segmentation or a shading calculation.
 """
 
 import math
-import time as _time
-from collections import OrderedDict
 
 import requests
+
+from property_scores.common.config import data_path
+from property_scores.common.result_cache import get as _cache_get, put as _cache_put
 
 GSA_API = "https://api.globalsolaratlas.info/data/lta"
 
@@ -40,15 +41,28 @@ GSA_RESOLUTION_M = {
 # Cache the GSA fetch: irradiance is an annual long-term average (time-invariant)
 # and the API has no local equivalent, so every map click was a 0.6-1.6s network
 # round trip with a 15s timeout and no graceful degrade (would 502 under load the
-# same way noise/terrain did, 2026-06-13). Keyed on a ~110m grid; mirrors the
-# heat_island cache pattern.
-_cache: "OrderedDict[tuple[float, float], tuple[dict | None, float]]" = OrderedDict()
-_CACHE_MAX = 2000
-_CACHE_TTL = 86400  # 1 day; LTA values do not change intra-day
+# same way noise/terrain did, 2026-06-13). Keyed on a ~110m grid.
+#
+# The cache is the shared SQLite result cache (same mechanism as noise), NOT a
+# per-process dict. Production runs several workers; with a dict each worker
+# re-fetched on its own once the TTL lapsed, and source_metadata.retrieved_at_ms
+# (the upstream response's metadata.ts) differed between two requests for the
+# same address, breaking "same request twice gives the same result"
+# (2026-11-29 14:17, two workers 33 s apart). One shared file means one fetch per
+# cell per TTL, and every worker serves that same payload.
+_CACHE_DB = str(data_path("solar_result_cache.sqlite"))
+_CACHE_TTL = 86400.0  # 1 day; LTA values do not change intra-day
+# Bump when the cached payload shape (the `result` dict below) changes.
+_CACHE_VERSION = "v1"
 
 
 def _cache_key(lat: float, lng: float) -> tuple[float, float]:
     return (round(lat, 3), round(lng, 3))
+
+
+def _shared_cache_key(lat: float, lng: float) -> str:
+    rlat, rlng = _cache_key(lat, lng)
+    return f"gsa-lta:{_CACHE_VERSION}:{rlat:.3f}:{rlng:.3f}"
 
 # Orientation efficiency relative to optimal (north in southern hemisphere)
 ORIENTATION_FACTOR = {
@@ -67,14 +81,10 @@ def _finite_metric(value):
 
 
 def _fetch_solar_data(lat: float, lng: float) -> dict | None:
-    key = _cache_key(lat, lng)
-    now = _time.time()
-    if key in _cache:
-        cached, ts = _cache[key]
-        if now - ts < _CACHE_TTL:
-            _cache.move_to_end(key)
-            return cached
-        del _cache[key]
+    key = _shared_cache_key(lat, lng)
+    hit = _cache_get(_CACHE_DB, key, _CACHE_TTL)
+    if hit is not None:
+        return hit
 
     try:
         resp = requests.get(GSA_API, params={"loc": f"{lat},{lng}"}, timeout=15)
@@ -105,10 +115,11 @@ def _fetch_solar_data(lat: float, lng: float) -> dict | None:
             ValueError):
         return None  # do not cache failures; a transient outage should retry
 
-    _cache[key] = (result, now)
-    if len(_cache) > _CACHE_MAX:
-        _cache.popitem(last=False)
-    return result
+    _cache_put(_CACHE_DB, key, result)
+    # Two workers can miss at the same moment; put() is last-writer-wins, so
+    # return what is now stored rather than our own copy to keep the answers
+    # converged. Falls back to our fetch if the shared cache is unavailable.
+    return _cache_get(_CACHE_DB, key, _CACHE_TTL) or result
 
 
 def solar_score(lat: float, lng: float, *,

@@ -7,10 +7,9 @@ from property_scores.solar import score as ss
 
 
 @pytest.fixture(autouse=True)
-def _clear_cache():
-    ss._cache.clear()
-    yield
-    ss._cache.clear()
+def _isolated_shared_cache(tmp_path, monkeypatch):
+    """Point the shared SQLite cache at a per-test file (never ./data)."""
+    monkeypatch.setattr(ss, "_CACHE_DB", str(tmp_path / "solar_cache.sqlite"))
 
 
 def _solar(pvout=1500.0):
@@ -263,3 +262,92 @@ def test_embedded_score_index_uses_current_public_boundaries():
     assert "ERA5 Summer Mean" not in source
     assert "Est. Annual (50m" not in source
     assert "View Quality" not in source
+
+
+# --- shared cross-worker cache -------------------------------------------
+# 2026-11-29: the per-process dict let two workers re-fetch GSA separately, so
+# the same address returned different source_metadata.retrieved_at_ms.
+
+def _gsa_response(ts):
+    class Response:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {"annual": {
+                "data": {"GHI": 1600.0, "DNI": 1700.0, "PVOUT_csi": 1500.0,
+                         "GTI_opta": 1800.0, "OPTA": 31, "TEMP": 15.2,
+                         "ELE": 42},
+                "metadata": {"ts": ts, "version": {"data": "1.7"},
+                             "layers": {}},
+            }}
+    return Response()
+
+
+def _new_worker():
+    """Simulate a fresh uvicorn worker: no connection state, same SQLite file."""
+    from property_scores.common import result_cache
+    for conn in result_cache._conns.values():
+        conn.close()
+    result_cache._conns.clear()
+    result_cache._locks.clear()
+    # A new process also starts with empty in-memory state: drop any
+    # module-level cache container in the solar module (mapping/list/set).
+    # Without this, a regression to a per-process dict would look shared.
+    for name, value in vars(ss).items():
+        if "cache" in name.lower() and isinstance(value, (dict, list, set)):
+            value.clear()
+
+
+def test_two_workers_share_one_upstream_fetch_and_one_retrieved_at(monkeypatch):
+    calls = []
+
+    def fake_get(*_args, **_kwargs):
+        calls.append(1)
+        # Every real upstream hit stamps a different metadata.ts.
+        return _gsa_response(1_788_000_000_000 + len(calls) * 33_000)
+
+    monkeypatch.setattr(ss.requests, "get", fake_get)
+
+    first = ss.solar_score(-37.9140, 145.1300)
+    _new_worker()
+    second = ss.solar_score(-37.9140, 145.1300)
+
+    assert len(calls) == 1, "second worker must not re-fetch upstream"
+    assert first["source_metadata"]["retrieved_at_ms"] == 1_788_000_033_000
+    assert (second["source_metadata"]["retrieved_at_ms"]
+            == first["source_metadata"]["retrieved_at_ms"])
+    assert second == first
+    # Nearby point in the same ~110 m cell shares the entry too.
+    near = ss._fetch_solar_data(-37.91401, 145.13001)
+    assert near["source_metadata"]["retrieved_at_ms"] == 1_788_000_033_000
+    assert len(calls) == 1
+
+
+def test_upstream_failure_is_not_cached(monkeypatch):
+    calls = []
+
+    def flaky_get(*_args, **_kwargs):
+        calls.append(1)
+        if len(calls) == 1:
+            raise ss.requests.ConnectionError("down")
+        return _gsa_response(1_788_000_000_000)
+
+    monkeypatch.setattr(ss.requests, "get", flaky_get)
+
+    assert ss._fetch_solar_data(-37.9140, 145.1300) is None
+    _new_worker()
+    again = ss._fetch_solar_data(-37.9140, 145.1300)
+
+    assert len(calls) == 2, "a failure must be retried, not served from cache"
+    assert again["source_metadata"]["retrieved_at_ms"] == 1_788_000_000_000
+
+
+def test_unusable_shared_cache_falls_back_to_direct_fetch(monkeypatch, tmp_path):
+    monkeypatch.setattr(ss, "_CACHE_DB", str(tmp_path / "no_such_dir" / "c.sqlite"))
+    monkeypatch.setattr(ss.requests, "get",
+                        lambda *_a, **_k: _gsa_response(1_788_000_000_000))
+
+    result = ss._fetch_solar_data(-37.9140, 145.1300)
+
+    assert result["source_metadata"]["retrieved_at_ms"] == 1_788_000_000_000

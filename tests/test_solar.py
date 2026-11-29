@@ -351,3 +351,43 @@ def test_unusable_shared_cache_falls_back_to_direct_fetch(monkeypatch, tmp_path)
     result = ss._fetch_solar_data(-37.9140, 145.1300)
 
     assert result["source_metadata"]["retrieved_at_ms"] == 1_788_000_000_000
+
+
+def test_concurrent_cold_misses_converge_on_the_first_stored_payload(monkeypatch):
+    """Worker A misses and is still waiting on upstream when worker B misses,
+    fetches and stores. A must not overwrite B's row, and must answer with it."""
+    calls = []
+    answers = {}
+
+    def fake_get(*_args, **_kwargs):
+        calls.append(1)
+        n = len(calls)
+        if n == 1:
+            # While A's request is in flight, B runs its whole miss path.
+            answers["b"] = ss._fetch_solar_data(-37.9140, 145.1300)
+        return _gsa_response(1_788_000_000_000 + n * 33_000)
+
+    monkeypatch.setattr(ss.requests, "get", fake_get)
+    answers["a"] = ss._fetch_solar_data(-37.9140, 145.1300)
+
+    assert len(calls) == 2
+    b_ts = answers["b"]["source_metadata"]["retrieved_at_ms"]
+    assert b_ts == 1_788_000_066_000  # B stored first
+    assert answers["a"]["source_metadata"]["retrieved_at_ms"] == b_ts
+    _new_worker()
+    later = ss._fetch_solar_data(-37.9140, 145.1300)
+    assert later["source_metadata"]["retrieved_at_ms"] == b_ts
+    assert len(calls) == 2
+
+
+def test_result_cache_put_default_still_replaces(tmp_path):
+    """noise relies on the default last-writer-wins put; keep_fresh_ttl is opt-in."""
+    from property_scores.common import result_cache as rc
+    db = str(tmp_path / "rc.sqlite")
+    rc.put(db, "k", {"v": 1})
+    rc.put(db, "k", {"v": 2})
+    assert rc.get(db, "k") == {"v": 2}
+    rc.put(db, "k", {"v": 3}, keep_fresh_ttl=3600)
+    assert rc.get(db, "k") == {"v": 2}
+    rc.put(db, "k", {"v": 4}, keep_fresh_ttl=0)
+    assert rc.get(db, "k") == {"v": 4}

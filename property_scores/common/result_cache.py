@@ -66,8 +66,14 @@ def get(db_path: str, key: str, ttl: float = _DEFAULT_TTL) -> dict | None:
     return None
 
 
-def put(db_path: str, key: str, value: dict) -> None:
-    """Store payload for key. Never raises."""
+def put(db_path: str, key: str, value: dict,
+        keep_fresh_ttl: float | None = None) -> None:
+    """Store payload for key. Never raises.
+
+    keep_fresh_ttl: when set, an existing row younger than this many seconds is
+    kept (first writer wins), so concurrent cold misses on several workers all
+    converge on one stored payload. Default None keeps last-writer-wins.
+    """
     try:
         c = _conn(db_path)
         if c is None:
@@ -77,10 +83,19 @@ def put(db_path: str, key: str, value: dict) -> None:
             return
         payload = json.dumps(value)
         with lock:
-            c.execute(
-                "INSERT OR REPLACE INTO cache (k, v, ts) VALUES (?, ?, ?)",
-                (key, payload, time.time()),
-            )
+            now = time.time()
+            if keep_fresh_ttl is None:
+                c.execute(
+                    "INSERT OR REPLACE INTO cache (k, v, ts) VALUES (?, ?, ?)",
+                    (key, payload, now),
+                )
+            else:
+                c.execute(
+                    "INSERT INTO cache (k, v, ts) VALUES (?, ?, ?) "
+                    "ON CONFLICT(k) DO UPDATE SET v = excluded.v, ts = excluded.ts "
+                    "WHERE cache.ts < ?",
+                    (key, payload, now, now - keep_fresh_ttl),
+                )
             c.commit()
     except Exception:
         pass

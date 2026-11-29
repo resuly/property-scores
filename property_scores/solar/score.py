@@ -115,10 +115,11 @@ def _fetch_solar_data(lat: float, lng: float) -> dict | None:
             ValueError):
         return None  # do not cache failures; a transient outage should retry
 
-    _cache_put(_CACHE_DB, key, result)
-    # Two workers can miss at the same moment; put() is last-writer-wins, so
-    # return what is now stored rather than our own copy to keep the answers
-    # converged. Falls back to our fetch if the shared cache is unavailable.
+    # Two workers can miss at the same moment. First writer wins (a fresh row is
+    # never replaced), and we return what is stored rather than our own copy, so
+    # every concurrent miss answers with the same payload. Falls back to our
+    # fetch if the shared cache is unavailable.
+    _cache_put(_CACHE_DB, key, result, keep_fresh_ttl=_CACHE_TTL)
     return _cache_get(_CACHE_DB, key, _CACHE_TTL) or result
 
 

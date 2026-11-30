@@ -70,7 +70,7 @@ def test_off_signatures_are_the_pre_change_strings():
         pytest.skip("suite run with NOISE_AIRCRAFT_ACTIVITY set")
     assert ":aa-" not in ns._CONFIG_SIG
     assert "-aa1" not in ns.NOISE_MODEL_VERSION
-    assert ns._CONFIG_SIG.split(":")[1:3] == ["src2", "air2"]
+    assert ns._CONFIG_SIG.split(":")[1:3] == ["src2", "air3"]
     assert len(ns._CONFIG_SIG.split(":")) == 8
 
 
@@ -337,7 +337,7 @@ def test_batch_with_exclude_reads_no_contour_in_any_component(monkeypatch):
 
     def contour(lat, lng):
         hits.append((lat, lng))
-        return {"assessment": None, "zone_code": "30-35 Zone", "source": "wa_slip"}
+        return {"assessment": None, "zone_code": "ANEF 25-30", "source": "qld_bcc"}
     monkeypatch.setattr(main, "aircraft_noise_penalty", contour)
     noise_kw = []
     monkeypatch.setattr(main, "_noise_for_batch",
@@ -347,14 +347,14 @@ def test_batch_with_exclude_reads_no_contour_in_any_component(monkeypatch):
                  "contamination_score"):
         monkeypatch.setattr(main, name, lambda *a, **k: {"score": 1})
     client = TestClient(main.app)
-    r = client.get("/scores", params={"lat": -31.938, "lng": 115.944,
+    r = client.get("/scores", params={"lat": -27.4187, "lng": 153.07,
                                       "exclude_aircraft": "true"})
     body = r.json()
     assert r.status_code == 200 and hits == []
     assert body["aircraft_noise"] == main._EXCLUDED_AIRCRAFT_NOISE
     assert noise_kw[-1].get("exclude_aircraft") is True
-    r = client.get("/scores", params={"lat": -31.938, "lng": 115.944})
-    assert hits and r.json()["aircraft_noise"]["source"] == "wa_slip"
+    r = client.get("/scores", params={"lat": -27.4187, "lng": 153.07})
+    assert hits and r.json()["aircraft_noise"]["source"] == "qld_bcc"
     assert noise_kw[-1].get("exclude_aircraft") is False
 
 

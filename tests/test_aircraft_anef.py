@@ -127,7 +127,6 @@ def _stub_all_sources(monkeypatch, request, *, nsw=None, gc=None, defence=None,
     monkeypatch.setattr(aircraft, "_query_vic", lambda lat, lng: vic)
     monkeypatch.setattr(aircraft, "_query_nsw", lambda lat, lng: nsw)
     monkeypatch.setattr(aircraft, "_query_qld", lambda lat, lng: None)
-    monkeypatch.setattr(aircraft, "_query_wa", lambda lat, lng: None)
     monkeypatch.setattr(aircraft, "_query_gold_coast", lambda lat, lng: gc)
     monkeypatch.setattr(aircraft, "_query_defence", lambda lat, lng: defence)
     aircraft._aircraft_cached.cache_clear()

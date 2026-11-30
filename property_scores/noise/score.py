@@ -98,7 +98,8 @@ _TRANSFER_ENABLED = os.environ.get("NOISE_TRANSFER", "0") == "1"
 #             from overflight data alone, identically inside and outside any
 #             contour. Which contours are withheld, and on which surface, is
 #             DA Leads' call (web/aircraft_noise_rights.py): Sydney Kingsford
-#             Smith and Perth Airport everywhere, Brisbane City Council
+#             Smith and Perth Airport everywhere (both also absent from this
+#             engine: SYD since 2026-10-22, Perth since 2026-11-30), Brisbane City Council
 #             (Brisbane + Archerfield) on the paid API only. This engine holds
 #             no city list for that; it only obeys the parameter.
 _AA_MODE = {"1": "estimate", "estimate": "estimate", "show": "show"}.get(
@@ -210,7 +211,7 @@ _MODEL_DATE = "2026-06-09-quincunx"
 # would force a full re-bake for nothing. Asserted by
 # tests/test_aircraft_anef.py::test_melbourne_inner_grid_does_not_touch_the_sydney_gate
 # and test_melbourne_inner_cells_score_identically_without_syd. Live results
-# inside the box are flushed by the "air2" token in _CONFIG_SIG instead. Bump
+# inside the box are flushed by the "air2" token (now "air3") in _CONFIG_SIG instead. Bump
 # the date if a grid covering Sydney is ever baked before this ships.
 NOISE_MODEL_VERSION = (_MODEL_DATE
                        + (f"-aadt{_AADT_ADJUST_K:g}" if _AADT_ADJUST_ENABLED else "")
@@ -273,13 +274,20 @@ _CONFIG_SIG_VERSION = (_MODEL_DATE
 # aircraft_assessment plus a confidence_note sentence wherever aircraft is
 # not_assessed, SA/TAS/ACT/NT included (2026-10-22). As with "src2" there
 # was no "air1" token; starting at 2 keeps pre-tag entries from colliding.
+# "air3" = Perth Airport SPP 5.1 ANEF (SLIP layer 77, source "wa_slip")
+# removed 2026-11-30 after WA DPLH confirmed in writing it is under the DPLH
+# licence agreement, not CC BY. WA leaves aircraft._CIVILIAN_ANEF_STATES, so
+# a WA point with no Defence hit is now not_assessed instead of a Perth hit
+# or no_overlay. Only WA moves and no precomputed grid covers WA (production
+# bakes melbourne-inner only), so the date stays put; cached WA results must
+# not keep serving the old wa_slip zone or a confident no_overlay.
 # Changing this signature also changes the api/stamp.py model stamp, so DA
 # Leads' per-parcel score cache flushes once on deploy. That is intended here:
 # Sydney parcels scored with the removed contour must be recomputed.
 _CONFIG_SIG = ":".join((
     _CONFIG_SIG_VERSION,
     "src2",
-    "air2",
+    "air3",
     "t1" if _TRANSFER_ENABLED else "t0",
     "m1" if _ML_CORRECTION_ENABLED else "m0",
     f"r{_RAIL_RECAL_DB:g}" if _RAIL_RECAL_ENABLED else "r-",
@@ -1611,11 +1619,11 @@ def noise_score(lat: float, lng: float, radius_m: int = 500,
     }
 
     # Aircraft not assessed (no licensed civilian contour here: SA/TAS/ACT/NT,
-    # and since 2026-10-22 the Sydney Kingsford Smith box). The level above
+    # since 2026-10-22 the Sydney Kingsford Smith box, since 2026-11-30 WA). The level above
     # then carries no aircraft term at all, which must not read as "no aircraft
     # noise". Flag it and say so in the note, appending to any existing note.
     # Deliberately no zone detail: there is none to give. Shape change is
-    # flushed from the result cache by the "air2" token in _CONFIG_SIG.
+    # flushed from the result cache by the "air2"/"air3" token in _CONFIG_SIG.
     if aircraft.get("assessment") == "not_assessed":
         result["aircraft_assessment"] = "not_assessed"
         if exclude_aircraft:

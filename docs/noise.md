@@ -12,7 +12,7 @@
 | Overture Buildings AU-wide | Done (13,575,172 buildings, 2.0 GB) |
 | Building screening model | Done (Maekawa, pre-fetch cached — 54x faster) |
 | State GTFS rail timetables | Done — VIC 52, NSW 24, QLD 36, WA 10, SA 13 routes |
-| ANEF aircraft contours | **Done — National** (VIC/NSW/QLD/WA civilian + 16 Defence airfields) |
+| ANEF aircraft contours | **Done — National** (VIC/NSW/QLD civilian + 16 Defence airfields; WA Perth Airport SPP 5.1 removed 2026-11-30, DPLH licence not CC BY, so WA without a Defence hit is not_assessed) |
 | Rail excess attenuation | Done — 0.04 dB/m beyond 50m (fixed 200-500m over-prediction) |
 | Joint class x speed AADT | Done — 2D lookup table for better Overture road estimation |
 | Cache system | Done — pre-computed grid + nearest-neighbor lookup (0.87ms) |

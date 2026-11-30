@@ -1,7 +1,7 @@
 """
 Aircraft noise penalty from national ANEF data.
 
-Three data layers, queried by state:
+Data layers, queried by state:
 1. VIC — VicPlan ArcGIS (MAEO/AEO overlays, Melbourne + regional airports)
 2. NSW - ePlanning SEPP layer 280 (Western Sydney Airport). Sydney Kingsford
         Smith: the Sydney Airport ANEF 2045 bands (SACL, 2026-11-30), read
@@ -10,7 +10,11 @@ Three data layers, queried by state:
         (see _SYD_BBOX).
 3. QLD — Brisbane Open Data API (Brisbane + Archerfield airports)
         + Gold Coast City Plan v13 FeatureServer layer 94 (Gold Coast / OOL)
-4. WA  — SLIP MapServer layer 77 (Perth Airport SPP 5.1)
+4. WA  - no civilian source. Perth Airport SPP 5.1 ANEF (SLIP MapServer
+        layer 77, DPLH-046) was removed 2026-11-30: WA DPLH confirmed in
+        writing it is under the DPLH licence agreement, not CC BY, and we
+        hold no such agreement. A WA point with no Defence hit returns
+        assessment="not_assessed" (see _CIVILIAN_ANEF_STATES).
 5. ALL — Defence ANEF GeoJSON (14 military airfields nationally, via DuckDB)
 
 ANEF → dB mapping (AS2021-2015):
@@ -294,44 +298,6 @@ def _query_gold_coast(lat: float, lng: float) -> dict | None:
 
 
 # ---------------------------------------------------------------------------
-# WA — SLIP Perth Airport
-# ---------------------------------------------------------------------------
-
-_WA_SLIP_URL = (
-    "https://public-services.slip.wa.gov.au/public/rest/services"
-    "/SLIP_Public_Services/Property_and_Planning/MapServer/77"
-)
-
-
-def _query_wa(lat: float, lng: float) -> dict | None:
-    try:
-        resp = _session.get(f"{_WA_SLIP_URL}/query", params={
-            "geometry": f"{lng},{lat}",
-            "geometryType": "esriGeometryPoint",
-            "inSR": "4326",
-            "spatialRel": "esriSpatialRelIntersects",
-            "outFields": "feature_type,feature_name",
-            "f": "json",
-        }, timeout=_TIMEOUT)
-        if not resp.ok:
-            return None
-        features = resp.json().get("features", [])
-        if not features:
-            return None
-        attrs = features[0]["attributes"]
-        ft = attrs.get("feature_type", "20")
-        anef_min = int(ft) if ft.isdigit() else 20
-        return {
-            "anef_min": anef_min,
-            "zone_code": attrs.get("feature_name", f"ANEF {anef_min}"),
-            "airfield": "Perth Airport",
-            "source": "wa_slip",
-        }
-    except (requests.RequestException, ValueError, KeyError):
-        return None
-
-
-# ---------------------------------------------------------------------------
 # Defence ANEF (national, GeoJSON + DuckDB spatial)
 # ---------------------------------------------------------------------------
 
@@ -582,8 +548,10 @@ def _query_syd_2045(lat: float, lng: float) -> dict | None:
 # States with a civilian ANEF source wired up. Outside these, a no-hit result
 # means "not assessed" (only Defence airfields were checked), not "no aircraft
 # noise" - so we must not report a confident zero near Adelaide/Hobart/Canberra
-# civilian airports.
-_CIVILIAN_ANEF_STATES = {"VIC", "NSW", "QLD", "WA"}
+# civilian airports. WA was dropped 2026-11-30 with the Perth Airport SPP 5.1
+# layer (DPLH licence, not CC BY, no agreement held): Perth now takes the same
+# not_assessed path, never a confident zero.
+_CIVILIAN_ANEF_STATES = {"VIC", "NSW", "QLD"}
 
 
 def aircraft_noise_penalty(lat: float, lng: float, *,
@@ -629,10 +597,6 @@ def _aircraft_cached(lat: float, lng: float, syd_anef_2045: bool = False) -> dic
         hit = _query_qld(lat, lng)  # Brisbane / Archerfield
         if hit:
             results.append(hit)
-    elif state == "WA":
-        hit = _query_wa(lat, lng)
-        if hit:
-            results.append(hit)
 
     # Gold Coast / OOL airport: the ANEF 25 contour straddles the QLD/NSW
     # border (the runway itself sits on the state line), and detect_state()'s
@@ -670,7 +634,7 @@ def _aircraft_cached(lat: float, lng: float, syd_anef_2045: bool = False) -> dic
                 "airport_type": None,
             }
         if state not in _CIVILIAN_ANEF_STATES:
-            # SA/TAS/ACT/NT have no civilian ANEF source; only Defence was
+            # SA/TAS/ACT/NT/WA have no civilian ANEF source; only Defence was
             # checked. Report not_assessed rather than a confident zero.
             return {
                 "penalty_db": 0.0,

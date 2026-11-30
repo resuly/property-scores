@@ -155,7 +155,10 @@ API only. This engine does no area test for that and must not grow a city
 list: the licence decision lives with the caller, and the engine only obeys
 two request parameters. (The engine itself has held no Kingsford Smith
 contour since 2026-10-22, so the Sydney box is `not_assessed` for every
-caller.)
+caller. Since 2026-11-30 it no longer queries the Perth Airport SPP 5.1 layer
+either: WA DPLH confirmed in writing that DPLH-046 is under the DPLH licence
+agreement, not CC BY, and we hold none. Every WA point without a Defence hit
+is `not_assessed` for every caller, and `wa_slip` is no longer emitted.)
 
 Without either parameter the estimate appears outside a contour and not
 inside it, and its note says "outside the official contours". Where the

@@ -101,7 +101,7 @@ def _use(monkeypatch, request, path, *, pin=True):
 
 
 def _stub_remote(monkeypatch):
-    for name in ("_query_vic", "_query_nsw", "_query_qld", "_query_wa",
+    for name in ("_query_vic", "_query_nsw", "_query_qld",
                  "_query_gold_coast", "_query_defence"):
         monkeypatch.setattr(aircraft, name, lambda lat, lng: None)
 

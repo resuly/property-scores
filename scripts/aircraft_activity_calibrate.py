@@ -4,11 +4,13 @@
         .venv/bin/python scripts/aircraft_activity_calibrate.py --anef-dir <dir>
 
 <dir> holds the official contours as GeoJSON, fetched once (read-only public
-queries; never committed, the WA layer is licensed for internal use only):
+queries; never committed). Perth (WA SLIP layer 77, Perth Airport SPP 5.1) was
+dropped 2026-11-30: WA DPLH confirmed it is under the DPLH licence agreement,
+not CC BY, and we hold none, so it is not fetched or used any more. The Perth
+rows in docs/aircraft-activity.md are the historical calibration.
 
   vic_27.geojson  VicPlan MAEO (MAEO1 = ANEF 25+, MAEO2 = ANEF 20-25)
   vic_22.geojson  VicPlan AEO  (AEO1 = 25+, AEO2 = 20-25)
-  wa_77.geojson   WA SLIP SPP 5.1 Perth Airport (feature_type 20..35)
   bne.geojson     Brisbane City Plan ANEF (ovl2_desc "... ANEF) NN")
 
 Every 250 m cell of the city grid whose centre lies in a contour is assigned
@@ -93,7 +95,6 @@ def main():
     st = aas.get_store()
     plan = {
         "melbourne": ["vic_27.geojson", "vic_22.geojson"],
-        "perth": ["wa_77.geojson"],
         "brisbane": ["bne.geojson"],
     }
     report = {}

@@ -1,15 +1,17 @@
 """Noise without the aircraft term, for grids a caller may not redistribute.
 
-DA Leads may not pass on the Brisbane (Brisbane + Archerfield) or Perth
-Airport ANEF contours through its paid API (Bo 2026-11-24). A 9x9 noise grid
-around an address near either airport steps up wherever a node falls inside a
-contour, so the grid traces the contour's shape even with every contour field
-withheld. The fix is to compute those grids with no aircraft term at all.
+DA Leads may not pass on the Brisbane (Brisbane + Archerfield) ANEF contours
+through its paid API (Bo 2026-11-24), and in WA it computes grids without the
+aircraft term. A 9x9 noise grid around an address near an airport steps up
+wherever a node falls inside a contour, so the grid traces the contour's shape
+even with every contour field withheld. The fix is to compute those grids with
+no aircraft term at all.
 
 The aircraft gate below is the REAL aircraft_noise_penalty with only its
-remote queries stubbed (the Brisbane and Perth sources are live web services),
-so a hit genuinely flows through the whole noise_score chain. Coordinates are
-real points inside each airport's contour extent.
+source queries stubbed, so a hit genuinely flows through the whole noise_score
+chain. The Perth Airport SPP 5.1 layer was removed from the engine on
+2026-11-30 (DPLH licence, not CC BY); the WA case now uses a Defence hit at
+RAAF Pearce, the only aircraft source the engine still reads in WA.
 """
 import pytest
 
@@ -17,15 +19,17 @@ from property_scores.noise import aircraft
 from property_scores.noise import surface as nsurf
 
 # Hendra, beside Brisbane Airport's runway (inside the BCC ANEF 25 band
-# extent), and Redcliffe WA, beside Perth Airport (inside SPP 5.1 extent).
+# extent); Bullsbrook WA, beside RAAF Pearce; and Redcliffe WA, beside Perth
+# Airport (used only by the surface endpoint test, whose nodes are stubbed).
 BNE_POINT = (-27.4187, 153.0700)
+PEARCE_POINT = (-31.6700, 116.0150)
 PER_POINT = (-31.9380, 115.9440)
 
 _HITS = {
     "qld": {"anef_min": 25, "zone_code": "ANEF 25-30",
             "airfield": "Brisbane Airport", "source": "qld_bcc"},
-    "wa": {"anef_min": 30, "zone_code": "30-35 Zone",
-           "airfield": "Perth Airport", "source": "wa_slip"},
+    "defence": {"anef_min": 30, "zone_code": "ANEF 30+",
+                "airfield": "RAAF Base Pearce", "source": "defence"},
 }
 
 
@@ -50,16 +54,20 @@ def _stub_inputs(monkeypatch, request, calls):
         return _q
 
     monkeypatch.setattr(aircraft, "_query_qld", q("qld"))
-    monkeypatch.setattr(aircraft, "_query_wa", q("wa"))
     monkeypatch.setattr(aircraft, "_query_gold_coast", lambda lat, lng: None)
-    monkeypatch.setattr(aircraft, "_query_defence", lambda lat, lng: None)
+
+    def defence(lat, lng):
+        # Hit only in WA, so the Brisbane case is a pure civilian contour hit.
+        calls.append(("defence", lat, lng))
+        return _HITS["defence"] if lng < 129 else None
+    monkeypatch.setattr(aircraft, "_query_defence", defence)
     aircraft._aircraft_cached.cache_clear()
     request.addfinalizer(aircraft._aircraft_cached.cache_clear)
     return ns
 
 
-@pytest.mark.parametrize("point", [BNE_POINT, PER_POINT],
-                         ids=["brisbane", "perth"])
+@pytest.mark.parametrize("point", [BNE_POINT, PEARCE_POINT],
+                         ids=["brisbane", "wa_defence_pearce"])
 def test_excluded_level_drops_the_contour_penalty(monkeypatch, request, point):
     calls = []
     ns = _stub_inputs(monkeypatch, request, calls)

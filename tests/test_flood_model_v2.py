@@ -439,9 +439,11 @@ MORNINGTON_BMO_IN = (-38.3910315, 145.0693981)  # inside pfi 4246794 (BMO only)
 
 
 @pytest.fixture
-def overlay_library(tmp_path, monkeypatch):
+def overlay_library(tmp_path, monkeypatch, request):
     """VIC LSIO + FO flood shards (empty: no flood hit at these points) and
-    the real vic_plan_overlay rows, as the production manifest lists them."""
+    the real vic_plan_overlay rows, as the production manifest lists them.
+    Indirect parametrisation may replace the overlay rows (in insert order)."""
+    overlay_rows = getattr(request, "param", OVERLAY_ROWS)
     shards = tmp_path / "shards"
     shards.mkdir()
     sources = {}
@@ -464,7 +466,7 @@ def overlay_library(tmp_path, monkeypatch):
     shard("vic_hazard_flood", "flood", [])
     shard("vic_hazard_flood_fo", "flood", [])
     shard("vic_plan_overlay", "overlay",
-          [(f["properties"], f["geometry"]) for f in OVERLAY_ROWS])
+          [(f["properties"], f["geometry"]) for f in overlay_rows])
     manifest = tmp_path / "manifest.json"
 
     def write(srcs):
@@ -485,6 +487,32 @@ def overlay_library(tmp_path, monkeypatch):
 @pytest.mark.parametrize("v", BOTH)
 def test_sbo_from_overlay_shard_scores_without_vicplan(version, overlay_library, v):
     version(v)
+    res = lo.check("vic", *GEELONG_SBO_IN)
+    assert res == {"worst": "moderate",
+                   "hit_zones": ["SBO - Special Building Overlay"],
+                   "trust": "full"}
+
+
+# A Heritage Overlay over the same polygon, inserted before the SBO row, so
+# the shard returns it first (review P2-2, 2026-12-03): one non-SBO row at the
+# point must not hide an SBO row behind it. Geometry reused from pfi 4228390.
+_GEELONG_SBO = next(f for f in OVERLAY_ROWS if f["properties"]["pfi"] == 4228390)
+_HO_ON_SBO = {"type": "Feature", "geometry": _GEELONG_SBO["geometry"],
+              "properties": {"pfi": 9000001, "code": "HO12",
+                             "desc": "HERITAGE OVERLAY", "scheme": "HO",
+                             "lga": "327"}}
+
+
+@pytest.mark.parametrize("v", BOTH)
+@pytest.mark.parametrize("overlay_library", [[_HO_ON_SBO, *OVERLAY_ROWS]],
+                         indirect=True, ids=["ho_row_first"])
+def test_sbo_behind_another_overlay_row_still_counts(version, overlay_library, v):
+    version(v)
+    rows = lo._get_reader().query(
+        "props", "ST_Contains(geom, ST_Point(?, ?))",
+        [GEELONG_SBO_IN[1], GEELONG_SBO_IN[0]], sources=["vic_plan_overlay"])
+    schemes = [json.loads(r[0])["scheme"] for r in rows]
+    assert schemes[0] == "HO" and "SBO" in schemes, schemes
     res = lo.check("vic", *GEELONG_SBO_IN)
     assert res == {"worst": "moderate",
                    "hit_zones": ["SBO - Special Building Overlay"],

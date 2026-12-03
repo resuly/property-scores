@@ -520,12 +520,26 @@ _NSW_NO_LONGER_REGULATED = frozenset(s.lower() for s in (
 # (residual contamination is still present).
 
 
+def _nsw_status(st: dict) -> str | None:
+    """Normalised NSW ManagementClass, or None for any other register."""
+    if st.get("source") != "NSW EPA CLR":
+        return None
+    return " ".join(str(st.get("management_class") or "").split()).lower()
+
+
+def _entry_never_regulated(st: dict) -> bool:
+    """NSW entry the EPA assessed as never needing regulation. Kept apart
+    from "remediated" in the on_site block: nothing was cleaned up, so
+    reporting it as remediated would overstate what happened."""
+    return _nsw_status(st) in _NSW_NEVER_REGULATED
+
+
 def _entry_is_active(st: dict) -> bool:
     """One definition for both the score and the on_site block: the two used
     to carry private copies, which is how a classification fix would have
     landed in one and not the other."""
-    if st.get("source") == "NSW EPA CLR":
-        mclass = " ".join(str(st.get("management_class") or "").split()).lower()
+    mclass = _nsw_status(st)
+    if mclass is not None:
         if mclass in _NSW_NEVER_REGULATED:
             return False
         if mclass in _NSW_NO_LONGER_REGULATED and not _entry_is_on_site(st):
@@ -1262,7 +1276,17 @@ def contamination_score(lat: float, lng: float) -> dict:
     lf_entries = landfill.get("entries") or []
     on_site = {
         "epa_active": any(_entry_is_active(s) for s in epa_on_site),
-        "epa_remediated": bool(epa_on_site) and not any(_entry_is_active(s) for s in epa_on_site),
+        # A register entry at the address recorded as remediated or no longer
+        # regulated. NSW "Regulation under CLM Act not required" entries are
+        # NOT counted here (nothing was remediated); they get their own flag.
+        "epa_remediated": (
+            not any(_entry_is_active(s) for s in epa_on_site)
+            and any(not _entry_never_regulated(s) for s in epa_on_site)),
+        # The address carries a NSW register entry the EPA assessed as not
+        # requiring regulation under the CLM Act (2026-12-03). Independent of
+        # the two flags above; any of the three means "on the register".
+        "epa_regulation_not_required": any(
+            _entry_never_regulated(s) for s in epa_on_site),
         "industrial": (not ind_failed and ind_nearest is not None
                        and ind_nearest <= _ON_SITE_M),
         # 2026-08-27 signals (review P1-5: a 45 driven by a 7m Sands hit must

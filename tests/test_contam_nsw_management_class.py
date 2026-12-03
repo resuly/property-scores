@@ -144,6 +144,7 @@ def test_albury_gasworks_anchor_still_scores_active_on_site(monkeypatch):
     assert r["score"] <= 14
     assert r["on_site"]["epa_active"] is True
     assert r["on_site"]["epa_remediated"] is False
+    assert r["on_site"]["epa_regulation_not_required"] is False
 
 
 def test_never_regulated_on_site_reports_not_active(monkeypatch):
@@ -153,6 +154,58 @@ def test_never_regulated_on_site_reports_not_active(monkeypatch):
     r = cs.contamination_score(a["Latitude"], a["Longitude"])
     assert r["score"] == 55
     assert r["on_site"]["epa_active"] is False
+    # never regulated is not "remediated": it has its own flag
+    assert r["on_site"]["epa_remediated"] is False
+    assert r["on_site"]["epa_regulation_not_required"] is True
+
+
+def test_nearby_never_regulated_entry_sets_no_on_site_flag(monkeypatch):
+    monkeypatch.setattr(cs, "_detect_state", lambda *a: "NSW")
+    _serve(monkeypatch, [FIXTURE["alstonville_feature"]])
+    r = cs.contamination_score(*FIXTURE["alstonville_query_point"])
+    assert r["on_site"]["epa_regulation_not_required"] is False
+    assert r["on_site"]["epa_remediated"] is False
+    assert r["on_site"]["epa_active"] is False
+
+
+def test_on_site_flags_for_mixed_entries(monkeypatch):
+    """Not-required plus a remediated VIC-style record at the address: both
+    facts are reported; an active entry still wins over remediated."""
+    never = {"name": "n", "issue": "Service Station", "distance_m": 10,
+             "geom": "point", "source": "NSW EPA CLR",
+             "management_class": "Regulation under CLM Act not required"}
+    # shape of the existing remediated-path test records (test_contamination.py)
+    remediated = {"name": "r", "issue": "Site remediated", "distance_m": 20,
+                  "geom": "point", "source": "VIC EPA PSR"}
+    active = {"name": "a", "issue": "Landfill", "distance_m": 30,
+              "geom": "point", "source": "NSW EPA CLR",
+              "management_class": "Contamination currently regulated under CLM Act"}
+    monkeypatch.setattr(cs, "_detect_state", lambda *a: "NSW")
+
+    def run(sites):
+        monkeypatch.setattr(cs, "_nsw_epa_sites", lambda *a, **k: [dict(s) for s in sites])
+        cs._contam_cache.clear()
+        return cs.contamination_score(-33.9, 151.2)
+
+    r = run([never, remediated])
+    assert r["on_site"]["epa_regulation_not_required"] is True
+    assert r["on_site"]["epa_remediated"] is True
+    assert r["on_site"]["epa_active"] is False
+    r = run([never, active])
+    assert r["on_site"]["epa_regulation_not_required"] is True
+    assert r["on_site"]["epa_remediated"] is False
+    assert r["on_site"]["epa_active"] is True
+    assert r["score"] == 10
+
+
+def test_no_longer_regulated_nearby_is_not_an_on_site_flag(monkeypatch):
+    monkeypatch.setattr(cs, "_detect_state", lambda *a: "NSW")
+    a = FIXTURE["albury_gasworks_feature"]["attributes"]
+    _serve(monkeypatch, [FIXTURE["albury_gasworks_feature"]])
+    r = cs.contamination_score(*_north_of(a["Latitude"], a["Longitude"], 150))
+    assert r["score"] == 85
+    assert not any(r["on_site"][k] for k in (
+        "epa_active", "epa_remediated", "epa_regulation_not_required"))
 
 
 @pytest.mark.parametrize("mclass", [

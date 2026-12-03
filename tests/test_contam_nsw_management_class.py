@@ -255,3 +255,57 @@ def test_disclaimer_matches_the_scoring_radii(monkeypatch):
     for radius in ("2 km", "500 m", "1 km", "250 m", "75 m"):
         assert radius in d
     assert "\u2014" not in d
+
+
+# --- an inactive on-site record must not hide nearby active entries --------
+# Review finding 2026-12-03: _epa_to_score returned 55 as soon as the address
+# carried an inactive record, skipping an active point 75-250 m away, so the
+# parcel scored HIGHER (55) than the same parcel without the record (45).
+
+def _nsw(name, distance_m, mclass, issue="Service Station"):
+    return {"name": name, "issue": issue, "distance_m": distance_m,
+            "geom": "point", "source": "NSW EPA CLR", "management_class": mclass}
+
+
+_NEARBY_ACTIVE = _nsw("active 150 m", 150,
+                      "Contamination currently regulated under CLM Act")
+_ON_SITE_NEVER = _nsw("never on site", 20, "Regulation under CLM Act not required")
+_ON_SITE_REMEDIATED_VIC = {"name": "vic remediated", "issue": "Site remediated",
+                           "distance_m": 20, "geom": "point",
+                           "source": "VIC EPA PSR"}
+_NEARBY_ACTIVE_VIC = {"name": "vic active", "distance_m": 150, "geom": "point",
+                      "issue": "Current Service Station. Requires assessment and/or clean up",
+                      "source": "VIC EPA PSR"}
+
+
+@pytest.mark.parametrize("on_site_entry, nearby", [
+    (_ON_SITE_NEVER, _NEARBY_ACTIVE),
+    (_ON_SITE_REMEDIATED_VIC, _NEARBY_ACTIVE_VIC),
+], ids=["nsw_not_required_on_site", "vic_remediated_on_site"])
+def test_inactive_on_site_record_never_raises_the_score(on_site_entry, nearby):
+    without = cs._epa_to_score([dict(nearby)])
+    with_record = cs._epa_to_score(sorted([dict(on_site_entry), dict(nearby)],
+                                          key=lambda s: s["distance_m"]))
+    assert without == 45
+    assert with_record <= without
+    assert with_record == 45
+
+
+def test_inactive_on_site_record_alone_keeps_55():
+    assert cs._epa_to_score([dict(_ON_SITE_NEVER)]) == 55
+    assert cs._epa_to_score([dict(_ON_SITE_REMEDIATED_VIC)]) == 55
+    # a far active entry (85 band) does not lift it above the 55 cap
+    far = _nsw("far active", 1500, "Contamination currently regulated under CLM Act")
+    assert cs._epa_to_score([dict(_ON_SITE_NEVER), far]) == 55
+
+
+def test_on_site_flags_and_label_unchanged_with_nearby_active(monkeypatch):
+    monkeypatch.setattr(cs, "_detect_state", lambda *a: "NSW")
+    monkeypatch.setattr(cs, "_nsw_epa_sites", lambda *a, **k: [
+        dict(_ON_SITE_NEVER), dict(_NEARBY_ACTIVE)])
+    r = cs.contamination_score(-33.9, 151.2)
+    assert r["score"] == 45
+    assert r["label"] == "Elevated Mapped Risk"
+    assert r["on_site"]["epa_active"] is False
+    assert r["on_site"]["epa_remediated"] is False
+    assert r["on_site"]["epa_regulation_not_required"] is True

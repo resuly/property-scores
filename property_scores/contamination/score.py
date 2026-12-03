@@ -593,14 +593,19 @@ def _epa_to_score(sites: list[dict]) -> int:
     if any(_entry_is_active(st) for st in on_site):
         # The address itself carries an active register entry.
         return 10
-    if on_site:
-        # The address itself was on the register and is recorded remediated,
-        # or (NSW) assessed as not needing regulation: a real history,
-        # materially different from an active notice.
-        return 55
+    # The address itself was on the register and is recorded remediated, or
+    # (NSW) assessed as not needing regulation: a real history, materially
+    # different from an active notice. It caps the score at 55 but must not
+    # hide nearby ACTIVE entries: before 2026-12-03 this returned 55 early,
+    # so a parcel with an inactive on-site record plus an active point 75-250m
+    # away scored 55 while the same parcel without the on-site record scored
+    # 45 (review finding).
+    cap = 55 if on_site else 95
 
     active_sites = [st for st in sites if _entry_is_active(st)]
     if not active_sites:
+        if on_site:
+            return cap
         # only remediated/historical records nearby
         nearest_r = sites[0]["distance_m"]
         return 85 if nearest_r < 250 else 90
@@ -611,7 +616,7 @@ def _epa_to_score(sites: list[dict]) -> int:
     # pin of THIS parcel (large industrial lots pin far from any given query
     # point), so points inside 250m stay a caution band, not "Low Risk"
     # (review finding: the pre-fix 60 under-warned exactly the big-lot case).
-    score = 95
+    score = cap
     for st in active_sites:
         d = st["distance_m"]
         if st.get("geom") == "polygon":

@@ -852,8 +852,9 @@ def flood_score(lat: float, lng: float) -> dict:
     hazard_detail: dict | None = None  # reg-09: graded ARR H-class + provenance
     if local is not None:
         worst_severity, hit_zones = local["worst"], local["hit_zones"]
-        # v2 VicPlan SBO check reports unreachable-service warnings here; v1
-        # local results never carry the key, so v1 output is unchanged.
+        # The VIC SBO check (both model versions since 2026-12-03) reports an
+        # unreachable VicPlan here, but only when the vic_plan_overlay shard
+        # is absent or its query failed; with the shard live no call is made.
         warnings = list(local.get("warnings") or [])
         overlay_trust: str | None = local["trust"]
         overlay_basis: str | None = "local_library"

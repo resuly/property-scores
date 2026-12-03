@@ -403,16 +403,37 @@ def test_an_unrelated_shard_rebuild_does_not_move_the_stamp(monkeypatch,
 def test_score_bearing_shards_follow_the_query_selection(tmp_path):
     """The stamp's shard set is the score paths' own selection, not a list
     kept beside them: flood in a TRUST state, bushfire in a BUSHFIRE_TRUST
-    state, and the SBO source by presence. A flood shard for a state check()
-    never answers (SA) is not in it."""
+    state, and the two SBO sources by presence (a dedicated SBO shard, and
+    vic_plan_overlay whose SBO rows set the VIC flood score since
+    2026-12-03). A flood shard for a state check() never answers (SA) and
+    every other overlay layer (vic_plan_zone, sa_plan_overlay) are not in it."""
     manifest = {"sources": {
         **_base_sources(),
         "sa_hazard_flood": _entry("flood", "sa", "s1"),
         "vic_hazard_flood_sbo": _entry("overlay", "vic", "o1"),
+        "vic_plan_overlay": _entry("overlay", "vic", "p1"),
+        "vic_plan_zone": _entry("zone", "vic", "z1"),
+        "sa_plan_overlay": _entry("overlay", "sa", "p2"),
     }}
     assert _lo.score_bearing_shards(manifest) == [
         "nsw_hazard_flood_hawkesbury", "vic_hazard_bushfire",
-        "vic_hazard_flood_sbo"]
+        "vic_hazard_flood_sbo", "vic_plan_overlay"]
+
+
+def test_a_rebuilt_vic_plan_overlay_moves_the_stamp(monkeypatch, tmp_path):
+    """Its SBO rows set the VIC flood score (both model versions), so a
+    rebuild of that layer must flush the cached flood scores like a flood
+    layer rebuild does."""
+    manifest = tmp_path / "manifest.json"
+    sources = {**_base_sources(),
+               "vic_plan_overlay": _entry("overlay", "vic", "p1")}
+    _write_manifest(manifest, sources)
+    _point_at(monkeypatch, manifest)
+    before = stamp.model_stamp()
+
+    sources["vic_plan_overlay"] = _entry("overlay", "vic", "p2")
+    _write_manifest(manifest, sources)
+    assert stamp.model_stamp() != before
 
 
 def test_a_missing_or_corrupt_manifest_does_not_break_the_stamp(monkeypatch,

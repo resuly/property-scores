@@ -204,14 +204,15 @@ _V2_COUNCIL_LAYERS: dict[str, dict[str, tuple[str, str]]] = {
         "Land Subject to Flood Hazard Overlay": (
             "moderate", "Sunshine Coast flooding and inundation area"),
     },
-    # VicPlan layer 16 Special Building Overlay (overland flow), the same
-    # "moderate" the remote ENDPOINTS entry has always used. Dormant until the
-    # library carries it; until then check() asks VicPlan (see
-    # _vic_sbo_supplement).
-    "vic_hazard_flood_sbo": {
-        "*": ("moderate", "SBO - Special Building Overlay"),
-    },
 }
+
+# VIC Special Building Overlay (overland flow), the same "moderate" the remote
+# ENDPOINTS entry has always used. NOT version-gated since 2026-12-03: Foundit
+# (pinned to v1) reported SBO addresses scored as a clean statewide check, and
+# the fix applies the v2 SBO behaviour to v1 too (SBO only; the other v2 flood
+# and BAL changes stay gated). See _vic_sbo_supplement for where it is read.
+_VIC_SBO_KIND = "moderate"
+_VIC_SBO_LABEL = "SBO - Special Building Overlay"
 
 
 def _classify_v2(source: str, props: dict) -> tuple[str, str] | None:
@@ -224,6 +225,9 @@ def _classify_v2(source: str, props: dict) -> tuple[str, str] | None:
 
 def _classify(source: str, props: dict) -> tuple[str, str] | None:
     """(severity_kind, label) for a whitelisted source hit, else None."""
+    if source == _VIC_SBO_SOURCE:
+        # A dedicated SBO flood shard, should da_leads ever bake one.
+        return _VIC_SBO_KIND, _VIC_SBO_LABEL
     if model_version.at_least("v2"):
         v2 = _classify_v2(source, props)
         if v2 is not None:
@@ -444,12 +448,20 @@ def check(state: str, lat: float, lng: float) -> dict | None:
     result = {"worst": worst, "hit_zones": labels, "trust": trust}
     if hazard is not None:
         result["hazard"] = hazard
-    if st == "vic" and model_version.at_least("v2"):
+    if st == "vic":
+        # Both model versions (2026-12-03): see _VIC_SBO_KIND.
         _vic_sbo_supplement(result, reader, rows, lat, lng)
     return result
 
 
 _VIC_SBO_SOURCE = "vic_hazard_flood_sbo"
+# The statewide Vicmap Planning overlay layer da_leads already bakes
+# (tiles/refresh/manifest.py, source vic_plan_overlay, category "overlay",
+# ~40 overlay families). Its SBO rows are the same VicPlan polygons layer 16
+# serves, and they are what the customer sees under planning.overlay, so
+# reading them here keeps the score and the response on one source.
+_VIC_PLAN_OVERLAY_SOURCE = "vic_plan_overlay"
+_VIC_PLAN_OVERLAY_CATEGORY = "overlay"
 _SBO_WARNING = "Could not reach VicPlan SBO (layer 16)"
 _SBO_SKIPPED = "VicPlan SBO (layer 16) not checked: recent failures, retrying shortly"
 # (connect, read) seconds. A VIC lookup must not hang on VicPlan: the remote
@@ -480,18 +492,79 @@ def _sbo_record(ok: bool, now: float) -> None:
             _sbo_state["fails"] = 0
 
 
+def _is_sbo_overlay(props: dict) -> bool:
+    """A vic_plan_overlay row of the Special Building Overlay family.
+
+    The bake carries Vicmap's scheme_code as `scheme` ("SBO" for SBO, SBO1,
+    SBO2 ...). Exact match, never a substring: "SBO" must not match a future
+    family whose code merely contains it. A row without `scheme` falls back to
+    the code's alphabetic prefix, the rule da_leads risk_flags.overlay_scheme
+    uses for the same rows.
+    """
+    scheme = str(props.get("scheme") or "").strip().upper()
+    if scheme:
+        return scheme == "SBO"
+    code = str(props.get("code") or "").strip().upper()
+    prefix = code.rstrip("0123456789")
+    return prefix == "SBO"
+
+
+def _vic_sbo_from_overlay_library(reader, lat: float, lng: float) -> bool | None:
+    """SBO at the point from the baked vic_plan_overlay shard.
+
+    True/False when the shard is in the manifest and the query ran; None when
+    it is absent or the query failed (the caller then asks VicPlan). One
+    spatial predicate only, no props filter in SQL: the RTREE scan stays a
+    point lookup (shards.select_sources note) and the family filter runs here.
+    """
+    if reader is None:
+        return None
+    try:
+        with reader.lock:
+            manifest = reader.manifest() or {}
+        entry = (manifest.get("sources") or {}).get(_VIC_PLAN_OVERLAY_SOURCE)
+        if not (isinstance(entry, dict)
+                and str(entry.get("category", "")).lower() == _VIC_PLAN_OVERLAY_CATEGORY
+                and str(entry.get("state", "")).lower() == "vic"):
+            return None
+        rows = reader.query(
+            "props", "ST_Contains(geom, ST_Point(?, ?))",
+            [float(lng), float(lat)],
+            sources=[_VIC_PLAN_OVERLAY_SOURCE],
+        )
+    except Exception:
+        log.warning("vic_plan_overlay SBO query failed; VicPlan fallback",
+                    exc_info=True)
+        return None
+    for (props_raw,) in rows:
+        try:
+            props = (json.loads(props_raw) if isinstance(props_raw, str)
+                     else (props_raw or {}))
+        except (json.JSONDecodeError, TypeError):
+            continue
+        if isinstance(props, dict) and _is_sbo_overlay(props):
+            return True
+    return False
+
+
 def _vic_sbo_supplement(result: dict, reader, rows, lat: float, lng: float) -> None:
-    """v2: close the SBO gap in the VIC library, in place.
+    """Close the SBO gap in the VIC flood library, in place (v1 and v2).
 
     VIC is a 'full' trust state, so a library miss is scored as a statewide
-    statutory clean check (90). But the library has never held the Special
-    Building Overlay (da_leads build.py registers LSIO and FO only), so every
+    statutory clean check (90). But the flood category has never held the
+    Special Building Overlay (da_leads registers LSIO and FO only), so every
     SBO address was "checked clean" and landed at 70-80 Low (2026-11-05
     validation: 16 of 36 SBO addresses Low). The remote path this replaced
-    queried SBO as 'moderate'.
+    queried SBO as 'moderate'. v2 fixed this on 2026-11-05; v1 since
+    2026-12-03 (Foundit report), with the same result.
 
-    If the library carries the SBO source, _classify already scored it and
-    nothing is done here. Otherwise VicPlan layer 16 is asked directly.
+    Where the answer comes from, in order:
+      1. a dedicated vic_hazard_flood_sbo flood shard, if one is ever baked
+         (_classify already scored it; nothing to do here);
+      2. the vic_plan_overlay shard da_leads already bakes statewide, the
+         same rows the customer sees under planning.overlay. A miss there is
+         a statewide statutory miss and keeps the clean check;
+      3. only if that shard is absent or its query fails: VicPlan layer 16.
 
     Asked even when the library already hit LSIO/FO: SBO cannot raise the
     severity there, but it is one more mapped zone and the multi-zone penalty
@@ -512,23 +585,25 @@ def _vic_sbo_supplement(result: dict, reader, rows, lat: float, lng: float) -> N
                 return  # library holds SBO and the point is not in it
         except Exception:
             log.warning("feature manifest unreadable for SBO check", exc_info=True)
-    from property_scores.flood.score import VIC_PLAN_BASE, _layer_has_features
-
-    now = time.monotonic()
-    if _sbo_breaker_open(now):
-        hit, warning = None, _SBO_SKIPPED
-    else:
-        hit = _layer_has_features(f"{VIC_PLAN_BASE}/16", lat, lng,
-                                  timeout=_SBO_TIMEOUT)
-        _sbo_record(hit is not None, now)
-        warning = _SBO_WARNING
+    hit = _vic_sbo_from_overlay_library(reader, lat, lng)
     if hit is None:
-        result.setdefault("warnings", []).append(warning)
-        if result["worst"] is None:
-            result["trust"] = "hit_only"
-        return
+        from property_scores.flood.score import VIC_PLAN_BASE, _layer_has_features
+
+        now = time.monotonic()
+        if _sbo_breaker_open(now):
+            hit, warning = None, _SBO_SKIPPED
+        else:
+            hit = _layer_has_features(f"{VIC_PLAN_BASE}/16", lat, lng,
+                                      timeout=_SBO_TIMEOUT)
+            _sbo_record(hit is not None, now)
+            warning = _SBO_WARNING
+        if hit is None:
+            result.setdefault("warnings", []).append(warning)
+            if result["worst"] is None:
+                result["trust"] = "hit_only"
+            return
     if hit:
-        kind, label = _V2_COUNCIL_LAYERS[_VIC_SBO_SOURCE]["*"]
+        kind, label = _VIC_SBO_KIND, _VIC_SBO_LABEL
         if label not in result["hit_zones"]:
             result["hit_zones"].append(label)
         if result["worst"] is None or _SEVERITY_RANK[kind] < _SEVERITY_RANK[result["worst"]]:
@@ -697,9 +772,12 @@ def score_bearing_shards(manifest: dict) -> list[str]:
 
     Exactly the shard selections check() and check_bushfire() make, over every
     state they will answer for: the same select_sources() call, the same
-    category constants, the same TRUST tables. Plus the VIC SBO source by name,
-    because _vic_sbo_supplement changes behaviour on its mere PRESENCE in the
-    manifest (library answer instead of a VicPlan call), whatever its category.
+    category constants, the same TRUST tables. Plus, by name, the two sources
+    _vic_sbo_supplement reads outside the flood category: a dedicated SBO
+    shard and vic_plan_overlay (its SBO rows set the score in both model
+    versions since 2026-12-03, and its presence alone switches the answer
+    from a VicPlan call to the library). The vic_plan_overlay term means a
+    monthly rebuild of that layer moves the stamp, like any flood layer.
 
     Coarser than the whitelist in _classify on purpose: a display-only flood
     layer (a council trigger area) is in here even though it cannot move the
@@ -713,8 +791,9 @@ def score_bearing_shards(manifest: dict) -> list[str]:
                                states=list(TRUST)))
     names |= set(select_sources(manifest, categories=[_BUSHFIRE_CATEGORY],
                                 states=list(BUSHFIRE_TRUST)))
-    if _VIC_SBO_SOURCE in (manifest.get("sources") or {}):
-        names.add(_VIC_SBO_SOURCE)
+    for name in (_VIC_SBO_SOURCE, _VIC_PLAN_OVERLAY_SOURCE):
+        if name in (manifest.get("sources") or {}):
+            names.add(name)
     return sorted(names)
 
 

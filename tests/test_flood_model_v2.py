@@ -244,50 +244,50 @@ def vic_library(monkeypatch):
     return reader
 
 
-@pytest.mark.parametrize("case", SBO, ids=[c["truth"] for c in SBO])
-def test_sbo_v1_matches_production(version, vic_library, monkeypatch, case):
-    calls = []
-    monkeypatch.setattr(fs.requests, "get",
-                        lambda url, **k: calls.append(url) or _Resp(case["vicplan_sbo_count_response"]))
-    _patch_inputs(monkeypatch, case["recorded_inputs"])
-    version("v1")
-    out = fs.flood_score(case["lat"], case["lng"])
-    assert out["score"] == case["live_v1_score"]
-    assert out["official_layer"] == case["live_v1_official_layer"]
-    assert calls == []  # v1 never asks VicPlan
+BOTH = ["v1", "v2"]
 
 
-def test_sbo_v2_scores_moderate(version, vic_library, monkeypatch):
+@pytest.mark.parametrize("v", BOTH)
+def test_sbo_scores_moderate_in_both_versions(version, vic_library, monkeypatch, v):
+    """2026-12-03 (Foundit, pinned to v1): v1 used to score this SBO address
+    80 Low (live_v1_score, the production :8099 payload) because the VIC
+    library has no SBO. SBO now counts as moderate in v1 exactly as in v2."""
     case = next(c for c in SBO if c["truth"] == "in_sbo")
+    assert (case["live_v1_score"], case["live_v1_label"]) == (80, "Low Risk")
     monkeypatch.setattr(fs.requests, "get",
                         lambda url, **k: _Resp(case["vicplan_sbo_count_response"]))
     _patch_inputs(monkeypatch, case["recorded_inputs"])
-    version("v2")
+    version(v)
     out = fs.flood_score(case["lat"], case["lng"])
     assert out["official_layer"] == "hit"
-    assert "SBO - Special Building Overlay" in out["flood_zones"]
+    assert out["flood_zones"] == ["SBO - Special Building Overlay"]
     assert (out["score"], out["label"]) == (60, "Moderate Risk")
 
 
-def test_sbo_v2_outside_keeps_clean_check(version, vic_library, monkeypatch):
+@pytest.mark.parametrize("v", BOTH)
+def test_sbo_outside_keeps_clean_check(version, vic_library, monkeypatch, v):
     case = next(c for c in SBO if c["truth"] == "outside")
     monkeypatch.setattr(fs.requests, "get",
                         lambda url, **k: _Resp(case["vicplan_sbo_count_response"]))
     _patch_inputs(monkeypatch, case["recorded_inputs"])
-    version("v2")
+    version(v)
     out = fs.flood_score(case["lat"], case["lng"])
     assert out["official_layer"] == "checked_no_hit"
     assert out["score"] == case["live_v1_score"]
+    assert "warnings" not in out
 
 
-def test_sbo_v2_vicplan_down_is_not_a_clean_check(version, vic_library, monkeypatch):
+@pytest.mark.parametrize("v", BOTH)
+def test_sbo_vicplan_down_is_not_a_clean_check(version, vic_library, monkeypatch, v):
+    """Only reachable without the vic_plan_overlay shard (dev boxes, or a
+    production rebuild that lost it): the VicPlan fallback's degrade rule."""
     case = next(c for c in SBO if c["truth"] == "outside")
     import requests
 
     def boom(url, **k):
         raise requests.ConnectionError("down")
     monkeypatch.setattr(fs.requests, "get", boom)
-    version("v2")
+    version(v)
     res = lo.check("vic", case["lat"], case["lng"])
     assert res["trust"] == "hit_only"
     assert res["warnings"] == [lo._SBO_WARNING]
@@ -357,7 +357,7 @@ LSIO_ROW = ("vic_hazard_flood",
 def test_lsio_plus_sbo_stacks_like_the_remote_path(version, monkeypatch, sbo_via):
     """LSIO keeps the worst severity ('flood', not SBO's 'moderate') and SBO
     adds one zone: 40 - 3 = 37 High, as the pre-07-03 remote path scored it.
-    v1 ignores SBO: LSIO alone, 40 Moderate."""
+    Same in v1 since 2026-12-03 (it read LSIO alone, 40 Moderate, before)."""
     if sbo_via == "vicplan":
         _library_rows(monkeypatch, [LSIO_ROW], ["vic_hazard_flood"])
         monkeypatch.setattr(fs.requests, "get", lambda url, **k: _Resp('{"count":1}'))
@@ -372,7 +372,7 @@ def test_lsio_plus_sbo_stacks_like_the_remote_path(version, monkeypatch, sbo_via
     _patch_inputs(monkeypatch, {"hand": hand, "water_proximity": NO_WATER})
     version("v1")
     v1 = fs.flood_score(-37.98, 145.07)
-    assert (v1["score"], v1["label"]) == (40, "Moderate Risk")
+    assert (v1["score"], v1["label"]) == (37, "High Risk")
     version("v2")
     res = lo.check("vic", -37.98, 145.07)
     assert res["worst"] == "flood" and len(res["hit_zones"]) == 2
@@ -423,6 +423,170 @@ def test_sbo_from_library_when_baked(version, monkeypatch):
     version("v2")
     res = lo.check("vic", -37.98, 145.07)
     assert res["worst"] == "moderate"
+
+
+# --- VIC SBO from the baked vic_plan_overlay shard (2026-12-03) ---------------
+#
+# Real bytes: five production vic_plan_overlay rows (props + polygons) cut on
+# 2026-12-03 for da_leads tests/fixtures/nearby_hazards_20261203, ingested here
+# into a real shard under a real manifest and read through the real
+# ShardReader. Points are shapely representative points of those polygons.
+OVERLAY_ROWS = [json.loads(line) for line in
+                (FIX / "vic_plan_overlay_sbo_20261203.ndjson").read_text().splitlines()]
+GEELONG_SBO_IN = (-38.169126, 144.3205131)      # inside pfi 4228390 (SBO)
+GEELONG_SBO_NEAR = (-38.1693900140493, 144.32074229679324)  # 4.8 m outside it
+MORNINGTON_BMO_IN = (-38.3910315, 145.0693981)  # inside pfi 4246794 (BMO only)
+
+
+@pytest.fixture
+def overlay_library(tmp_path, monkeypatch):
+    """VIC LSIO + FO flood shards (empty: no flood hit at these points) and
+    the real vic_plan_overlay rows, as the production manifest lists them."""
+    shards = tmp_path / "shards"
+    shards.mkdir()
+    sources = {}
+
+    def shard(name, category, rows):
+        path = shards / f"{name}.duckdb"
+        con = duckdb.connect(str(path))
+        con.execute("LOAD spatial")
+        con.execute("CREATE TABLE features (category VARCHAR, source VARCHAR, "
+                    "state VARCHAR, props JSON, geom GEOMETRY)")
+        for props, geom in rows:
+            con.execute("INSERT INTO features VALUES (?, ?, 'vic', ?, "
+                        "ST_GeomFromGeoJSON(?))",
+                        [category, name, json.dumps(props), json.dumps(geom)])
+        con.close()
+        sources[name] = {"category": category, "state": "vic",
+                         "file": f"shards/{name}.duckdb", "rows": len(rows),
+                         "bytes": path.stat().st_size, "build_id": name}
+
+    shard("vic_hazard_flood", "flood", [])
+    shard("vic_hazard_flood_fo", "flood", [])
+    shard("vic_plan_overlay", "overlay",
+          [(f["properties"], f["geometry"]) for f in OVERLAY_ROWS])
+    manifest = tmp_path / "manifest.json"
+
+    def write(srcs):
+        manifest.write_text(json.dumps({"build_id": "fx", "version": 1,
+                                        "generated_at": "2026-12-03",
+                                        "sources": srcs}))
+    write(sources)
+    monkeypatch.setattr(lo, "FEATURES_MANIFEST", str(manifest))
+    monkeypatch.setattr(lo, "_reader", None)
+    monkeypatch.setattr(fs.requests, "get",
+                        lambda *a, **k: pytest.fail("VicPlan must not be asked"))
+    yield type("Lib", (), {"sources": sources, "write": staticmethod(write)})
+    if lo._reader is not None:
+        lo._reader.close()
+    lo._reader = None
+
+
+@pytest.mark.parametrize("v", BOTH)
+def test_sbo_from_overlay_shard_scores_without_vicplan(version, overlay_library, v):
+    version(v)
+    res = lo.check("vic", *GEELONG_SBO_IN)
+    assert res == {"worst": "moderate",
+                   "hit_zones": ["SBO - Special Building Overlay"],
+                   "trust": "full"}
+
+
+@pytest.mark.parametrize("v", BOTH)
+@pytest.mark.parametrize("point", [GEELONG_SBO_NEAR, MORNINGTON_BMO_IN],
+                         ids=["4.8m_outside_sbo", "inside_bmo_only"])
+def test_overlay_shard_miss_or_other_family_is_a_clean_check(
+        version, overlay_library, v, point):
+    """A point 4.8 m outside the SBO polygon, and a point inside a BMO row of
+    the same shard: neither is SBO, so the statewide check stays clean and
+    VicPlan is not asked (the fixture fails the test if it is)."""
+    version(v)
+    assert lo.check("vic", *point) == {"worst": None, "hit_zones": [],
+                                       "trust": "full"}
+
+
+def test_overlay_shard_feeds_the_score_end_to_end(version, overlay_library,
+                                                  monkeypatch):
+    """Same recorded inputs as the Mentone production case (80 Low on v1 with
+    no SBO); at a point inside a real SBO polygon both versions give 60."""
+    case = next(c for c in SBO if c["truth"] == "in_sbo")
+    _patch_inputs(monkeypatch, case["recorded_inputs"])
+    out = {}
+    for v in BOTH:
+        version(v)
+        out[v] = fs.flood_score(*GEELONG_SBO_IN)
+    for v in BOTH:
+        assert (out[v]["score"], out[v]["label"]) == (60, "Moderate Risk")
+        assert out[v]["official_layer"] == "hit"
+        assert out[v]["flood_zones"] == ["SBO - Special Building Overlay"]
+        assert "warnings" not in out[v]
+
+
+def test_overlay_shard_absent_falls_back_to_vicplan(version, overlay_library,
+                                                    monkeypatch):
+    srcs = {k: v for k, v in overlay_library.sources.items()
+            if k != "vic_plan_overlay"}
+    overlay_library.write(srcs)
+    calls = []
+    monkeypatch.setattr(fs.requests, "get",
+                        lambda url, **k: calls.append(url) or _Resp('{"count":1}'))
+    version("v1")
+    res = lo.check("vic", *GEELONG_SBO_NEAR)
+    assert len(calls) == 1 and calls[0].endswith("/16/query")
+    assert res["worst"] == "moderate"
+
+
+def test_overlay_shard_query_failure_falls_back_to_vicplan(version, monkeypatch):
+    class Reader:
+        lock = threading.Lock()
+
+        def query(self, cols, where, params=None, **k):
+            if k.get("sources") == ["vic_plan_overlay"]:
+                raise RuntimeError("shard unreadable")
+            return []
+
+        def manifest(self):
+            return {"sources": {
+                "vic_hazard_flood": dict(_VIC_FLOOD),
+                "vic_hazard_flood_fo": dict(_VIC_FLOOD),
+                "vic_plan_overlay": {"category": "overlay", "state": "vic"}}}
+    monkeypatch.setattr(lo, "_get_reader", lambda: Reader())
+    monkeypatch.setattr(fs.requests, "get", lambda url, **k: _Resp('{"count":0}'))
+    version("v1")
+    assert lo.check("vic", -37.98, 145.07) == {"worst": None, "hit_zones": [],
+                                               "trust": "full"}
+    import requests
+
+    def boom(url, **k):
+        raise requests.ConnectionError("down")
+    monkeypatch.setattr(fs.requests, "get", boom)
+    res = lo.check("vic", -37.98, 145.07)
+    assert res["trust"] == "hit_only" and res["warnings"] == [lo._SBO_WARNING]
+
+
+@pytest.mark.parametrize("props,is_sbo", [
+    ({"scheme": "SBO", "code": "SBO2"}, True),
+    ({"scheme": "sbo", "code": "SBO"}, True),
+    ({"code": "SBO1"}, True),
+    ({"scheme": "SBOX", "code": "SBOX1"}, False),
+    ({"scheme": "LSIO", "code": "LSIO1"}, False),
+    ({"scheme": "BMO", "code": "SBO1"}, False),    # scheme wins over code
+    ({"code": "XSBO1"}, False),
+    ({}, False),
+])
+def test_sbo_family_match_is_exact(props, is_sbo):
+    assert lo._is_sbo_overlay(props) is is_sbo
+
+
+def test_other_v2_differences_stay_gated_off_in_v1(version):
+    """Only SBO moved into v1. The council layers, the unverified-terrain cap
+    and the overlay-hit ceiling are still v2 only (their own tests above pin
+    the numbers); this pins the gates themselves."""
+    version("v1")
+    assert lo._classify("vic_hazard_flood_sbo", {})[0] == "moderate"
+    r = _row("nsw_hazard_flood_campbelltown")
+    assert lo._classify(r["source"], json.loads(r["props"])) is None
+    assert fs._v2_overlay_ceiling(80, "moderate") == 80
+    assert fs._v2_unverified_terrain_cap(80, None, None) == (80, False)
 
 
 # --- unverified terrain guard ---------------------------------------------------

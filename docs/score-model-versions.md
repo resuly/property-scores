@@ -14,7 +14,24 @@ codebase. `PROPERTY_SCORES_MODEL_VERSION` selects the model for each process
 The selected version is a score-stamp component (`/version` ->
 `components.score_model`), so v1 and v2 cache rows can never be mixed up downstream.
 
-## v2 changes (flood only, 2026-11-05)
+## Changes applied to both v1 and v2
+
+- **2026-12-03: VIC SBO counts as `moderate` in v1 too** (methodology change
+  to v1, requested after Foundit, which is pinned to v1, reported SBO
+  addresses scored as a clean statewide check). The SBO behaviour below
+  (item 2 of the v2 list: severity, label, stacking) is no longer gated on the
+  version. Nothing else moved: the council layers, the unverified-terrain
+  cap, the overlay-hit ceiling and the two BAL changes stay v2 only
+  (`tests/test_flood_model_v2.py::test_other_v2_differences_stay_gated_off_in_v1`).
+  Source: the SBO rows of the `vic_plan_overlay` shard da_leads already bakes
+  statewide (Vicmap Planning, the same rows the customer sees under
+  `planning.overlay`), read from the same shard library; a miss there keeps
+  the clean statewide check. VicPlan layer 16 is asked only when that shard
+  is absent from the manifest or its query fails, with the timeout, breaker
+  and `warnings` rules in item 2. `vic_plan_overlay` is now a score-bearing
+  shard in the stamp, so its monthly rebuild flushes cached scores once.
+
+## v2 changes (flood, 2026-11-05)
 
 1. **CC BY council layers count toward the score** (`local_overlays._V2_COUNCIL_LAYERS`).
    Each layer must be on the da_leads hazard geometry allowlist, and its
@@ -28,8 +45,10 @@ The selected version is a score-stamp component (`/version` ->
      (it actually holds Hornsby data licensed `3rd`), Gold Coast and Logan
      (assessment triggers), Redland (CC BY-SA), Georges River (invalid
      geometry gives about 1 in 3 false hits), QLD SPP floodplain, and QFMP.
-2. **VIC SBO counts as `moderate` again.** The library has no SBO source, so
-   v2 asks VicPlan layer 16 directly: timeout 3 s to connect and 3.5 s to
+2. **VIC SBO counts as `moderate` again** (in v1 too since 2026-12-03, see
+   above; the source is now the `vic_plan_overlay` shard first). The flood
+   category has no SBO source, so without that shard the check asks VicPlan
+   layer 16 directly: timeout 3 s to connect and 3.5 s to
    read, and a per-process breaker that skips the call for 5 minutes after 3
    failures in a row. When the call fails or is skipped, the result carries
    `warnings` (for example "Could not reach VicPlan SBO (layer 16)") and a miss
@@ -57,7 +76,8 @@ The selected version is a score-stamp component (`/version` ->
    band, so the HAND > 20 m boost cannot lift a mapped hit into Low.
 
 Tests: `tests/test_flood_model_v2.py`. It asserts that v1 equals the recorded
-production score at every fixture point, and that v2 moves those points.
+production score at every non-SBO fixture point, that v2 moves those points,
+and that both versions score the SBO points the same way.
 
 ## Deploying
 
@@ -79,9 +99,12 @@ production score at every fixture point, and that v2 moves those points.
    `pi_v1_contract.py check` and the Foundit 12-address acceptance afterwards.
 4. Smoke test (both ports, `nocache=true`): 42 Romeo Crescent Rosemeadow
    (-34.1018, 150.7934) gives 95 on v1 and 40 on v2. 15 Flinders Street
-   Mentone gives 80 on v1 and 60 on v2.
+   Mentone gives 60 on both since 2026-12-03 (it gave 80 on v1 before).
 5. Rollback: stop the v2 unit and remove `v2` from the mapping. v1 is untouched.
 
 Note: two units running from one checkout means a later deploy updates both.
 v1 stays stable because every change is gated on the version, plus the v1
-equality tests. Any new change that moves numbers must be gated the same way.
+equality tests. Any new change that moves numbers must be gated the same way,
+unless it is a deliberate v1 methodology change (as SBO on 2026-12-03), which
+is listed under "Changes applied to both v1 and v2" and goes through the
+customer notice the licence requires.

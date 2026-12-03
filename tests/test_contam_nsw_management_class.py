@@ -21,12 +21,13 @@ _NEUTRAL_SIGNAL = {"status": "not_integrated", "score": None, "entries": []}
 _NO_INDUSTRY = {"count_500m": 0, "nearest_m": None, "nearest_type": None,
                 "sites": [], "industrial_status": "ok"}
 
-RELAXED = {
-    "Regulation under CLM Act not required",
+NEVER = {"Regulation under CLM Act not required"}
+NO_LONGER = {
     "Contamination formerly regulated under the CLM Act",
     "Contamination formerly regulated under the POEO Act",
     "Contamination was addressed via the planning process (EP&A Act)",
 }
+RELAXED = NEVER | NO_LONGER  # relaxed when the entry is NEARBY
 
 
 class _Resp:
@@ -100,17 +101,58 @@ def test_nearby_point_band_follows_official_status(monkeypatch, feat):
 
 @pytest.mark.parametrize("mclass, expected", [
     ("Regulation under CLM Act not required", 55),
+    # no-longer-regulated on the address itself keeps the pre-fix score
+    ("Contamination formerly regulated under the CLM Act", 10),
+    ("Contamination formerly regulated under the POEO Act", 10),
+    ("Contamination was addressed via the planning process (EP&A Act)", 10),
     ("Contamination currently regulated under CLM Act", 10),
     ("Ongoing maintenance required to manage residual contamination (CLM Act)", 10),
 ])
-def test_on_site_entry_keeps_review_band_or_active_band(monkeypatch, mclass, expected):
-    feat = (FIXTURE["alstonville_feature"] if mclass in RELAXED
+def test_on_site_entry_band_by_status(monkeypatch, mclass, expected):
+    feat = (FIXTURE["alstonville_feature"] if mclass in NEVER
             else _feature_with_class(mclass))
     a = feat["attributes"]
     _serve(monkeypatch, [feat])
     sites = cs._nsw_epa_sites(a["Latitude"], a["Longitude"])
     assert sites[0]["distance_m"] == 0
     assert cs._epa_to_score(sites) == expected
+
+
+@pytest.mark.parametrize("metres, never_expected, no_longer_expected", [
+    (70, 55, 10),   # inside _ON_SITE_M: treated as the address itself
+    (75, 55, 10),   # boundary is inclusive
+    (80, 85, 85),   # just outside: a different, nearby site
+])
+def test_on_site_boundary_for_the_two_tiers(monkeypatch, metres,
+                                            never_expected, no_longer_expected):
+    assert cs._ON_SITE_M == 75
+    for feat, expected in ((FIXTURE["alstonville_feature"], never_expected),
+                           (FIXTURE["albury_gasworks_feature"], no_longer_expected)):
+        a = feat["attributes"]
+        _serve(monkeypatch, [feat])
+        # step a little under/over so rounding lands on the intended metre
+        sites = cs._nsw_epa_sites(*_north_of(a["Latitude"], a["Longitude"], metres))
+        assert sites[0]["distance_m"] == metres
+        assert cs._epa_to_score(sites) == expected, (a["ManagementClass"], metres)
+
+
+def test_albury_gasworks_anchor_still_scores_active_on_site(monkeypatch):
+    """Truth anchor data/truth_anchors/contamination_anchors.csv: score<=14."""
+    monkeypatch.setattr(cs, "_detect_state", lambda *a: "NSW")
+    _serve(monkeypatch, [FIXTURE["albury_gasworks_feature"]])
+    r = cs.contamination_score(*FIXTURE["albury_anchor_point"])
+    assert r["score"] <= 14
+    assert r["on_site"]["epa_active"] is True
+    assert r["on_site"]["epa_remediated"] is False
+
+
+def test_never_regulated_on_site_reports_not_active(monkeypatch):
+    monkeypatch.setattr(cs, "_detect_state", lambda *a: "NSW")
+    a = FIXTURE["alstonville_feature"]["attributes"]
+    _serve(monkeypatch, [FIXTURE["alstonville_feature"]])
+    r = cs.contamination_score(a["Latitude"], a["Longitude"])
+    assert r["score"] == 55
+    assert r["on_site"]["epa_active"] is False
 
 
 @pytest.mark.parametrize("mclass", [
@@ -134,10 +176,13 @@ def test_missing_or_unknown_status_stays_active(monkeypatch, mclass):
     assert cs._epa_to_score(sites) == 45
 
 
-def test_relaxed_set_is_exactly_the_four_official_statuses():
+def test_relaxed_sets_are_exactly_the_official_statuses():
     official = {k.lower() for k in FIXTURE["all_classes_with_counts_20261203"]}
-    assert cs._NSW_NOT_REGULATED <= official  # a typo would silently disable it
-    assert cs._NSW_NOT_REGULATED == {s.lower() for s in RELAXED}
+    # a typo would silently disable the relaxation
+    assert cs._NSW_NEVER_REGULATED <= official
+    assert cs._NSW_NO_LONGER_REGULATED <= official
+    assert cs._NSW_NEVER_REGULATED == {s.lower() for s in NEVER}
+    assert cs._NSW_NO_LONGER_REGULATED == {s.lower() for s in NO_LONGER}
 
 
 def test_other_states_ignore_a_nsw_style_status():

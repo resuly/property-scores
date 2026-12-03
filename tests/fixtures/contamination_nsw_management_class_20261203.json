@@ -87,5 +87,18 @@
   "Contamination was addressed via the planning process (EP&A Act)": 5,
   "Contamination formerly regulated under the POEO Act": 4
  },
- "_all_classes_source": "groupByFieldsForStatistics=ManagementClass on the same MapServer layer, 2026-12-03, total 2012"
+ "_all_classes_source": "groupByFieldsForStatistics=ManagementClass on the same MapServer layer, 2026-12-03, total 2012",
+ "albury_gasworks_feature": {
+  "attributes": {
+   "SiteName": "Former Gasworks and surrounding commercial land",
+   "Longitude": 146.91377035,
+   "Latitude": -36.08416926,
+   "ManagementClass": "Contamination formerly regulated under the CLM Act",
+   "ContaminationActivityType": "Gasworks"
+  }
+ },
+ "albury_anchor_point": [
+  -36.084169,
+  146.91377
+ ]
 }

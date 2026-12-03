@@ -278,7 +278,7 @@ def _nsw_epa_sites(lat: float, lng: float, radius_m: int = 2000) -> list[dict] |
                 "name": a.get("SiteName", "Unknown"),
                 "issue": a.get("ContaminationActivityType", ""),
                 # The EPA's own site status. It decides whether the entry is
-                # scored as active contamination: see _NSW_NOT_REGULATED.
+                # scored as active contamination: see _NSW_NEVER_REGULATED.
                 "management_class": str(a.get("ManagementClass") or "").strip(),
                 "distance_m": round(dist),
                 "lng": round(flng, 6),
@@ -484,14 +484,23 @@ _ACTIVE_OVERRIDES = ("requires assessment", "requires clean", "requires remediat
 # Official meanings, NSW EPA Contaminated sites list, Site Status table
 # (list current as at 9 April 2026, pp. 3-5):
 # https://www.epa.nsw.gov.au/sites/default/files/2026-04/Contaminated-sites-list-PDF-April-2026.pdf
-# Only statuses whose official text says regulation is not required, or the
-# contamination is no longer significant enough to warrant regulation, are
-# relaxed. Everything else, including any status not listed here, keeps the
-# active treatment.
-_NSW_NOT_REGULATED = frozenset(s.lower() for s in (
+# Two tiers (2026-12-03 scope decision: fix only unambiguous wrong values
+# under the defect clause, no method changes):
+# - never regulated: the EPA decided regulation is not required. Not active
+#   wherever it sits, on site or nearby.
+# - no longer regulated: there WAS contamination significant enough to
+#   regulate, since addressed. Relaxed only as a NEARBY entry; an entry on
+#   the address itself keeps the pre-fix active treatment, because whether
+#   an addressed former gasworks on site should score 10 or 55 is a method
+#   choice, not a defect (Albury truth anchor, score<=14).
+# Everything else, including any status not listed here, keeps the active
+# treatment.
+_NSW_NEVER_REGULATED = frozenset(s.lower() for s in (
     # "The EPA has completed an assessment of the contamination and decided
     # that regulation under the CLM Act is not required."
     "Regulation under CLM Act not required",
+))
+_NSW_NO_LONGER_REGULATED = frozenset(s.lower() for s in (
     # "...no longer significant enough to warrant regulation under the CLM
     # Act. The contamination was addressed under the CLM Act."
     "Contamination formerly regulated under the CLM Act",
@@ -517,7 +526,9 @@ def _entry_is_active(st: dict) -> bool:
     landed in one and not the other."""
     if st.get("source") == "NSW EPA CLR":
         mclass = " ".join(str(st.get("management_class") or "").split()).lower()
-        if mclass in _NSW_NOT_REGULATED:
+        if mclass in _NSW_NEVER_REGULATED:
+            return False
+        if mclass in _NSW_NO_LONGER_REGULATED and not _entry_is_on_site(st):
             return False
     issue = str(st.get("issue", "")).lower()
     if any(k in issue for k in _ACTIVE_OVERRIDES):
@@ -1285,10 +1296,11 @@ def contamination_score(lat: float, lng: float) -> dict:
                        "zones where integrated. Nearby entries can lower the "
                        "score, most strongly within 250 m, while an entry "
                        "within 75 m is treated as being at the address. "
-                       "Register entries the regulator records as remediated "
-                       "or as not requiring regulation are not scored as "
-                       "active contamination. No groundwater-plume data is "
-                       "included. Most "
+                       "Register entries the regulator assessed as not "
+                       "requiring regulation are not scored as active "
+                       "contamination, and neither are nearby entries "
+                       "recorded as remediated or no longer regulated. No "
+                       "groundwater-plume data is included. Most "
                        "contamination stems from past on-site uses that no "
                        "register captures, so a clean screen is not a clean "
                        "site. An environmental-audit record is due-diligence "

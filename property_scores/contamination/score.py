@@ -277,6 +277,9 @@ def _nsw_epa_sites(lat: float, lng: float, radius_m: int = 2000) -> list[dict] |
             results.append({
                 "name": a.get("SiteName", "Unknown"),
                 "issue": a.get("ContaminationActivityType", ""),
+                # The EPA's own site status. It decides whether the entry is
+                # scored as active contamination: see _NSW_NOT_REGULATED.
+                "management_class": str(a.get("ManagementClass") or "").strip(),
                 "distance_m": round(dist),
                 "lng": round(flng, 6),
                 "lat": round(flat, 6),
@@ -471,11 +474,51 @@ _REMEDIATED_HINTS = ("remediated", "no longer", "removed from register")
 _ACTIVE_OVERRIDES = ("requires assessment", "requires clean", "requires remediation",
                      "clean up notice", "cleanup notice")
 
+# NSW EPA "Site Status" (the register's ManagementClass field). The NSW issue
+# text is only the activity type ("Service Station"), so before 2026-12-03
+# every NSW entry was scored as active contamination, including the 1,590 of
+# 2,012 records (79%) the EPA assessed and decided need no regulation.
+# Foundit's Alstonville, Rose Bay and Coogee parcels were held at 45 by
+# "Regulation under CLM Act not required" service stations 94-216 m away.
+#
+# Official meanings, NSW EPA Contaminated sites list, Site Status table
+# (list current as at 9 April 2026, pp. 3-5):
+# https://www.epa.nsw.gov.au/sites/default/files/2026-04/Contaminated-sites-list-PDF-April-2026.pdf
+# Only statuses whose official text says regulation is not required, or the
+# contamination is no longer significant enough to warrant regulation, are
+# relaxed. Everything else, including any status not listed here, keeps the
+# active treatment.
+_NSW_NOT_REGULATED = frozenset(s.lower() for s in (
+    # "The EPA has completed an assessment of the contamination and decided
+    # that regulation under the CLM Act is not required."
+    "Regulation under CLM Act not required",
+    # "...no longer significant enough to warrant regulation under the CLM
+    # Act. The contamination was addressed under the CLM Act."
+    "Contamination formerly regulated under the CLM Act",
+    # "...no longer significant enough to warrant regulation. The
+    # contamination was addressed under the POEO Act."
+    "Contamination formerly regulated under the POEO Act",
+    # "...no longer significant enough to warrant regulation. The
+    # contamination was addressed ... via the planning process (EP&A Act)."
+    "Contamination was addressed via the planning process (EP&A Act)",
+))
+# Kept active on purpose: "Under assessment", "Under Preliminary
+# Investigation Order", "Regulation being finalised", "Contamination
+# currently regulated under CLM Act", "Contamination currently regulated
+# under POEO Act", "Contamination being managed via the planning process
+# (EP&A Act)" (the EPA found it significant enough to warrant regulation) and
+# "Ongoing maintenance required to manage residual contamination (CLM Act)"
+# (residual contamination is still present).
+
 
 def _entry_is_active(st: dict) -> bool:
     """One definition for both the score and the on_site block: the two used
     to carry private copies, which is how a classification fix would have
     landed in one and not the other."""
+    if st.get("source") == "NSW EPA CLR":
+        mclass = " ".join(str(st.get("management_class") or "").split()).lower()
+        if mclass in _NSW_NOT_REGULATED:
+            return False
     issue = str(st.get("issue", "")).lower()
     if any(k in issue for k in _ACTIVE_OVERRIDES):
         return True
@@ -500,7 +543,8 @@ def _entry_is_on_site(st: dict) -> bool:
 # (2026-08-26, Hesperia development-manager review: "most contam is related
 # to past uses on the site. And unless it's in groundwater, it doesn't
 # migrate"). We hold no groundwater-plume data, so the disclaimer owns that
-# gap; nearby entries are kept as screening context only.
+# gap. Nearby ACTIVE entries still lower the score (see the distance bands in
+# _epa_to_score), so the public disclaimer must not call them context only.
 _ON_SITE_M = 75
 
 
@@ -525,8 +569,9 @@ def _epa_to_score(sites: list[dict]) -> int:
         # The address itself carries an active register entry.
         return 10
     if on_site:
-        # The address itself was on the register and is recorded remediated:
-        # a real history, materially different from an active notice.
+        # The address itself was on the register and is recorded remediated,
+        # or (NSW) assessed as not needing regulation: a real history,
+        # materially different from an active notice.
         return 55
 
     active_sites = [st for st in sites if _entry_is_active(st)]
@@ -1232,11 +1277,18 @@ def contamination_score(lat: float, lng: float) -> dict:
         "score": score,
         "score_status": score_status,
         "label": label,
-        "disclaimer": ("Score reflects register entries and industrial land "
-                       "use at the address itself; nearby entries are shown "
-                       "as context only, since contamination stays with the "
-                       "site that produced it unless groundwater carries it. "
-                       "No groundwater-plume data is included. Most "
+        "disclaimer": ("Score is the lowest of several screening components: "
+                       "official contamination register entries within 2 km, "
+                       "industrial land uses within 500 m, known landfills "
+                       "within 1 km, historical land use recorded at the "
+                       "address where available, and restricted groundwater "
+                       "zones where integrated. Nearby entries can lower the "
+                       "score, most strongly within 250 m, while an entry "
+                       "within 75 m is treated as being at the address. "
+                       "Register entries the regulator records as remediated "
+                       "or as not requiring regulation are not scored as "
+                       "active contamination. No groundwater-plume data is "
+                       "included. Most "
                        "contamination stems from past on-site uses that no "
                        "register captures, so a clean screen is not a clean "
                        "site. An environmental-audit record is due-diligence "

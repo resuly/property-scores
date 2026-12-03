@@ -5,7 +5,7 @@ lat,lng,expected,why,id,reminder_days,blocker
 -31.95651,115.78446,epa_status=not_integrated,"Independent coverage contract for report 8. It must remain not_integrated while rights are pending and turn red when integration status changes.",wa_dwer_8_coverage_contract,,
 -31.947251,115.878342,epa_status=ok,"WA DWER 'Remediated for restricted use' (https://cssbsr.dwer.wa.gov.au/2992, East Perth). Register integration must surface the classification; this stays red while rights block the source.",,30,"WA DWER register rights pending (followup dwer-team-licence-replies-watch); trigger = written permission or a cleared equivalent source"
 -36.0805,146.9158,epa_sites_count>=10,"Albury NSW CBD. NSW CLR publishes at least 10 notified sites within 2km, including Former Gasworks."
--36.084169,146.91377,score<=14,"Exact register point: 'Former Gasworks and surrounding commercial land', Albury, NSW EPA CLR."
+-36.084169,146.91377,score<=55,"Exact register point: 'Former Gasworks and surrounding commercial land', Albury, NSW EPA CLR. ManagementClass is 'Contamination formerly regulated under the CLM Act' (EPA: no longer significant enough to warrant regulation; addressed under the CLM Act), so since 2026-12-03 it scores as an on-site recorded history (55), not an active notice (10)."
 -35.1085,147.3598,epa_sites_count>=11,"Wagga Wagga CBD. NSW CLR publishes at least 11 notified sites within 2km."
 -34.7515,149.7209,epa_sites_count>=11,"Goulburn CBD. NSW CLR publishes at least 11 notified sites within 2km."
 -34.2900,146.0400,state=NSW,"Griffith NSW must route to NSW."

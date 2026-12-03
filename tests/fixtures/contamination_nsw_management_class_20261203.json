@@ -1,0 +1,91 @@
+{
+ "_source": "NSW EPA Contaminated_land_notified_sites MapServer/0/query (mapprod2.environment.nsw.gov.au), outFields as in score._nsw_epa_sites, fetched 2026-12-03. Attribute values are verbatim API output.",
+ "_management_class_reference": "https://www.epa.nsw.gov.au/sites/default/files/2026-04/Contaminated-sites-list-PDF-April-2026.pdf (Site Status table, pp. 3-5, list current as at 9 April 2026)",
+ "alstonville_feature": {
+  "attributes": {
+   "SiteName": "Caltex Service Station Alstonville",
+   "Longitude": 153.43886989,
+   "Latitude": -28.84115994,
+   "ManagementClass": "Regulation under CLM Act not required",
+   "ContaminationActivityType": "Service Station"
+  },
+  "geometry": {
+   "x": 153.4388698900001,
+   "y": -28.841159939202115
+  }
+ },
+ "alstonville_query_point": [
+  -28.840898519999968,
+  153.4403996493122
+ ],
+ "one_per_class": [
+  {
+   "attributes": {
+    "SiteName": "St Peters Interchange",
+    "Longitude": 151.17965542,
+    "Latitude": -33.91582923,
+    "ManagementClass": "Contamination currently regulated under CLM Act",
+    "ContaminationActivityType": "Landfill"
+   }
+  },
+  {
+   "attributes": {
+    "SiteName": "Eastlakes Reserve",
+    "Longitude": 151.21027251,
+    "Latitude": -33.92497291,
+    "ManagementClass": "Contamination formerly regulated under the CLM Act",
+    "ContaminationActivityType": "Service Station"
+   }
+  },
+  {
+   "attributes": {
+    "SiteName": "Oyster Cove AGL",
+    "Longitude": 151.193541,
+    "Latitude": -33.83637995,
+    "ManagementClass": "Ongoing maintenance required to manage residual contamination (CLM Act)",
+    "ContaminationActivityType": "Gasworks"
+   }
+  },
+  {
+   "attributes": {
+    "SiteName": "Cross City Tunnel",
+    "Longitude": 151.21583049,
+    "Latitude": -33.87424636,
+    "ManagementClass": "Contamination was addressed via the planning process (EP&A Act)",
+    "ContaminationActivityType": "Service Station"
+   }
+  },
+  {
+   "attributes": {
+    "SiteName": "Berry's Bay Woodley's Marina",
+    "Longitude": 151.19474333,
+    "Latitude": -33.84441851,
+    "ManagementClass": "Contamination formerly regulated under the POEO Act",
+    "ContaminationActivityType": "Other Industry"
+   }
+  },
+  {
+   "attributes": {
+    "SiteName": "418-420 Princes Highway, Gymea",
+    "Longitude": 151.08929033,
+    "Latitude": -34.02414444,
+    "ManagementClass": "Under assessment",
+    "ContaminationActivityType": "Service Station"
+   }
+  }
+ ],
+ "all_classes_with_counts_20261203": {
+  "Regulation under CLM Act not required": 1590,
+  "Contamination formerly regulated under the CLM Act": 170,
+  "Contamination currently regulated under CLM Act": 123,
+  "Ongoing maintenance required to manage residual contamination (CLM Act)": 46,
+  "Under preliminary investigation order": 22,
+  "Contamination currently regulated under POEO Act": 19,
+  "Regulation being finalised": 17,
+  "Contamination being managed via the planning process (EP&A Act)": 9,
+  "Under assessment": 7,
+  "Contamination was addressed via the planning process (EP&A Act)": 5,
+  "Contamination formerly regulated under the POEO Act": 4
+ },
+ "_all_classes_source": "groupByFieldsForStatistics=ManagementClass on the same MapServer layer, 2026-12-03, total 2012"
+}

@@ -8,10 +8,22 @@ misses the pre-baked regional cache) therefore kept recomputing.
 
 One SQLite file, opened in WAL mode, is shared across both workers and survives
 restarts, so it self-populates: the first visit to a point pays the cost, every
-later visit — any worker, after any restart — is a ~sub-ms lookup. Reads are
-lock-free under WAL; writes are serialised behind a short busy-timeout. Every
-operation degrades gracefully to "no cache" on any error, so a cache problem can
-never break scoring.
+later visit — any worker, after any restart — is a ~sub-ms lookup. Across the
+two worker PROCESSES, WAL lets reads run alongside a writer and writes are
+serialised behind a short busy-timeout. Every operation degrades gracefully to
+"no cache" on any error, so a cache problem can never break scoring.
+
+Within one process every thread shares ONE connection (check_same_thread=False),
+and a Python sqlite3 Connection is not safe to drive from several threads at
+once: its statement cache and cursors are per-connection state. So reads take
+the same per-file lock as writes. Without it, noise/surface.py's 6-thread grid
+fan-out read OTHER keys' rows on Python 3.12.3 / SQLite 3.45.1 (prod, 2026-12-07:
+1500 wrong rows and 757 exceptions in 9800 synthetic reads; a Sydenham surface
+showed a neighbouring node's value, and a contract-suspended source's row leaked
+into a grid that must not carry it). Python 3.10 happened not to show it. A
+lookup is sub-ms, so serialising it costs nothing measurable. A per-thread
+connection was rejected: the surface fan-out builds a fresh thread pool per
+call, so per-thread connections would be opened and leaked on every request.
 """
 from __future__ import annotations
 
@@ -45,8 +57,10 @@ def _conn(db_path: str) -> sqlite3.Connection | None:
                 "(k TEXT PRIMARY KEY, v TEXT NOT NULL, ts REAL NOT NULL)"
             )
             c.commit()
-            _conns[db_path] = c
+            # Lock first: a thread that sees the connection must also find its
+            # lock, or get()/put() would fall back to unguarded use.
             _locks[db_path] = threading.Lock()
+            _conns[db_path] = c
             return c
     except Exception:
         return None
@@ -58,7 +72,13 @@ def get(db_path: str, key: str, ttl: float = _DEFAULT_TTL) -> dict | None:
         c = _conn(db_path)
         if c is None:
             return None
-        row = c.execute("SELECT v, ts FROM cache WHERE k = ?", (key,)).fetchone()
+        lock = _locks.get(db_path)
+        if lock is None:
+            return None
+        with lock:
+            row = c.execute(
+                "SELECT v, ts FROM cache WHERE k = ?", (key,)
+            ).fetchone()
         if row is not None and (time.time() - row[1]) < ttl:
             return json.loads(row[0])
     except Exception:

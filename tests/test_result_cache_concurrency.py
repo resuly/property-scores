@@ -84,3 +84,43 @@ def test_concurrent_reads_with_interleaved_writes_stay_per_key(tmp_path):
         assert not errors, f"{len(errors)} wrong, e.g. {errors[:5]}"
     finally:
         _fresh(db)
+
+
+class _LockCheckingConn:
+    """Wraps the cached connection and fails any execute made without the lock."""
+
+    def __init__(self, conn, lock):
+        self._conn, self._lock = conn, lock
+
+    def execute(self, *args, **kwargs):
+        assert self._lock.locked(), "result_cache touched the shared connection without its lock"
+        return self._conn.execute(*args, **kwargs)
+
+    def commit(self):
+        assert self._lock.locked(), "commit without the lock"
+        return self._conn.commit()
+
+    def close(self):
+        return self._conn.close()
+
+
+def test_every_statement_on_the_shared_connection_holds_the_lock(tmp_path):
+    """Deterministic version of the race tests above: red on any Python.
+
+    The threaded tests only go red on 3.12+ (3.10 hides the race), so this one
+    pins the contract itself. The assertion inside get() is swallowed by its
+    except and shows up as a miss.
+    """
+    db = str(tmp_path / "rc.sqlite")
+    _fresh(db)
+    try:
+        rc.put(db, "seed", {"k": "seed"})
+        real = rc._conns[db]
+        rc._conns[db] = _LockCheckingConn(real, rc._locks[db])
+        rc.put(db, "a", {"v": 2})
+        rc.put(db, "a", {"v": 3}, keep_fresh_ttl=3600)
+        assert rc.get(db, "a") == {"v": 2}
+        assert rc.get(db, "seed") == {"k": "seed"}
+        rc._conns[db] = real
+    finally:
+        _fresh(db)

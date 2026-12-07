@@ -23,7 +23,7 @@ showed a neighbouring node's value, and a contract-suspended source's row leaked
 into a grid that must not carry it). Python 3.10 happened not to show it. A
 lookup is sub-ms, so serialising it costs nothing measurable. A per-thread
 connection was rejected: the surface fan-out builds a fresh thread pool per
-call, so per-thread connections would be opened and leaked on every request.
+call, so it would reopen connections (and rerun the PRAGMAs) on every request.
 """
 from __future__ import annotations
 

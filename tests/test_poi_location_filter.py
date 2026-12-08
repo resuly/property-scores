@@ -16,8 +16,13 @@ columns (emails, phones, socials) blanked:
   * every record claiming rural postcode 3239 (37): Carlisle River Primary
     School is 13.2 km from the postcode median, beyond the 5 km floor but
     inside 2 x the postcode's d90 (13.3 km);
+  * both records named Lockridge Medical Centre (meta, Foursquare; both claim
+    postcode 6054, both beyond its d90, 1.3 km apart): neither copy sits
+    inside the postcode, so neither is evidence against the other;
   * 40 records (ordered by hash(id)) per postcode 3000, 3108, 3109, 4068,
-    2150, 3220, so each claimed postcode has a median to test against.
+    2150, 3220, 6054, so each claimed postcode has a median to test against.
+    One 6054 sample ("Clothing Alterations", 49 km from the median) is itself
+    a postcode_far case.
 """
 from pathlib import Path
 
@@ -107,6 +112,15 @@ def test_duplicate_off_by_two_km_is_dropped_by_twin_rule(flagged):
     assert _ids("Sine Qua Non", src="Microsoft")[0] not in flagged
 
 
+def test_duplicate_needs_a_twin_inside_the_postcode(flagged):
+    # Both copies claim 6054 and both sit beyond its d90 (2.2 and 2.9 km from
+    # the median, 1.3 km apart): neither location is confirmed, so the twin
+    # rule must not pick one to drop.
+    ids = _ids("Lockridge Medical Centre")
+    assert len(ids) == 2
+    assert not [i for i in ids if i in flagged]
+
+
 def test_correct_cbd_places_are_kept(flagged):
     for name in ("Melbourne Central Station",
                  "Melbourne Elizabeth Street Supermarket"):
@@ -118,9 +132,9 @@ def test_build_writes_sidecar(tmp_path):
     out = tmp_path / plf.SIDECAR_FILE
     counts = plf.build(POIS, out)
     assert counts == {"coordinate_stack": 176, "duplicate_misplaced": 1,
-                      "postcode_far": 3}
+                      "postcode_far": 4}
     rows = duckdb.sql(f"SELECT count(*), count(DISTINCT id) FROM '{out}'").fetchone()
-    assert rows == (180, 180)
+    assert rows == (181, 181)
 
 
 @pytest.fixture

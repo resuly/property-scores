@@ -31,6 +31,26 @@ Built from `overture_pois.parquet` alone by
 Rebuild it whenever `overture_pois.parquet` is replaced: it is keyed on
 Overture ids. Missing sidecar = no filtering plus one log warning.
 
+### Category vetoes from alternates and address (2026-12-09)
+
+Walkability asks `pois_near_detailed(with_context=True)` for each Overture
+place's `categories.alternate` and first address line, and
+`_match_category` uses them (`walkability/score.py`, each table with its
+national evidence):
+
+- sports clubs (`sports_club_and_league`) count only when the name names a
+  place or facility (courts, oval, bowls, tennis, golf, surf life saving ...)
+  or the address line opens at a ground ("Power Reserve, ...");
+- schools drop on `adult_education`, `tutoring_center`,
+  `after_school_program`, `vocational_and_technical_school` alternates and
+  finishing / etiquette school names;
+- GPs drop on allied-health, alternative-medicine, diagnostic, cosmetic, vet,
+  real-estate and office alternates unless a family-practice alternate or a
+  GP name ("Medical Centre", "Doctors", "General Practice") says otherwise;
+- hospitals need a hospital word in the name or a hospital-type alternate;
+- pools drop pool builders and shops, and hotel or apartment pools (name or
+  address line).
+
 ## Scoring Method
 
 14 walkability categories, each with a weight and ideal distance:

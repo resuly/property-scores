@@ -60,7 +60,9 @@ def test_keeps(cat, name, scenario):
     assert _match_category(cat, name) == scenario
 
 
-def test_sports_clubs_are_not_sports_fields():
-    assert "sports_club_and_league" not in CATEGORY_MAP
+def test_sports_clubs_need_a_place():
+    # Name alone (no address passed): organisations drop, places stay.
+    assert CATEGORY_MAP["sports_club_and_league"][0] == "sports"
     assert _match_category("sports_club_and_league", "ArchiSoccer") is None
     assert _match_category("sports_club_and_league", "Sri Lanka Cricket Sydney") is None
+    assert _match_category("sports_club_and_league", "Bronte Bowling Club") == "sports"

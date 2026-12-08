@@ -916,7 +916,8 @@ def pois_near_detailed(db: duckdb.DuckDBPyConnection, lat: float, lng: float,
                        radius_m: int = 1500, *,
                        drop_meta_parks: bool = False,
                        drop_misplaced: bool = False,
-                       brand_names: bool = False) -> list[tuple]:
+                       brand_names: bool = False,
+                       with_context: bool = False) -> list[tuple]:
     """Like pois_near but returns (category, dist_m, lng, lat, name).
 
     drop_meta_parks: leave out park-class places sourced from a Meta page
@@ -926,7 +927,9 @@ def pois_near_detailed(db: duckdb.DuckDBPyConnection, lat: float, lng: float,
     (overture_pois_misplaced.parquet). No-op, with one warning, when the
     sidecar is not deployed.
     brand_names: return BRANDED_NAME_SQL instead of the bare names.primary.
-    Both are walkability-only so the contamination screen, which shares this
+    with_context: append the alternate categories (list) and the first
+    address's freeform line, i.e. 7-tuples, for walkability's category vetoes.
+    All three are walkability-only so the contamination screen, which shares this
     function, keeps reading exactly what it read before.
     """
     pois_path = data_path(POIS_FILE)
@@ -935,13 +938,16 @@ def pois_near_detailed(db: duckdb.DuckDBPyConnection, lat: float, lng: float,
     meta_filter = f"AND NOT {META_PARK_SQL}" if drop_meta_parks else ""
     misplaced_filter = _misplaced_filter_sql() if drop_misplaced else ""
     name_sql = BRANDED_NAME_SQL if brand_names else "names.primary"
+    ctx_inner = (f", {_ALT_LIST} AS alt, addresses[1].freeform AS addr"
+                 if with_context else "")
+    ctx_outer = ", alt, addr" if with_context else ""
     delta = radius_m / 111_000 * 1.5
     import math
     m_per_deg = 111_320 * math.cos(math.radians(lat))
     deg_thresh = radius_m / m_per_deg
     sql = f"""
-        SELECT category, dist_m, poi_lng, poi_lat, name FROM (
-            SELECT category, poi_lng, poi_lat, name,
+        SELECT category, dist_m, poi_lng, poi_lat, name{ctx_outer} FROM (
+            SELECT category, poi_lng, poi_lat, name{ctx_outer},
                    {_metres_from_closest_point(lng, lat, m_per_deg)} AS dist_m
             FROM (
                 SELECT CASE
@@ -951,7 +957,7 @@ def pois_near_detailed(db: duckdb.DuckDBPyConnection, lat: float, lng: float,
                        END AS category,
                        ST_X(geometry) AS poi_lng,
                        ST_Y(geometry) AS poi_lat,
-                       {name_sql} AS name,
+                       {name_sql} AS name{ctx_inner},
                        {_closest_point_sql('geometry', lng, lat)} AS cp
                 FROM read_parquet('{pois_path}')
                 WHERE bbox.xmin BETWEEN {lng - delta} AND {lng + delta}

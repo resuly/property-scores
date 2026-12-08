@@ -80,9 +80,9 @@ CATEGORY_MAP: dict[str, tuple[str, str]] = {
     # Sports / oval
     "sports_and_recreation_venue": ("sports", "venue"),
     "soccer_field": ("sports", "soccer"),
-    # Not sports_club_and_league: those are teams and leagues (ArchiSoccer, a
-    # social league "at" 350 Bourke St; Sri Lanka Cricket Sydney at an office
-    # in Parramatta), not a field anyone can walk to. 2026-12-09 audit.
+    # Clubs and leagues only when the name says where they play: see
+    # _SPORTS_CLUB_VENUE.
+    "sports_club_and_league": ("sports", "club"),
     # Walking trails
     "hiking_trail": ("walking_trail", "hiking"),
     "mountain_bike_trails": ("walking_trail", "trail"),
@@ -195,6 +195,124 @@ _HOSPITAL_CLINIC_WORDS = ["healthcare on", "clinic", "medical center",
 # the public can walk into.
 _FITNESS_HOTEL_WORDS = ["hotel", "suites", "motel", "serviced apartments"]
 
+# sports_club_and_league is mostly teams and leagues (ArchiSoccer, a social
+# league "at" 350 Bourke St; Sri Lanka Cricket Sydney at an office in
+# Parramatta), but it also holds the places a club owns: bowling greens,
+# tennis courts, golf courses, surf life saving clubhouses, named reserves.
+# Keep a club only when its name names a place or a facility. Team-sport and
+# discipline words (football, cricket, netball, swimming, rowing) name an
+# organisation that plays on someone else's ground, so they are not enough
+# on their own; "park" counts only as the last word ("Lambert Park", not
+# "Queens Park Soccer Club", where it is the suburb). 2026-12-09 national
+# check of all 8,738 sports_club_and_league records.
+_SPORTS_CLUB_VENUE = re.compile(
+    r"\b(courts?|ovals?|grounds?|reserve|stadium|arena|rink|pavilion|complex"
+    r"|club ?rooms|club ?house|velodrome|pitch(es)?|pools?|aquatic|bowls|bowling"
+    r"|croquet|golf|tennis|surf club|surf life ?saving|life ?saving|slsc|range"
+    r"|fields)\b"
+    r"|\b(park|field)\s*$"
+    r"|\b(sports?|sporting|recreation|leisure|tennis|netball|hockey|athletics"
+    r"|squash|basketball|badminton|equestrian)\s+(centre|center)\b")
+# Or when its address line opens at a ground: "Doveton North Cricket Club,
+# Power Reserve, 203-205 Power Rd", "Medowie Soccer Club, Yulong Oval" (832
+# more clubs nationally). A venue word followed by a street type is a street
+# ("Park St", "Reserve Rd"), not a ground.
+_STREET_TYPE = (r"(st|street|rd|road|ave|avenue|dr|drive|pde|parade|cres|crescent"
+                r"|ct|court|pl|place|tce|terrace|hwy|highway|lane|ln|way|blvd"
+                r"|boulevard|cl|close|gr|grove|cct|circuit|esp|esplanade)")
+_SPORTS_CLUB_VENUE_ADDR = re.compile(
+    r"\b(reserve|oval|grounds?|park|stadium|showgrounds?|pavilions?"
+    r"|sports? (centre|center|complex|ground)|leisure centre"
+    r"|recreation (centre|reserve|ground))\b(?!\s+" + _STREET_TYPE + r"\b)")
+
+# Alternate-category vetoes (Overture categories.alternate). Each set was read
+# off the national alternate distribution for the scenario's categories
+# (2026-12-09): an alternate goes in only when nearly every record carrying it
+# is not the scenario. Alternates that also sit on many real places stay out:
+# test_preparation (17 school records, 15 real schools), arts_and_entertainment
+# (Kelso High School), language_school (Intensive English Centres are public
+# schools), pool_cleaning (497 pools, nearly all public), hotel on a pool (Manly
+# Aquatic Centre).
+_SCHOOL_ALT_VETO = frozenset({
+    # The School For Excellence (VCE tutoring, 477 Collins St) is the one
+    # adult_education school record; OSHC programmes; tutoring colleges;
+    # TEFL / microlight schools.
+    "adult_education", "tutoring_center", "after_school_program",
+    "vocational_and_technical_school"})
+# Mr McClelland's Finishing School (an etiquette school filed as
+# middle_school; its alternates are school + arts_and_entertainment).
+_SCHOOL_NAME_NOT_A_SCHOOL = ["finishing school", "etiquette", "deportment",
+                             "charm school"]
+
+# GP: Overture's doctor / medical_center hold allied health, alternative
+# medicine, diagnostics, cosmetic clinics, vets and offices (LH Chinese
+# Medicine Clinic: acupuncture; Latitudes Group International: real_estate).
+# These alternates drop the record unless something says general practice
+# (a family_practice alternate, or a GP name: "Robina 7 Day Doctors and
+# Acupuncture", "Port Kennedy General Practice" with chiropractor).
+_GP_ALT_VETO = frozenset({
+    "acupuncture", "chiropractor", "physical_therapy", "massage_therapy",
+    "massage", "naturopathic_holistic", "alternative_medicine", "real_estate",
+    "veterinarian", "pets", "laboratory_testing", "radiologist",
+    "beauty_salon", "beauty_and_spa", "medical_spa", "spas",
+    "laser_hair_removal", "plastic_surgeon", "speech_therapist", "audiologist",
+    "podiatrist", "optometrist", "eye_care_clinic", "occupational_therapy",
+    "nutritionist", "weight_loss_center", "psychologist", "hotel",
+    "corporate_office"})
+_GP_ALT_SIGNAL = frozenset({"family_practice", "general_practitioner"})
+_GP_NAME_SIGNAL = re.compile(
+    r"\b(medical (cent(re|er)|clinic|practice|group)|general practi|family"
+    r" (practice|medical|doctors?|health)|gp|doctors|health cent(re|er)"
+    r"|bulk ?bill)")
+_GP_NAME_NOT_A_GP = ["chinese medicine", "acupuncture", "naturopath", "tcm "]
+
+# Hospital: the category is mostly not hospitals once the name stops saying
+# so (2026-12-09: of the 3,108 hospital-category records left after the name
+# rules, about 1,200 had no hospital signal; in a 120-record sample they were
+# GP clinics, naturopaths, aged care, pathology, a car park and "Assure
+# Programs", an employee assistance provider at 451 Little Bourke St filed as
+# hospital with a concert-venue alternate). A hospital needs positive
+# evidence: a hospital word in the name, or a hospital-type alternate. Not the
+# address line: the 80 records it would add are mostly units and practices
+# inside a hospital ("Geelong Cardiology Practice", "Charles La Trobe
+# Theatre"), shown under their own name, while the hospital has its own record.
+# The emergency_room category needs the same evidence: 41 of its 105 records
+# have none and are SES units, rescue squads, St John Ambulance, urgent care
+# clinics and "First Financial Melbourne" (Level 9, 90 Collins St).
+# No counselling veto: the records carrying counseling_and_mental_health are
+# psychiatric hospitals (The Park Centre for Mental Health) and health
+# services (Barwon Health), not counsellors.
+_HOSPITAL_NAME_SIGNAL = re.compile(
+    r"hospital|hopital|infirmary|health (services?|campus|care)\b"
+    r"|cancer (care )?cent|day (surgery|procedure)|surgical|emergency"
+    r"|\bprivate\b|rehabilitation|hospice|maternity|mental health|epworth|calvary"
+    # NSW rural hospitals are Multi Purpose Services ("Trundle Multi Purpose
+    # Service", "Merriwa Multi Purpose Service").
+    r"|multi[- ]?purpose (service|health|centre)"
+    r"|(?<!community )\bhealth\s*$")
+# Not hospice: in AU data it sits on aged care ("Matilda Nepean").
+_HOSPITAL_ALT_SIGNAL = frozenset({"emergency_room", "hospital", "surgical_center",
+                                  "childrens_hospital"})
+
+# Pools: hotel and apartment pools are residents' pools (Wet, the W Hotel's
+# pool at 408 Flinders Lane: name "Wet", no alternate, address line "W Hotel,
+# ..."), and pool builders and shops are filed as swimming_pool with a
+# pool_and_hot_tub_services alternate (Narellan Pools, Poolwerx).
+_POOL_ALT_VETO = frozenset({"pool_and_hot_tub_services"})
+_POOL_PRIVATE_WORDS = re.compile(
+    r"\b(hotel|motel|resort|apartments?|condos?|suites|residences)\b"
+    r"|\b(hyatt|hilton|sheraton|marriott|novotel|pullman|sofitel|westin"
+    r"|intercontinental|four seasons|rydges|mantra|meriton|ibis|mercure)\b")
+# Pool trades without that alternate (54 nationally, every one a business):
+# builders, inspectors, fencing, cleaning, shops, the big builder brands.
+_POOL_TRADE_WORDS = re.compile(
+    r"\b(builders?|construction|renovations?|inspections?|inspector|fencing"
+    r"|pool (mart|shop|store|supplies|heating|fence|safety|covers?|cleaning"
+    r"|services?|care|maintenance|enclosure|company)|poolsafe|enclosures?"
+    r"|landscaping|landscapes|pty\.? ?ltd|display (centre|center|village|home)"
+    r"|fibreglass|narellan pools|barrier reef pools|poolwerx|swimart"
+    r"|compass pools|freedom pools|buccaneer|riverina pools)\b")
+
 
 # Known supermarket chain names (AU)
 _SUPERMARKET_NAMES = [
@@ -247,8 +365,13 @@ _UNCAPPED_OPTION_SCENARIOS = frozenset({"primary_school", "secondary_school"})
 _DEFAULT_OPTIONS_LIMIT = 3
 
 
-def _match_category(poi_category: str | None, poi_name: str | None = None) -> str | None:
-    """Map exact Overture category to our scenario. Returns scenario key."""
+def _match_category(poi_category: str | None, poi_name: str | None = None,
+                    alternates=None, address: str | None = None) -> str | None:
+    """Map exact Overture category to our scenario. Returns scenario key.
+
+    alternates: Overture categories.alternate; address: the first address's
+    freeform line. Both optional (OSM / GTFS rows have neither).
+    """
     if not poi_category:
         return None
     cat_lower = poi_category.lower().replace(" ", "_")
@@ -259,6 +382,7 @@ def _match_category(poi_category: str | None, poi_name: str | None = None) -> st
         return None
     scenario = entry[0]
     name_lower = (poi_name or "").lower()
+    alts = set(alternates) if alternates is not None else set()
     if name_lower and any(bl in name_lower for bl in _NAME_BLACKLIST):
         return None
     if "headquarters" in name_lower and scenario not in _HQ_TRADING_NAME_SCENARIOS:
@@ -294,6 +418,28 @@ def _match_category(poi_category: str | None, poi_name: str | None = None) -> st
         return None
     if scenario == "fitness" and any(w in name_lower for w in _FITNESS_HOTEL_WORDS):
         return None
+    if (cat_lower == "sports_club_and_league"
+            and not _SPORTS_CLUB_VENUE.search(name_lower)
+            and not _SPORTS_CLUB_VENUE_ADDR.search((address or "").lower())):
+        return None
+    if scenario in _SCHOOL_SCENARIOS:
+        if alts & _SCHOOL_ALT_VETO:
+            return None
+        if any(w in name_lower for w in _SCHOOL_NAME_NOT_A_SCHOOL):
+            return None
+    if scenario == "gp_clinic" and not _GP_NAME_SIGNAL.search(name_lower):
+        if any(w in name_lower for w in _GP_NAME_NOT_A_GP):
+            return None
+        if alts & _GP_ALT_VETO and not alts & _GP_ALT_SIGNAL:
+            return None
+    if (scenario == "hospital" and not alts & _HOSPITAL_ALT_SIGNAL
+            and not _HOSPITAL_NAME_SIGNAL.search(name_lower)):
+        return None
+    if scenario == "pool":
+        if alts & _POOL_ALT_VETO or _POOL_TRADE_WORDS.search(name_lower):
+            return None
+        if _POOL_PRIVATE_WORDS.search(f"{name_lower} | {(address or '').lower()}"):
+            return None
     return scenario
 
 
@@ -390,7 +536,8 @@ def walkability_score(lat: float, lng: float, radius_m: int = 1500,
         # pinned to the wrong suburb); see common/poi_location_filter.py.
         pois_full = pois_near_detailed(db, lat, lng, radius_m,
                                        drop_meta_parks=_osm_parks,
-                                       drop_misplaced=True, brand_names=True)
+                                       drop_misplaced=True, brand_names=True,
+                                       with_context=True)
         if _osm_parks:
             _park_rows = osm_parks_near(db, lat, lng, radius_m)
             pois_full = pois_full + _park_rows
@@ -454,8 +601,12 @@ def walkability_score(lat: float, lng: float, radius_m: int = 1500,
     items = (sorted(pois_full, key=lambda r: r[1]) if detailed
              else [(c, d, None, None, None) for c, d in pois])
     seen_names: dict[str, set] = {}
-    for poi_cat, dist_m, plng, plat, pname in items:
-        matched = _match_category(poi_cat, pname)
+    for row in items:
+        # Overture rows carry (alternates, address) after the 5-tuple
+        # (with_context); OSM / GTFS rows do not.
+        poi_cat, dist_m, plng, plat, pname = row[:5]
+        alts, addr = (row[5], row[6]) if len(row) > 6 else (None, None)
+        matched = _match_category(poi_cat, pname, alts, addr)
         if matched:
             cat_counts[matched] = cat_counts.get(matched, 0) + 1
             if matched not in nearest or dist_m < nearest[matched]:

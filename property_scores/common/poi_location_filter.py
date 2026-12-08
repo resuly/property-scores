@@ -38,6 +38,21 @@ Rules, each emitted with its name in the ``rule`` column:
     >= PC_MIN_ROWS of them) further than max(PC_FAR_FLOOR_M, PC_SPREAD_MULT x
     that postcode's 90th-percentile member distance) away. The spread term keeps
     big rural postcodes from losing their real outlying places.
+    Two exemptions (2026-12-09 review: in sparse rural postcodes the rule also
+    caught real places, e.g. Gumlu State School 60 km and Appin Public School
+    15 km from their postcode medians; 8.5% of national_park records):
+    * natural-area categories (POSTCODE_FAR_EXEMPT_CATEGORIES): a national
+      park or a trail is an area, its point and its postal address are both
+      arbitrary, and walkability reads these classes from OSM anyway;
+    * a place whose name contains its own address locality (whole word), when
+      the coordinate agrees with that locality: within LOC_NEAR_M of the
+      median coordinate of the >= LOC_MIN_ROWS records claiming the same
+      locality and region, and that locality is compact (d90 <=
+      LOC_MAX_SPREAD_M). The name alone is not enough: "Busy Bees at Doncaster
+      East" names its locality too, but sits in Southbank, 18 km from where
+      the 206 Doncaster East records put it. The spread cap keeps city-wide
+      "localities" out ("Melbourne" is claimed by 151k records with a d90 of
+      32 km, so a CBD geocoder fallback addressed "Melbourne" is no evidence).
 ``duplicate_misplaced``  same name (and brand) from >= 2 sources, the name used
     by at most DUP_MAX_GROUP places nationally (not a chain), both records
     claim the same postcode, the twin sits within that postcode's d90 while
@@ -59,6 +74,17 @@ STACK_MAX_MODAL_SHARE = 0.8
 PC_MIN_ROWS = 10
 PC_FAR_FLOOR_M = 5000.0
 PC_SPREAD_MULT = 2.0
+
+# postcode_far exemptions (see the module docstring).
+POSTCODE_FAR_EXEMPT_CATEGORIES = (
+    "park", "memorial_park", "garden", "botanical_garden", "recreation_area",
+    "national_park", "state_park", "nature_reserve", "forest",
+    "wildlife_sanctuary", "hiking_trail", "trail", "mountain_bike_trails",
+    "lake", "beach", "river", "waterfall", "mountain", "island", "cave",
+    "lookout", "canyon", "desert", "natural_hot_springs", "hot_springs")
+LOC_MIN_ROWS = 3
+LOC_NEAR_M = 3000.0
+LOC_MAX_SPREAD_M = 10000.0
 
 DUP_MAX_GROUP = 4
 DUP_MIN_FAR_M = 2000.0
@@ -91,6 +117,9 @@ def build_tables(db, pois_path: str | Path, *, pc_min_rows: int = PC_MIN_ROWS,
                END AS pc,
                lower(trim(addresses[1].freeform)) AS ff,
                lower(trim(names.primary)) AS name_key,
+               nullif(lower(trim(addresses[1].locality)), '') AS loc,
+               addresses[1].region AS reg,
+               categories.primary AS cat,
                coalesce(lower(trim(brand.names.primary)), '') AS brand_key,
                [s.dataset FOR s IN coalesce(sources, [])
                 IF s.dataset <> 'Overture'][1] AS src
@@ -105,6 +134,18 @@ def build_tables(db, pois_path: str | Path, *, pc_min_rows: int = PC_MIN_ROWS,
         SELECT m.pc, m.n, m.mx, m.my,
                quantile_cont({_dist_sql('p.x', 'p.y', 'm.mx', 'm.my')}, 0.9) AS d90
         FROM m JOIN _pts p USING (pc) GROUP BY m.pc, m.n, m.mx, m.my
+    """)
+    db.sql(f"""
+        CREATE OR REPLACE TEMP TABLE _loc AS
+        WITH m AS (
+            SELECT loc, reg, count(*) AS n, median(x) AS mx, median(y) AS my
+            FROM _pts WHERE loc IS NOT NULL GROUP BY loc, reg
+            HAVING count(*) >= {LOC_MIN_ROWS}
+        )
+        SELECT m.loc, m.reg, m.n, m.mx, m.my,
+               quantile_cont({_dist_sql('p.x', 'p.y', 'm.mx', 'm.my')}, 0.9) AS d90
+        FROM m JOIN _pts p ON p.loc = m.loc AND p.reg IS NOT DISTINCT FROM m.reg
+        GROUP BY m.loc, m.reg, m.n, m.mx, m.my
     """)
     db.sql(f"""
         CREATE OR REPLACE TEMP TABLE _chk AS
@@ -140,12 +181,23 @@ def build_tables(db, pois_path: str | Path, *, pc_min_rows: int = PC_MIN_ROWS,
             FROM _pts p JOIN _stack s ON round(p.x, 6) = s.kx AND round(p.y, 6) = s.ky
         """)
     if "postcode_far" in rules:
+        exempt = ", ".join(f"'{c}'" for c in POSTCODE_FAR_EXEMPT_CATEGORIES)
+        exempt_sql = (f"AND coalesce(c.cat, '') NOT IN ({exempt})"
+                      if exempt else "")
         parts.append(f"""
-            SELECT id, 'postcode_far' AS rule, 2 AS prio,
-                   format('postcode {{}} median {{}} km away', pc,
-                          round(dm / 1000, 1)) AS detail
-            FROM _chk
-            WHERE dm > greatest({PC_FAR_FLOOR_M}, {PC_SPREAD_MULT} * d90)
+            SELECT c.id, 'postcode_far' AS rule, 2 AS prio,
+                   format('postcode {{}} median {{}} km away', c.pc,
+                          round(c.dm / 1000, 1)) AS detail
+            FROM _chk c
+            LEFT JOIN _loc l ON l.loc = c.loc AND l.reg IS NOT DISTINCT FROM c.reg
+            WHERE c.dm > greatest({PC_FAR_FLOOR_M}, {PC_SPREAD_MULT} * c.d90)
+              {exempt_sql}
+              AND NOT coalesce(
+                  l.d90 <= {LOC_MAX_SPREAD_M}
+                  AND {_dist_sql('c.x', 'c.y', 'l.mx', 'l.my')} <= {LOC_NEAR_M}
+                  AND regexp_matches(c.name_key,
+                                     '\\b' || regexp_escape(c.loc) || '\\b'),
+                  false)
         """)
     if "duplicate_misplaced" in rules:
         db.sql(f"""

@@ -79,6 +79,35 @@ Tests: `tests/test_flood_model_v2.py`. It asserts that v1 equals the recorded
 production score at every non-SBO fixture point, that v2 moves those points,
 and that both versions score the SBO points the same way.
 
+## v2 changes (walkability, 2026-12-09)
+
+The nearest-facility fixes of 2026-12-09 move walk scores and the places the
+payload names, so they are v2 only. v1 reads exactly what it read before.
+
+1. **Location-consistency sidecar** (`overture_pois_misplaced.parquet`,
+   `common/poi_location_filter.py`): Overture places whose coordinate
+   contradicts their own address are left out (`drop_misplaced`).
+2. **AllThePlaces brand names**: a branch named only by its location
+   ("Parramatta CBD") is shown with its brand ("Guzman y Gomez Parramatta
+   CBD") (`brand_names`).
+3. **Category tightening and vetoes** (`walkability/score.py`,
+   `_NAME_BLACKLIST_V2`, `_FALSE_POSITIVES_V2`, `_match_category_v2`): head
+   offices, school / GP / hospital / gym / pool name rules, sports clubs only
+   at a ground, and the vetoes that read Overture's alternate categories and
+   address line (`with_context`).
+4. The sidecar is a v2 stamp component (`poi_misplaced_sidecar`, size and
+   mtime, `absent` when missing). A v1 process does not read it and leaves it
+   out of its stamp, so rebuilding it never flushes v1 caches.
+
+Tests: `tests/test_walkability_v1_frozen.py` checks that the v1 walkability
+payload on the real-record fixtures, with a sidecar deployed, is byte-identical
+to the one recorded from the code before these changes (f43333c), that the
+v1 query asks for none of the three options, and that each v2 rule is off in
+v1. It also checks that v2 moves on the same fixtures. Offline, over all
+231,645 records of the 2026-04 Overture file in a walkability category,
+`_match_category` gives the pre-change answer in v1 for every one of them
+(v2 differs on 7,721).
+
 ## Deploying
 
 1. Deploy the code to the existing `:8099` unit as usual, with no new env.

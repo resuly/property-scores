@@ -479,3 +479,28 @@ def test_a_transient_manifest_read_error_is_not_cached(monkeypatch, tmp_path):
     monkeypatch.setattr(_lo, "load_manifest", flaky)
     assert stamp.components()["feature_shards"] == "unreadable"
     assert stamp.components()["feature_shards"].startswith("shards:")
+
+
+def test_poi_location_sidecar_is_stamped_for_v2(monkeypatch, tmp_path):
+    # A rebuilt walkability location sidecar changes which places a v2 walk
+    # score names as nearest, so it must move the stamp; absent is a state.
+    from property_scores.common import config, model_version
+    from property_scores.common.poi_location_filter import SIDECAR_FILE
+    monkeypatch.setattr(config, "DATA_DIR", tmp_path)
+    monkeypatch.setenv(model_version.ENV_VAR, "v2")
+    sidecar = tmp_path / SIDECAR_FILE
+    assert dict(stamp._artefact_paths())["poi_misplaced_sidecar"] == sidecar
+    assert stamp._artefact_tokens()["poi_misplaced_sidecar"] == "absent"
+    sidecar.write_bytes(b"generation-one")
+    one = stamp._artefact_tokens()["poi_misplaced_sidecar"]
+    assert one.startswith("14:")
+    sidecar.write_bytes(b"generation-two-is-longer")
+    assert stamp._artefact_tokens()["poi_misplaced_sidecar"] not in ("absent", one)
+
+
+def test_poi_location_sidecar_does_not_touch_the_v1_stamp(monkeypatch, tmp_path):
+    # v1 never reads the sidecar: rebuilding it must not flush v1 caches.
+    from property_scores.common import config, model_version
+    monkeypatch.setattr(config, "DATA_DIR", tmp_path)
+    monkeypatch.setenv(model_version.ENV_VAR, "v1")
+    assert "poi_misplaced_sidecar" not in dict(stamp._artefact_paths())

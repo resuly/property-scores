@@ -29,7 +29,49 @@ Built from `overture_pois.parquet` alone by
 `scripts/build_poi_location_filter.py` (rules and evidence in
 `property_scores/common/poi_location_filter.py`); walkability anti-joins on it.
 Rebuild it whenever `overture_pois.parquet` is replaced: it is keyed on
-Overture ids. Missing sidecar = no filtering plus one log warning.
+Overture ids. Missing sidecar = no filtering plus one log warning. A sidecar
+that does not read (truncated copy, wrong file) is logged once at ERROR and
+treated as missing; requests do not fail, and a rebuilt file is picked up
+without a restart.
+
+`postcode_far` does not apply to natural areas (park, national_park,
+nature_reserve, hiking_trail, lake, beach, river, mountain and the like:
+their point and postal address are both arbitrary, and walkability reads
+parks, trails and beaches from OSM), nor to a place whose name contains its
+own address locality when its coordinate agrees with that locality (within 3
+km of the median of the records claiming it, locality d90 <= 10 km). Busy
+Bees at Doncaster East names its locality too but sits 18 km from it, so it
+stays out. 2026-04 file: 24,933 of 1,416,006 places flagged (1.76%:
+coordinate_stack 2,148, postcode_far 21,334, duplicate_misplaced 1,451).
+
+All of this section and the next are **v2 only**
+(`model_version.at_least("v2")`, docs/score-model-versions.md): the v1
+process (Foundit) neither reads the sidecar nor applies the new category
+rules.
+
+#### Deploying the sidecar (server)
+
+1. On the server, against the deployed POI file:
+   `.venv/bin/python scripts/build_poi_location_filter.py --temp-dir <scratch>`
+   (one DuckDB pass, about 5 s and 1.2 GB peak RSS locally; it writes
+   `data/overture_pois_misplaced.parquet` only when the flagged share is
+   inside the sanity band).
+2. Check the printed share is between 0.5% and 6% (1.76% on the 2026-04
+   file). Outside the band the script exits non-zero and keeps the last good
+   sidecar: stop and investigate, do not pass `--no-sanity`.
+3. The sidecar goes in place **before** the code: the old code ignores it,
+   and new code finding it missing would serve v2 unfiltered and stamp
+   `absent`, then flush again when it appears.
+4. Deploy the code and restart both scores units (`property-scores` :8099 and
+   `property-scores-v2` :8100, same checkout).
+5. `curl :8100/version`: `components.poi_misplaced_sidecar` is `<size>:<mtime>`
+   (not `absent`) and the stamp changed. `:8099/version` has no such
+   component; its stamp changes once because the code hash moved, with
+   identical v1 values.
+6. Spot-check CBD addresses on :8100 with `nocache=true` (Melbourne
+   -37.8136, 144.9631: no Busy Bees at Doncaster East, no Brigidine College,
+   no pharmacy from the geocoder stack among the nearest places), and the
+   same point on :8099 unchanged.
 
 ### Category vetoes from alternates and address (2026-12-09)
 

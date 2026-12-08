@@ -1,5 +1,39 @@
 # 本对话改动说明
 
+## 2026-12-09 Walkability「最近设施」：剔除错位 Overture 记录、收紧类别（仅 v2）
+
+### 问题
+
+墨尔本 CBD 面板列出的 18 个「最近设施」里 10 个是错的，错在 Overture 2026-04 原始记录：
+地理编码失败的记录堆在城市中心一个点上（CBD 一点 176 条、36 个邮编），分店坐标落在别的
+区（Busy Bees at Doncaster East 在 Southbank），以及类别错标（移民中介标成小学、中医标成
+GP、酒店泳池、总部办公室等）。
+
+### 改法
+
+- 新侧车文件 `overture_pois_misplaced.parquet`（`scripts/build_poi_location_filter.py`，
+  规则在 `common/poi_location_filter.py`）：coordinate_stack、postcode_far、
+  duplicate_misplaced 三条规则只读 POI 文件本身，walkability 查询时反连接。
+- postcode_far 豁免（复审 P2）：自然区域类整类豁免；名字含自身地址 locality 且坐标在该
+  locality 记录中位点 3 km 内（locality d90 不超过 10 km）的记录豁免。全国标记
+  27,886 → 24,933（postcode_far 24,323 → 21,334），Gumlu State School、Appin Public
+  School 等乡镇学校放回，CBD 四个错位案例照旧剔除。
+- AllThePlaces 分店名前补品牌；类别规则读 Overture 备选类别和地址行做否决。
+- **以上全部只在 v2 生效**（`model_version.at_least("v2")`），v1（Foundit）逐字节不变，
+  见 `docs/score-model-versions.md` 与 `tests/test_walkability_v1_frozen.py`。
+- 侧车进 v2 的分数 stamp（size+mtime，缺失记 absent）；侧车损坏时记一次 ERROR、不过滤，
+  请求不报错。
+- 上线顺序见 `docs/walkability.md`「Deploying the sidecar」：先在服务器生成侧车并核对份额
+  0.5%–6%，侧车就位后再部署代码，重启两个 unit，`/version` 核 stamp，抽样 CBD 地址。
+
+### 夹具
+
+`tests/fixtures/poi_location/overture_pois.parquet`（1,782 行）由生产 POI 文件切出，联系
+字段清空：原 616 行加 Gumlu、Appin 两所学校，Appin 与 Doncaster East 各 12 条 locality
+记录（hash 排序），邮编 4805、6321、3419 全部记录，邮编 2560 按 hash 取十分之一。
+`tests/fixtures/walk_v1_golden/walkability_v1.json` 是 f43333c 代码在三个夹具点上的完整
+walkability 输出。
+
 ## 2026-11-28 头顶航空活动（adsb.lol ADS-B 架次）接入评分服务
 
 详细口径、接口字段与校准表见 `docs/aircraft-activity.md`。

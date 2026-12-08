@@ -12,9 +12,16 @@ from pathlib import Path
 import duckdb
 import pytest
 
-from property_scores.common import overture
+from property_scores.common import model_version, overture
 from property_scores.walkability import score as walk
 from property_scores.walkability.score import _match_category
+
+
+@pytest.fixture(autouse=True)
+def _v2(monkeypatch):
+    # These rules are v2 only; tests/test_walkability_v1_frozen.py pins v1.
+    monkeypatch.setenv(model_version.ENV_VAR, "v2")
+
 
 FIX = Path(__file__).resolve().parent / "fixtures" / "walk_categories"
 POIS = FIX / "overture_pois.parquet"

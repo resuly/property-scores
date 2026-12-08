@@ -5,7 +5,15 @@ live panel showed, or a real record the rule must keep.
 """
 import pytest
 
+from property_scores.common import model_version
 from property_scores.walkability.score import CATEGORY_MAP, _match_category
+
+
+@pytest.fixture(autouse=True)
+def _v2(monkeypatch):
+    # These rules are v2 only; tests/test_walkability_v1_frozen.py pins v1.
+    monkeypatch.setenv(model_version.ENV_VAR, "v2")
+
 
 DROP = [
     # schools

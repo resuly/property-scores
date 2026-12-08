@@ -196,6 +196,19 @@ def _artefact_paths() -> list[tuple[str, Path]]:
     # changing score code, so downstream parcel caches must see a new stamp.
     paths.append(("parcels_db", Path(os.environ.get(
         "PARCELS_DB", "/data/parcels/parcels.duckdb"))))
+    # Walkability's location-consistency sidecar (common/poi_location_filter.py):
+    # a rebuild adds or removes the places a v2 walk score may name as nearest.
+    # Only v2 reads it, so a v1 process leaves it out and a rebuild does not
+    # flush v1 caches for nothing. size+mtime: "absent" is a real state too
+    # (no filtering), so deploying the sidecar moves the stamp.
+    try:
+        from property_scores.common import model_version
+        if model_version.at_least("v2"):
+            from property_scores.common.config import data_path
+            from property_scores.common.poi_location_filter import SIDECAR_FILE
+            paths.append(("poi_misplaced_sidecar", Path(data_path(SIDECAR_FILE))))
+    except Exception:
+        logger.exception("POI location sidecar unavailable for the score stamp")
     return paths
 
 

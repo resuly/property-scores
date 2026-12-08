@@ -11,6 +11,7 @@ or OSRM) can be substituted for higher accuracy.
 
 import re
 
+from property_scores.common import model_version
 from property_scores.common.overture import (get_db, osm_amenities_near,
                                               osm_parks_available, osm_parks_near,
                                               pois_near,
@@ -159,9 +160,10 @@ _NAME_BLACKLIST = [
     "cosmetic", "plastic surgery", "aesthetic", "laser",
     "online", "virtual", "digital", "interactive", "software",
     "training", "academy", "coaching", "tutoring",
-    # A company's head office is not the shop, clinic or gym it is filed as.
-    "head office",
 ]
+# v2 only (model_version.at_least("v2")): a company's head office is not the
+# shop, clinic or gym it is filed as.
+_NAME_BLACKLIST_V2 = ["head office"]
 
 # "Headquarters" is a head office too ("Chemist Warehouse Head Office",
 # "MindChamps Australia Headquarters"), except where it is a trading name:
@@ -326,10 +328,7 @@ _FALSE_POSITIVES = {
     "supermarket": ["safety", "rsea", "auto", "car wash", "pet", "hardware", "timber"],
     "primary_school": ["learning centre", "tutor", "coaching", "cpd", "tj7"],
     "gp_clinic": ["imaging", "radiology", "pathology", "veterinary", "dental",
-                  "physiotherapy", "chiropractic", "osteopath", "podiatry",
-                  # Screening services and foot clinics are not a GP
-                  # (BreastScreen The Rose Clinic, Foot & Leg Centre).
-                  "breastscreen", "breast screen", "podiatrist"],
+                  "physiotherapy", "chiropractic", "osteopath", "podiatry"],
     "hospital": ["medical centre", "medical clinic", "health centre", "imaging"],
     "pharmacy": ["nursing", "midwifery", "association", "federation"],
     # No childcare entry. Until 2026-09-03 names containing berwick / doncaster
@@ -343,7 +342,13 @@ _FALSE_POSITIVES = {
     # 2026-12-09: that check now exists without boundaries: the record's own
     # address postcode against the median coordinate of every place claiming
     # that postcode (common/poi_location_filter.py, postcode_far). Busy Bees
-    # at Doncaster East is 16 km from postcode 3109's median and is dropped.
+    # at Doncaster East is 16 km from postcode 3109's median and is dropped
+    # (v2 only).
+}
+# v2 only: screening services and foot clinics are not a GP (BreastScreen The
+# Rose Clinic, Foot & Leg Centre).
+_FALSE_POSITIVES_V2 = {
+    "gp_clinic": ["breastscreen", "breast screen", "podiatrist"],
 }
 
 MAX_WALK_DISTANCE_M = 1500.0
@@ -371,6 +376,12 @@ def _match_category(poi_category: str | None, poi_name: str | None = None,
 
     alternates: Overture categories.alternate; address: the first address's
     freeform line. Both optional (OSM / GTFS rows have neither).
+
+    Every rule added on 2026-12-09 (head offices, the school / GP / hospital /
+    pool / gym / sports-club tightening, the alternate and address vetoes) is
+    v2 only: Foundit is pinned to v1 and its licence asks for notice before a
+    methodology change (docs/score-model-versions.md). v1 reads exactly the
+    rules it read before; tests/test_walkability_v1_frozen.py pins that.
     """
     if not poi_category:
         return None
@@ -382,11 +393,14 @@ def _match_category(poi_category: str | None, poi_name: str | None = None,
         return None
     scenario = entry[0]
     name_lower = (poi_name or "").lower()
-    alts = set(alternates) if alternates is not None else set()
     if name_lower and any(bl in name_lower for bl in _NAME_BLACKLIST):
         return None
-    if "headquarters" in name_lower and scenario not in _HQ_TRADING_NAME_SCENARIOS:
-        return None
+    v2 = model_version.at_least("v2")
+    if v2:
+        if name_lower and any(bl in name_lower for bl in _NAME_BLACKLIST_V2):
+            return None
+        if "headquarters" in name_lower and scenario not in _HQ_TRADING_NAME_SCENARIOS:
+            return None
     if cat_lower in ("grocery_store", "specialty_grocery_store") and scenario == "convenience":
         if any(sn in name_lower for sn in _SUPERMARKET_NAMES):
             return "supermarket"
@@ -400,6 +414,19 @@ def _match_category(poi_category: str | None, poi_name: str | None = None,
     if name_lower and scenario in _FALSE_POSITIVES:
         if any(fp in name_lower for fp in _FALSE_POSITIVES[scenario]):
             return None
+    if not v2:
+        return scenario
+    if name_lower and any(fp in name_lower
+                          for fp in _FALSE_POSITIVES_V2.get(scenario, ())):
+        return None
+    return _match_category_v2(cat_lower, scenario, name_lower, alternates, address)
+
+
+def _match_category_v2(cat_lower: str, scenario: str, name_lower: str,
+                       alternates, address: str | None) -> str | None:
+    """The rest of the 2026-12-09 rules (v2 only), applied in the order the
+    v1 rules leave off."""
+    alts = set(alternates) if alternates is not None else set()
     # "foot" as a whole word only: Footscray has real GPs.
     if scenario == "gp_clinic" and re.search(r"\bfoot\b", name_lower):
         return None
@@ -531,13 +558,17 @@ def walkability_score(lat: float, lng: float, radius_m: int = 1500,
         # distance to the nearest real park boundary merges in instead.
         # Foursquare/Microsoft-backed park places stay.
         _osm_parks = osm_parks_available()
-        # drop_misplaced: Overture places whose coordinate contradicts their
-        # own address (geocoder fallbacks stacked on the CBD point, branches
-        # pinned to the wrong suburb); see common/poi_location_filter.py.
+        # v2 only (docs/score-model-versions.md): drop_misplaced leaves out
+        # Overture places whose coordinate contradicts their own address
+        # (geocoder fallbacks stacked on the CBD point, branches pinned to the
+        # wrong suburb; common/poi_location_filter.py), brand_names prefixes
+        # AllThePlaces branch names with their brand, with_context feeds the
+        # alternate / address vetoes in _match_category_v2.
+        _v2 = model_version.at_least("v2")
         pois_full = pois_near_detailed(db, lat, lng, radius_m,
                                        drop_meta_parks=_osm_parks,
-                                       drop_misplaced=True, brand_names=True,
-                                       with_context=True)
+                                       drop_misplaced=_v2, brand_names=_v2,
+                                       with_context=_v2)
         if _osm_parks:
             _park_rows = osm_parks_near(db, lat, lng, radius_m)
             pois_full = pois_full + _park_rows

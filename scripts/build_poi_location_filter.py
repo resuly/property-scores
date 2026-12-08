@@ -20,7 +20,8 @@ sys.path.insert(0, str(ROOT))
 from property_scores.common import poi_location_filter as plf  # noqa: E402
 
 # Sanity band for a full-AU build against the 2026-04 file (1,416,006 rows):
-# 27,886 ids (1.97%) on 2026-12-09. Far fewer means the address columns did not parse; far
+# 24,933 ids (1.76%) on 2026-12-09 (27,886 before the postcode_far
+# exemptions). Far fewer means the address columns did not parse; far
 # more means a rule misfired. Either way keep the last good sidecar.
 MIN_SHARE, MAX_SHARE = 0.005, 0.06
 

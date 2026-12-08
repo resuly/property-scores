@@ -883,28 +883,56 @@ BRANDED_NAME_SQL = f"""CASE
 END"""
 
 _misplaced_warned = False
+# (path, size, mtime_ns) of the last sidecar checked, and whether it read.
+_misplaced_checked: tuple | None = None
+_misplaced_ok = False
+_misplaced_lock = threading.Lock()
 
 
-def _misplaced_filter_sql() -> str:
-    """Anti-join on the location-consistency sidecar, or "" when it is absent.
+def _misplaced_filter_sql(db: duckdb.DuckDBPyConnection) -> str:
+    """Anti-join on the location-consistency sidecar, or "" when it is absent
+    or unreadable.
 
     The sidecar (scripts/build_poi_location_filter.py) lists Overture ids whose
     coordinate contradicts their own address; see
     property_scores/common/poi_location_filter.py for the rules and evidence.
+
+    A damaged sidecar (truncated copy, wrong file) must not turn every
+    walkability request into a 500: it is read once per (size, mtime), and a
+    file that does not read is logged once at ERROR and treated as absent
+    (no filtering). The stamp carries the sidecar's size and mtime
+    (api/stamp.py), so replacing it invalidates cached scores either way.
     """
+    import logging
+    global _misplaced_warned, _misplaced_checked, _misplaced_ok
     from property_scores.common.poi_location_filter import SIDECAR_FILE
+    log = logging.getLogger(__name__)
     path = data_path(SIDECAR_FILE)
-    if not path.exists():
-        global _misplaced_warned
+    try:
+        st = path.stat()
+    except OSError:
         if not _misplaced_warned:
-            import logging
-            logging.getLogger(__name__).warning(
+            log.warning(
                 "%s missing: walkability keeps Overture places whose coordinate "
                 "contradicts their address (run scripts/build_poi_location_filter.py)",
                 path)
             _misplaced_warned = True
         return ""
-    return f"AND id NOT IN (SELECT id FROM read_parquet('{path}'))"
+    key = (str(path), st.st_size, st.st_mtime_ns)
+    with _misplaced_lock:
+        if _misplaced_checked != key:
+            try:
+                db.execute(f"SELECT count(id) FROM read_parquet('{path}')").fetchone()
+                _misplaced_ok = True
+            except Exception:
+                log.error("%s does not read; walkability runs without the "
+                          "location filter until it is rebuilt "
+                          "(scripts/build_poi_location_filter.py)", path,
+                          exc_info=True)
+                _misplaced_ok = False
+            _misplaced_checked = key
+        ok = _misplaced_ok
+    return f"AND id NOT IN (SELECT id FROM read_parquet('{path}'))" if ok else ""
 
 
 def misplaced_filter_available() -> bool:
@@ -936,7 +964,7 @@ def pois_near_detailed(db: duckdb.DuckDBPyConnection, lat: float, lng: float,
     if not pois_path.exists():
         return []
     meta_filter = f"AND NOT {META_PARK_SQL}" if drop_meta_parks else ""
-    misplaced_filter = _misplaced_filter_sql() if drop_misplaced else ""
+    misplaced_filter = _misplaced_filter_sql(db) if drop_misplaced else ""
     name_sql = BRANDED_NAME_SQL if brand_names else "names.primary"
     ctx_inner = (f", {_ALT_LIST} AS alt, addresses[1].freeform AS addr"
                  if with_context else "")

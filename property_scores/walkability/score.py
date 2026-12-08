@@ -9,6 +9,8 @@ Uses straight-line distance as a baseline. Road-network distance (via Valhalla
 or OSRM) can be substituted for higher accuracy.
 """
 
+import re
+
 from property_scores.common.overture import (get_db, osm_amenities_near,
                                               osm_parks_available, osm_parks_near,
                                               pois_near,
@@ -78,7 +80,9 @@ CATEGORY_MAP: dict[str, tuple[str, str]] = {
     # Sports / oval
     "sports_and_recreation_venue": ("sports", "venue"),
     "soccer_field": ("sports", "soccer"),
-    "sports_club_and_league": ("sports", "club"),
+    # Not sports_club_and_league: those are teams and leagues (ArchiSoccer, a
+    # social league "at" 350 Bourke St; Sri Lanka Cricket Sydney at an office
+    # in Parramatta), not a field anyone can walk to. 2026-12-09 audit.
     # Walking trails
     "hiking_trail": ("walking_trail", "hiking"),
     "mountain_bike_trails": ("walking_trail", "trail"),
@@ -155,7 +159,42 @@ _NAME_BLACKLIST = [
     "cosmetic", "plastic surgery", "aesthetic", "laser",
     "online", "virtual", "digital", "interactive", "software",
     "training", "academy", "coaching", "tutoring",
+    # A company's head office is not the shop, clinic or gym it is filed as.
+    "head office",
 ]
+
+# "Headquarters" is a head office too ("Chemist Warehouse Head Office",
+# "MindChamps Australia Headquarters"), except where it is a trading name:
+# gyms and cafes use it ("Headquarters Fitness Centre", "Tribe Headquarters",
+# "Headquarters on Henley"; 2026-12-09 national check).
+_HQ_TRADING_NAME_SCENARIOS = ("fitness", "cafe", "restaurant")
+
+# School scenarios (primary and secondary). Overture files study-abroad and
+# migration agents as elementary_school ("The Way Education Services" at 303
+# Collins St, named in Devanagari) and early-learning centres as schools
+# ("Valley Creche & Kindergarten" as elementary_school). 2026-12-09 audit.
+_SCHOOL_NAME_EXCLUDE = ["education services", "education service", "migration",
+                        "tutoring", "tuition"]
+# Early-learning words exclude only when the name does not also say school or
+# college: "St Mary's Primary School and Kindergarten" is a school.
+_SCHOOL_EARLY_LEARNING = ["creche", "crèche", "kindergarten", "childcare",
+                          "child care", "early learning"]
+_SCHOOL_SCENARIOS = ("primary_school", "secondary_school")
+# "school" or "primary" that is not "pre-school" / "pre-primary" ("Hastings
+# Pre-School Kindergarten" is filed as elementary_school; "Our Lady of Mercy
+# Primary & Pre-Primary & Kindergarten" is a school), or "college".
+_SCHOOL_WORD = re.compile(
+    r"(?<!pre-)(?<!pre )\b(school|primary)\b|\bcollege\b")
+
+# Hospital: Overture files GP practices as hospital ("Healthcare on Collins",
+# a family practice). These words exclude unless the name says hospital.
+_HOSPITAL_CLINIC_WORDS = ["healthcare on", "clinic", "medical center",
+                          "medical practice", "family practice", "general practice"]
+
+# Hotels filed as gyms ("SKYE Suites Parramatta"): a residents' gym is not one
+# the public can walk into.
+_FITNESS_HOTEL_WORDS = ["hotel", "suites", "motel", "serviced apartments"]
+
 
 # Known supermarket chain names (AU)
 _SUPERMARKET_NAMES = [
@@ -169,7 +208,10 @@ _FALSE_POSITIVES = {
     "supermarket": ["safety", "rsea", "auto", "car wash", "pet", "hardware", "timber"],
     "primary_school": ["learning centre", "tutor", "coaching", "cpd", "tj7"],
     "gp_clinic": ["imaging", "radiology", "pathology", "veterinary", "dental",
-                  "physiotherapy", "chiropractic", "osteopath", "podiatry"],
+                  "physiotherapy", "chiropractic", "osteopath", "podiatry",
+                  # Screening services and foot clinics are not a GP
+                  # (BreastScreen The Rose Clinic, Foot & Leg Centre).
+                  "breastscreen", "breast screen", "podiatrist"],
     "hospital": ["medical centre", "medical clinic", "health centre", "imaging"],
     "pharmacy": ["nursing", "midwifery", "association", "federation"],
     # No childcare entry. Until 2026-09-03 names containing berwick / doncaster
@@ -180,6 +222,10 @@ _FALSE_POSITIVES = {
     # while the rule cost Berwick two real centres and a name-versus-address
     # variant cost four more (Springwood contains "ringwood"). Bo 2026-09-03:
     # delete the rule; a real bad-coordinate check needs suburb boundaries.
+    # 2026-12-09: that check now exists without boundaries: the record's own
+    # address postcode against the median coordinate of every place claiming
+    # that postcode (common/poi_location_filter.py, postcode_far). Busy Bees
+    # at Doncaster East is 16 km from postcode 3109's median and is dropped.
 }
 
 MAX_WALK_DISTANCE_M = 1500.0
@@ -215,6 +261,8 @@ def _match_category(poi_category: str | None, poi_name: str | None = None) -> st
     name_lower = (poi_name or "").lower()
     if name_lower and any(bl in name_lower for bl in _NAME_BLACKLIST):
         return None
+    if "headquarters" in name_lower and scenario not in _HQ_TRADING_NAME_SCENARIOS:
+        return None
     if cat_lower in ("grocery_store", "specialty_grocery_store") and scenario == "convenience":
         if any(sn in name_lower for sn in _SUPERMARKET_NAMES):
             return "supermarket"
@@ -228,6 +276,24 @@ def _match_category(poi_category: str | None, poi_name: str | None = None) -> st
     if name_lower and scenario in _FALSE_POSITIVES:
         if any(fp in name_lower for fp in _FALSE_POSITIVES[scenario]):
             return None
+    # "foot" as a whole word only: Footscray has real GPs.
+    if scenario == "gp_clinic" and re.search(r"\bfoot\b", name_lower):
+        return None
+    if scenario in _SCHOOL_SCENARIOS and name_lower:
+        if any(w in name_lower for w in _SCHOOL_NAME_EXCLUDE):
+            return None
+        if (any(w in name_lower for w in _SCHOOL_EARLY_LEARNING)
+                and not _SCHOOL_WORD.search(name_lower)):
+            return None
+        # An Australian school's name is in Latin script; a name with no
+        # Latin letter at all is a community or agency page.
+        if not re.search(r"[a-z]", name_lower):
+            return None
+    if (scenario == "hospital" and "hospital" not in name_lower
+            and any(w in name_lower for w in _HOSPITAL_CLINIC_WORDS)):
+        return None
+    if scenario == "fitness" and any(w in name_lower for w in _FITNESS_HOTEL_WORDS):
+        return None
     return scenario
 
 
@@ -319,8 +385,12 @@ def walkability_score(lat: float, lng: float, radius_m: int = 1500,
         # distance to the nearest real park boundary merges in instead.
         # Foursquare/Microsoft-backed park places stay.
         _osm_parks = osm_parks_available()
+        # drop_misplaced: Overture places whose coordinate contradicts their
+        # own address (geocoder fallbacks stacked on the CBD point, branches
+        # pinned to the wrong suburb); see common/poi_location_filter.py.
         pois_full = pois_near_detailed(db, lat, lng, radius_m,
-                                       drop_meta_parks=_osm_parks)
+                                       drop_meta_parks=_osm_parks,
+                                       drop_misplaced=True, brand_names=True)
         if _osm_parks:
             _park_rows = osm_parks_near(db, lat, lng, radius_m)
             pois_full = pois_full + _park_rows

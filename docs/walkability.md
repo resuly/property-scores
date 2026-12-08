@@ -19,6 +19,18 @@
 - Categories: primary category from Overture schema
 - Coverage: Melbourne metro (global data available)
 
+### Location-consistency sidecar (2026-12-09)
+
+`overture_pois_misplaced.parquet` (id, rule, detail) lists Overture places whose
+coordinate contradicts their own address: geocoder-fallback stacks on a city
+centre point, records far from their address postcode's median coordinate, and
+same-name twins where one copy sits in its postcode and the other does not.
+Built from `overture_pois.parquet` alone by
+`scripts/build_poi_location_filter.py` (rules and evidence in
+`property_scores/common/poi_location_filter.py`); walkability anti-joins on it.
+Rebuild it whenever `overture_pois.parquet` is replaced: it is keyed on
+Overture ids. Missing sidecar = no filtering plus one log warning.
+
 ## Scoring Method
 
 14 walkability categories, each with a weight and ideal distance:

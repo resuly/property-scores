@@ -861,19 +861,80 @@ META_PARK_SQL = f"""coalesce(
     false)"""
 
 
+# AllThePlaces scrapes chain store locators, and many locators name a branch
+# by its location only: Guzman y Gomez's "Parramatta CBD", Westpac's "Malvern",
+# Snap Fitness's "Sunshine". The brand sits in brand.names.primary. Prefix it
+# when the name does not already carry it (compared without case, accents,
+# spaces or punctuation, so "SUPRE GEELONG" under brand "Supré" and "BIG4 ..."
+# under "Big 4 Holiday Parks" stay as they are).
+def _squash_sql(expr: str) -> str:
+    return f"regexp_replace(strip_accents(lower({expr})), '[^a-z0-9]', '', 'g')"
+
+
+BRANDED_NAME_SQL = f"""CASE
+    WHEN names.primary IS NOT NULL
+     AND brand.names.primary IS NOT NULL
+     AND list_contains(list_transform(coalesce(sources, []), s -> s.dataset),
+                       'AllThePlaces')
+     AND NOT contains({_squash_sql('names.primary')},
+                      {_squash_sql('brand.names.primary')})
+    THEN brand.names.primary || ' ' || names.primary
+    ELSE names.primary
+END"""
+
+_misplaced_warned = False
+
+
+def _misplaced_filter_sql() -> str:
+    """Anti-join on the location-consistency sidecar, or "" when it is absent.
+
+    The sidecar (scripts/build_poi_location_filter.py) lists Overture ids whose
+    coordinate contradicts their own address; see
+    property_scores/common/poi_location_filter.py for the rules and evidence.
+    """
+    from property_scores.common.poi_location_filter import SIDECAR_FILE
+    path = data_path(SIDECAR_FILE)
+    if not path.exists():
+        global _misplaced_warned
+        if not _misplaced_warned:
+            import logging
+            logging.getLogger(__name__).warning(
+                "%s missing: walkability keeps Overture places whose coordinate "
+                "contradicts their address (run scripts/build_poi_location_filter.py)",
+                path)
+            _misplaced_warned = True
+        return ""
+    return f"AND id NOT IN (SELECT id FROM read_parquet('{path}'))"
+
+
+def misplaced_filter_available() -> bool:
+    from property_scores.common.poi_location_filter import SIDECAR_FILE
+    return data_path(SIDECAR_FILE).exists()
+
+
 def pois_near_detailed(db: duckdb.DuckDBPyConnection, lat: float, lng: float,
                        radius_m: int = 1500, *,
-                       drop_meta_parks: bool = False) -> list[tuple]:
+                       drop_meta_parks: bool = False,
+                       drop_misplaced: bool = False,
+                       brand_names: bool = False) -> list[tuple]:
     """Like pois_near but returns (category, dist_m, lng, lat, name).
 
     drop_meta_parks: leave out park-class places sourced from a Meta page
     (META_PARK_SQL). Walkability sets it when the OSM park polygons
     (osm_parks_near) are there to stand in for them.
+    drop_misplaced: leave out ids listed in the location-consistency sidecar
+    (overture_pois_misplaced.parquet). No-op, with one warning, when the
+    sidecar is not deployed.
+    brand_names: return BRANDED_NAME_SQL instead of the bare names.primary.
+    Both are walkability-only so the contamination screen, which shares this
+    function, keeps reading exactly what it read before.
     """
     pois_path = data_path(POIS_FILE)
     if not pois_path.exists():
         return []
     meta_filter = f"AND NOT {META_PARK_SQL}" if drop_meta_parks else ""
+    misplaced_filter = _misplaced_filter_sql() if drop_misplaced else ""
+    name_sql = BRANDED_NAME_SQL if brand_names else "names.primary"
     delta = radius_m / 111_000 * 1.5
     import math
     m_per_deg = 111_320 * math.cos(math.radians(lat))
@@ -890,13 +951,14 @@ def pois_near_detailed(db: duckdb.DuckDBPyConnection, lat: float, lng: float,
                        END AS category,
                        ST_X(geometry) AS poi_lng,
                        ST_Y(geometry) AS poi_lat,
-                       names.primary AS name,
+                       {name_sql} AS name,
                        {_closest_point_sql('geometry', lng, lat)} AS cp
                 FROM read_parquet('{pois_path}')
                 WHERE bbox.xmin BETWEEN {lng - delta} AND {lng + delta}
                   AND bbox.ymin BETWEEN {lat - delta} AND {lat + delta}
                   AND ST_Distance(geometry, ST_Point({lng}, {lat})) < {deg_thresh}
                   {meta_filter}
+                  {misplaced_filter}
             )
         )
         WHERE dist_m < {radius_m}

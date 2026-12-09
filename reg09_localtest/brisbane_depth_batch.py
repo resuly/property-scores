@@ -17,7 +17,7 @@ for v in ("PROJ_LIB", "PROJ_DATA", "GDAL_DATA"):
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else "depth_cogs"
 os.makedirs(OUT, exist_ok=True)
-PY = "/Users/bwwan3/Documents/GitHub/property-scores/.venv/bin/python"
+PY = os.path.expanduser("~/Documents/GitHub/property-scores/.venv/bin/python")
 B = "https://data.brisbane.qld.gov.au/api/explore/v2.1/catalog"
 S = requests.Session(); S.headers["User-Agent"] = "Mozilla/5.0 (limon-reg09)"
 

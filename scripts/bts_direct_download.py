@@ -7,10 +7,10 @@ on geo/IP. Bare `curl` -> 403 (AkamaiGHost). curl_cffi with impersonate=chrome
 needed. We still use Range resume so a dropped connection doesn't restart.
 """
 from __future__ import annotations
-import sys, time
+import os, sys, time
 from pathlib import Path
 
-sys.path.insert(0, "/Users/bwwan3/Documents/GitHub/limon-ops/scripts")
+sys.path.insert(0, os.path.expanduser("~/Documents/GitHub/limon-ops/scripts"))
 from proxy_pool import curl_requests  # noqa: E402
 
 H = {
@@ -71,5 +71,5 @@ if __name__ == "__main__":
     url = sys.argv[1] if len(sys.argv) > 1 else \
         "https://www.bts.gov/bts-net-storage/CONUS_road_noise_2020.zip"
     dest = Path(sys.argv[2] if len(sys.argv) > 2 else
-                "/Users/bwwan3/Documents/GitHub/property-scores/data/us/CONUS_road_noise_2020.zip")
+                Path(__file__).resolve().parents[1] / "data/us/CONUS_road_noise_2020.zip")
     download(url, dest)

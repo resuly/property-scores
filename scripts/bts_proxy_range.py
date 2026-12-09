@@ -28,7 +28,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
-LIMON_SCRIPTS = Path("/Users/bwwan3/Documents/GitHub/limon-ops/scripts")
+LIMON_SCRIPTS = Path(os.path.expanduser("~/Documents/GitHub/limon-ops/scripts"))
 sys.path.insert(0, str(LIMON_SCRIPTS))
 from proxy_pool import _fetch_proxies, _geolocate, curl_requests  # noqa: E402
 
@@ -42,7 +42,7 @@ HEADERS = {
     "Accept-Language": "en-US,en;q=0.9",
     "Referer": "https://www.bts.gov/geospatial/national-transportation-noise-map",
 }
-GOOD_FILE = Path("/Users/bwwan3/Documents/GitHub/property-scores/data/us/bts_good_proxies.txt")
+GOOD_FILE = Path(__file__).resolve().parents[1] / "data/us/bts_good_proxies.txt"
 
 
 def range_probe(proxy: str, target: str, nbytes: int = 65535, timeout: int = 25):
@@ -216,7 +216,7 @@ def main():
     v.add_argument("--timeout", type=int, default=25)
     v.set_defaults(func=cmd_validate)
     d = sub.add_parser("download")
-    d.add_argument("--dest", default="/Users/bwwan3/Documents/GitHub/property-scores/data/us/CONUS_road_noise_2020.zip")
+    d.add_argument("--dest", default=str(Path(__file__).resolve().parents[1] / "data/us/CONUS_road_noise_2020.zip"))
     d.add_argument("--size", type=int, default=0)
     d.add_argument("--timeout", type=int, default=120)
     d.add_argument("--max-attempts", type=int, default=200)

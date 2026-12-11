@@ -534,8 +534,16 @@ def _greenspace_proxy(lat: float, lng: float) -> float | None:
     except Exception:
         pass
     try:
-        from property_scores.common.overture import get_db, pois_near
+        from property_scores.common import model_version
+        from property_scores.common.overture import (get_db, green_places_near,
+                                                     osm_parks_available, pois_near)
         db = get_db()
+        if model_version.at_least("v2") and osm_parks_available():
+            # v2 (docs/score-model-versions.md): OSM park polygons plus
+            # non-Meta Overture park places, one per name, instead of every
+            # place whose category contains a green word (car parks, Meta
+            # pages pinned to the wrong suburb).
+            return min(len(green_places_near(db, lat, lng, 1000)) / 20.0, 1.0)
         pois = pois_near(db, lat, lng, radius_m=1000)
         green_keywords = {"park", "garden", "recreation", "playground",
                           "nature", "reserve", "botanical", "forest"}

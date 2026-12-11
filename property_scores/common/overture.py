@@ -1129,6 +1129,39 @@ def osm_parks_near(db: duckdb.DuckDBPyConnection, lat: float, lng: float,
     return db.sql(sql).fetchall()
 
 
+def green_places_near(db: duckdb.DuckDBPyConnection, lat: float, lng: float,
+                      radius_m: int = 1000) -> list[tuple[str, float]]:
+    """Parks and green spaces near a point for the green signals of view
+    quality and heat island (v2): (source, dist_m), nearest first.
+
+    The same park sources walkability reads: named OSM park polygons
+    (distance to the park edge, osm_parks_near) plus Overture park-class
+    places that are not Meta pages (META_PARK_SQL). One row per park name,
+    at its nearest, so a park mapped in both streams counts once; unnamed
+    Overture places count individually. Call only when osm_parks_available().
+
+    The older green keyword match counted any category CONTAINING a green
+    word, so "parking", "gardener" and "beer_garden" counted as parks (44 of
+    the 121 keyword matches in the Crows Nest test fixture are car parks).
+    """
+    best: dict[str, tuple[str, float]] = {}
+    for _cat, dist_m, _x, _y, name in osm_parks_near(db, lat, lng, radius_m):
+        key = (name or "").strip().lower()
+        if key not in best or dist_m < best[key][1]:
+            best[key] = ("osm_parks", dist_m)
+    unnamed: list[tuple[str, float]] = []
+    for row in pois_near_detailed(db, lat, lng, radius_m, drop_meta_parks=True):
+        cat, dist_m, name = row[0], row[1], row[4]
+        if cat not in PARK_CATEGORIES:
+            continue
+        key = (name or "").strip().lower()
+        if not key:
+            unnamed.append(("overture_places", dist_m))
+        elif key not in best or dist_m < best[key][1]:
+            best[key] = ("overture_places", dist_m)
+    return sorted(list(best.values()) + unnamed, key=lambda r: r[1])
+
+
 RAIL_STOPS_FILE = "au_rail_stops.parquet"
 
 

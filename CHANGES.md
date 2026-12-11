@@ -1,5 +1,25 @@
 # 本对话改动说明
 
+## 2026-12-12 View quality / Heat island 公园信号改用 OSM 公园多边形（仅 v2）
+
+### 问题
+
+view_quality 的 green_space 与 heat_island 的绿地兜底（WorldCover 缺失时）读 1 km 内所有
+类别名「包含」绿色关键词的 Overture 地点：Meta 页面按主页地址落点（"Loftus, Royal National
+Park" 在 Crows Nest 25 m），且 parking、gardener、beer_garden 也算公园（Crows Nest 夹具
+121 条关键词命中里 44 条是停车场）。walkability 11-10 已改用 OSM 公园多边形，这两项漏了。
+
+### 改法
+
+- `overture.green_places_near`：OSM 公园多边形（到公园边界距离）加非 Meta 的 Overture
+  公园类地点，按公园名去重取最近；与 walkability 同源。
+- view_quality green_space 与 heat_island `_greenspace_proxy` 在 v2 且公园文件已部署时用它；
+  否则走原关键词流。green_space `signals_used` 增加 `osm_parks`，来源行补 OpenStreetMap（ODbL）署名。
+- **只在 v2 生效**，v1（Foundit）不变：`tests/test_green_space_parks_v2.py` 固定 v1 旧值，
+  服务器上 10 个真实地址 v1 新旧代码输出逐字段相同。
+- 生产影响（v2，10 个地址）：view_quality 分数变化 -2 到 +1；heat_island 分数不变
+  （生产有 WorldCover，兜底不触发）。
+
 ## 2026-12-09 Walkability「最近设施」：剔除错位 Overture 记录、收紧类别（仅 v2）
 
 ### 问题

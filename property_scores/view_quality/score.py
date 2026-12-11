@@ -5,6 +5,7 @@ Six factors are weighted and combined into a 0-100 score:
 2. Inland water proximity (weight 1.5) — rivers, lakes, reservoirs
 3. Elevation advantage (weight 2.5) — local 5 m/30 m terrain
 4. Green space proximity (weight 2.0) — parks/gardens from Overture POIs
+   (v2: OSM park polygons plus non-Meta Overture park places)
 5. Building openness (weight 2.0) — inverse of nearby building density
 6. Terrain-horizon openness (weight 2.5) — eight directional terrain profiles
 
@@ -20,6 +21,7 @@ from collections import OrderedDict
 from concurrent.futures import ThreadPoolExecutor
 
 from property_scores.common import landcover as lc
+from property_scores.common import model_version
 from property_scores.common.config import data_path
 from property_scores.common.overture import (
     POIS_FILE,
@@ -27,6 +29,8 @@ from property_scores.common.overture import (
     water_nearest_point,
     buildings_near,
     get_db,
+    green_places_near,
+    osm_parks_available,
     pois_near,
     water_near,
 )
@@ -321,12 +325,21 @@ def _green_space_factor(db, lat: float, lng: float) -> dict | None:
     500m. Falls back to POI-only when WorldCover is unavailable.
     """
     poi_available = _data_file_available(POIS_FILE)
-    pois = pois_near(db, lat, lng, radius_m=1000) if poi_available else []
-
     green_distances: list[float] = []
-    for cat, dist_m in pois:
-        if cat and any(kw in cat.lower() for kw in GREEN_KEYWORDS):
-            green_distances.append(dist_m)
+    if model_version.at_least("v2") and osm_parks_available():
+        # v2 (docs/score-model-versions.md): the parks walkability reads, OSM
+        # polygons plus non-Meta Overture park places, one per name. The v1
+        # keyword stream below put "Loftus, Royal National Park" (a Meta page)
+        # 25 m from Crows Nest and counted car parks as parks.
+        green_distances = [d for _src, d in green_places_near(db, lat, lng, 1000)]
+        place_signals = ["osm_parks"] + (["overture_places"] if poi_available else [])
+        poi_available = True
+    else:
+        place_signals = ["overture_places"]
+        pois = pois_near(db, lat, lng, radius_m=1000) if poi_available else []
+        for cat, dist_m in pois:
+            if cat and any(kw in cat.lower() for kw in GREEN_KEYWORDS):
+                green_distances.append(dist_m)
 
     if green_distances:
         green_distances.sort()
@@ -352,11 +365,11 @@ def _green_space_factor(db, lat: float, lng: float) -> dict | None:
         if not green_distances:
             return {"value": 0.0, "count": 0, "nearest_m": None,
                     "green_pct": None, "coverage_status": "checked_clear",
-                    "signals_used": ["overture_places"]}
+                    "signals_used": list(place_signals)}
         return {"value": round(poi_value, 3), "count": count,
                 "nearest_m": round(nearest), "green_pct": None,
                 "coverage_status": "data_returned",
-                "signals_used": ["overture_places"]}
+                "signals_used": list(place_signals)}
 
     # Real vegetation cover is the honest "green outlook" signal (40% within 500m
     # = fully green). Park POIs only act as a floor for destination parks, capped
@@ -372,7 +385,7 @@ def _green_space_factor(db, lat: float, lng: float) -> dict | None:
         "green_pct": round(green * 100),
         "coverage_status": "data_returned",
         "signals_used": (["esa_worldcover"]
-                         + (["overture_places"] if poi_available else [])),
+                         + (list(place_signals) if poi_available else [])),
     }
 
 
@@ -530,6 +543,13 @@ def _source_rows(factors: dict[str, dict]) -> list[dict]:
             "licence": "CDLA-Permissive-2.0 / Apache-2.0 / CC0-1.0",
             "attribution": "Overture Maps Foundation and contributing data providers",
             "role": "derived park and green-destination proximity",
+        })
+    if "osm_parks" in signals:
+        rows.append({
+            "source": "OpenStreetMap park polygons (via Overture Maps base land use)",
+            "licence": "ODbL-1.0; derived distances only",
+            "attribution": "OpenStreetMap contributors",
+            "role": "derived distance to the nearest park edge and park count",
         })
     if "esa_worldcover" in signals:
         rows.append({

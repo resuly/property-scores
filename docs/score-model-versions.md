@@ -108,6 +108,19 @@ v1. It also checks that v2 moves on the same fixtures. Offline, over all
 `_match_category` gives the pre-change answer in v1 for every one of them
 (v2 differs on 7,721).
 
+## v2 changes (view quality and heat island parks, 2026-12-12)
+
+The green-space signal of view quality and the heat island greenspace
+fallback (used only when WorldCover is unavailable) used to count every
+Overture place within 1 km whose category contains a green word: Meta pages
+pinned to their owner's typed address ("Loftus, Royal National Park" 25 m from
+Crows Nest) and car parks ("parking" contains "park"). In v2, when
+`au_osm_parks.parquet` is deployed, both read `overture.green_places_near`:
+named OSM park polygons (distance to the park edge) plus non-Meta Overture
+park-class places, one row per park name. v1 is unchanged. View quality adds
+`osm_parks` to `green_space.signals_used` and an OpenStreetMap (ODbL) source
+row. Tests: `tests/test_green_space_parks_v2.py`.
+
 ## Deploying
 
 1. Deploy the code to the existing `:8099` unit as usual, with no new env.

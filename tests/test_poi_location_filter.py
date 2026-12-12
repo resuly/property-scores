@@ -250,7 +250,8 @@ def test_walkability_asks_for_the_filter_and_brand_names(monkeypatch):
         monkeypatch.setattr(walk, name, lambda *a, **k: [])
     monkeypatch.setattr(walk, "road_crossings", lambda *a, **k: set())
     monkeypatch.setattr(walk, "water_crossings", lambda *a, **k: set())
-    monkeypatch.setattr(walk, "_slope_penalty", lambda *a, **k: 1.0)
+    monkeypatch.setattr(walk, "_slope_assessment",
+                        lambda *a, **k: (1.0, "data_returned", 1.0))
     walk.walkability_score(*CBD)
     assert seen.get("drop_misplaced") is True
     assert seen.get("brand_names") is True
@@ -288,7 +289,8 @@ def _walk_cbd(monkeypatch):
     monkeypatch.setattr(walk, "osm_parks_available", lambda: False)
     monkeypatch.setattr(walk, "road_crossings", lambda *a, **k: set())
     monkeypatch.setattr(walk, "water_crossings", lambda *a, **k: set())
-    monkeypatch.setattr(walk, "_slope_penalty", lambda *a, **k: 1.0)
+    monkeypatch.setattr(walk, "_slope_assessment",
+                        lambda *a, **k: (1.0, "data_returned", 1.0))
     cats = walk.walkability_score(*CBD)["category_scores"]
     shown = set()
     for v in cats.values():

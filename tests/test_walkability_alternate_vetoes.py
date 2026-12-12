@@ -162,7 +162,8 @@ def test_walkability_nearest_skips_the_cbd_errors(fixture_data, monkeypatch):
     monkeypatch.setattr(walk, "osm_parks_available", lambda: False)
     monkeypatch.setattr(walk, "road_crossings", lambda *a, **k: set())
     monkeypatch.setattr(walk, "water_crossings", lambda *a, **k: set())
-    monkeypatch.setattr(walk, "_slope_penalty", lambda *a, **k: 1.0)
+    monkeypatch.setattr(walk, "_slope_assessment",
+                        lambda *a, **k: (1.0, "data_returned", 1.0))
     cats = walk.walkability_score(*CBD)["category_scores"]
     nearest = {k: (v.get("nearest") or {}).get("name") for k, v in cats.items()}
     # LH Chinese Medicine (125 m) was the nearest GP; MyClinic (190 m) is.

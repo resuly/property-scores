@@ -111,7 +111,8 @@ def _walk(monkeypatch, parks_present=True):
         monkeypatch.setattr(walk, name, lambda *a, **k: [])
     monkeypatch.setattr(walk, "road_crossings", lambda *a, **k: set())
     monkeypatch.setattr(walk, "water_crossings", lambda *a, **k: set())
-    monkeypatch.setattr(walk, "_slope_penalty", lambda *a, **k: 1.0)
+    monkeypatch.setattr(walk, "_slope_assessment",
+                        lambda *a, **k: (1.0, "data_returned", 1.0))
     return walk.walkability_score(*CROWS_NEST)
 
 

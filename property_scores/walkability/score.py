@@ -12,7 +12,11 @@ or OSRM) can be substituted for higher accuracy.
 import re
 
 from property_scores.common import model_version
-from property_scores.common.overture import (get_db, osm_amenities_near,
+from property_scores.common.overture import (AMENITIES_FILE, BUS_STOPS_FILE,
+                                              PARKS_FILE, POIS_FILE,
+                                              RAIL_STOPS_FILE, ROADS_FILE,
+                                              SPORTS_FIELDS_FILE,
+                                              artefact_deployed, get_db, osm_amenities_near,
                                               osm_parks_available, osm_parks_near,
                                               pois_near,
                                               pois_near_detailed, rail_stops_near,
@@ -361,6 +365,29 @@ SUMMARY_FAR_STRAIGHT_LINE_M = 1000
 SUMMARY_CLOSE_STRAIGHT_LINE_M = 400
 BARRIER_CLASSES = {"motorway", "trunk"}
 BARRIER_PENALTY = 2.5
+
+# Payload contract read by DA Leads (web/walkability_contract.py), which
+# refuses to sell scores.walkability on its own without it. These strings
+# describe what the code below counts: change them together with the code and
+# with that module. Coverage values equal to "partial" or starting with
+# "unavailable" mean a check did not answer (DA Leads then neither caches the
+# result nor sells the component alone).
+SCREENING_SCHEMA_VERSION = "amenity-walkability-screening-v1"
+COUNT_BASIS_ROWS = "source_rows_before_general_deduplication"
+COUNT_BASIS_TRAILS = "source_rows_one_per_named_trail_segment"
+COUNT_BASIS_SCHOOLS = "distinct_school_names"
+COUNT_CONTRACT = (
+    "poi_count counts every source row found in the radius, including rows "
+    "outside the 24 scenarios. Category counts use matched source rows "
+    "without general deduplication, except schools, which count distinct "
+    "names. Segments of named OSM trails are counted one by one, so a single "
+    "trail can add several rows. unique_facility_count counts distinct name "
+    "and coordinate pairs across the scenarios, and each named trail once.")
+TRANSIT_MODE_BOUNDARY = (
+    "train uses GTFS stops served by a train or metro route_type. Tram and bus "
+    "stops are under tram_bus. The GTFS feeds do not cover every region or "
+    "operator, so no transit rows does not prove there is no service.")
+SLOPE_UNAVAILABLE = "unavailable_neutral"
 # These are data rows in a licensed property response, not a presentation
 # carousel. Foundit caught the old contradiction directly: `count: 8` beside
 # three `options`. Keep the compact three-option boundary for high-volume
@@ -485,7 +512,7 @@ def _elevations(coords: list[tuple[float, float]]) -> list | None:
     points outside local DEM coverage (data/global/dem.vrt, populated AU) —
     DA Leads is a paid commercial product and Open-Meteo's free-tier
     elevation endpoint is non-commercial-use-only (open-meteo.com/en/terms).
-    Outside coverage this now returns None; `_slope_penalty` already treats
+    Outside coverage this now returns None; `_slope_assessment` already treats
     that as "no penalty" (1.0), the same honest-degradation pattern used
     elsewhere in this module.
     """
@@ -500,8 +527,12 @@ def _elevations(coords: list[tuple[float, float]]) -> list | None:
     return None
 
 
-def _slope_penalty(lat: float, lng: float) -> float:
-    """Estimate average walking slope from DEM. Returns 0-1 penalty multiplier.
+def _slope_assessment(lat: float, lng: float) -> tuple[float, str, float | None]:
+    """Estimate average walking slope from DEM.
+
+    Returns (0-1 penalty multiplier, coverage status, grade in percent). The
+    status says whether the DEM answered: without elevation the multiplier is
+    a neutral 1.0, which must not read as "checked, flat".
 
     Samples elevation at 500m in 4 cardinal directions. Steep terrain
     makes walking harder — 10%+ grade roughly doubles effective distance.
@@ -509,27 +540,48 @@ def _slope_penalty(lat: float, lng: float) -> float:
     offset = 0.0045  # ~500m
     coords = [(lat, lng), (lat + offset, lng), (lat - offset, lng),
               (lat, lng + offset), (lat, lng - offset)]
+    unavailable = (1.0, SLOPE_UNAVAILABLE, None)
     elevs = _elevations(coords)
     if not elevs:
-        return 1.0
+        return unavailable
 
     center = elevs[0]
     if center is None:
-        return 1.0
+        return unavailable
     diffs = [abs(e - center) for e in elevs[1:] if e is not None]
     if not diffs:
-        return 1.0
+        return unavailable
 
     avg_rise = sum(diffs) / len(diffs)
     grade_pct = avg_rise / 500 * 100
+    # Fewer than four neighbours is normal on the coast (no elevation at sea).
+    status = ("data_returned" if len(diffs) == len(coords) - 1
+              else "data_returned_some_samples_missing")
 
     if grade_pct < 3:
-        return 1.0
-    if grade_pct < 6:
-        return 0.9
-    if grade_pct < 10:
-        return 0.75
-    return 0.6
+        mult = 1.0
+    elif grade_pct < 6:
+        mult = 0.9
+    elif grade_pct < 10:
+        mult = 0.75
+    else:
+        mult = 0.6
+    return mult, status, grade_pct
+
+
+def _stream_status(rows: list, filename: str) -> str:
+    """Coverage state of one amenity source for this request.
+
+    The stream readers return [] both when the file was read and holds nothing
+    nearby and when the file is not deployed; only the first is an answer.
+    "no_rows_within_radius" is deliberately not "clear": a GTFS feed that does
+    not cover the region also has no rows.
+    """
+    if rows:
+        return "data_returned"
+    if artefact_deployed(filename):
+        return "no_rows_within_radius"
+    return "unavailable"
 
 
 def walkability_score(lat: float, lng: float, radius_m: int = 1500,
@@ -547,8 +599,18 @@ def walkability_score(lat: float, lng: float, radius_m: int = 1500,
     # outside the branch: the `source` path never fills it, but the result
     # block below reads it either way.
     _osm_cats: set = set()
+    # State of each amenity source in this request, from what its read returned.
+    source_coverage: dict[str, str] = {}
+
+    def _tagged(rows: list, source_id: str, filename: str,
+                coverage_key: str | None = None) -> list[tuple[str, tuple]]:
+        source_coverage[coverage_key or source_id] = _stream_status(rows, filename)
+        return [(source_id, row) for row in rows]
+
     if source:
         pois = pois_near(db, lat, lng, radius_m, source=source)
+        source_coverage["custom_overture_places"] = (
+            "data_returned" if pois else "no_rows_within_radius")
         detailed = False
     else:
         # Parks come from OSM polygons when they are deployed: Overture's
@@ -565,23 +627,29 @@ def walkability_score(lat: float, lng: float, radius_m: int = 1500,
         # AllThePlaces branch names with their brand, with_context feeds the
         # alternate / address vetoes in _match_category_v2.
         _v2 = model_version.at_least("v2")
-        pois_full = pois_near_detailed(db, lat, lng, radius_m,
-                                       drop_meta_parks=_osm_parks,
-                                       drop_misplaced=_v2, brand_names=_v2,
-                                       with_context=_v2)
-        if _osm_parks:
-            _park_rows = osm_parks_near(db, lat, lng, radius_m)
-            pois_full = pois_full + _park_rows
-            _osm_cats |= {"park"} if _park_rows else set()
+        # (source id, row) pairs: the id says which dataset a delivered name
+        # and coordinate came from. The ids are the ones DA Leads holds
+        # licence terms for (_AMENITY_SOURCE_RIGHTS), so OSM parks go out as
+        # osm_public; an id it does not know would lose its credit.
+        pois_full = _tagged(
+            pois_near_detailed(db, lat, lng, radius_m,
+                               drop_meta_parks=_osm_parks,
+                               drop_misplaced=_v2, brand_names=_v2,
+                               with_context=_v2),
+            "overture_places", POIS_FILE)
+        _park_rows = osm_parks_near(db, lat, lng, radius_m) if _osm_parks else []
+        pois_full += _tagged(_park_rows, "osm_public", PARKS_FILE, "osm_parks")
+        _osm_cats |= {"park"} if _park_rows else set()
         # GTFS bus/tram stops: Overture places have essentially no AU bus
         # stops (zero within 1500 m of Turramurra's bus interchange), so the
         # tram_bus scenario reads official GTFS stops. Same 5-tuple shape,
         # categories bus_stop/tram_stop already map via CATEGORY_MAP.
-        pois_full = pois_full + transit_stops_near(db, lat, lng, radius_m)
+        pois_full += _tagged(transit_stops_near(db, lat, lng, radius_m),
+                             "gtfs_bus_tram", BUS_STOPS_FILE)
         # OSM leisure polygons: council ovals are polygons, not commercial
         # POIs, so Overture misses most of them ("no sports ovals near us").
         _sports_rows = sports_fields_near(db, lat, lng, radius_m)
-        pois_full = pois_full + _sports_rows
+        pois_full += _tagged(_sports_rows, "osm_sports", SPORTS_FIELDS_FILE)
         _osm_cats |= {row[0] for row in _sports_rows}
         # Beaches/lakes come from OSM natural=beach EXCLUSIVELY: Overture's
         # beach/lake places are spam pages pinned to arbitrary coordinates
@@ -589,11 +657,11 @@ def walkability_score(lat: float, lng: float, radius_m: int = 1500,
         # both categories are dropped before the OSM beaches merge in below.
         # Must happen BEFORE the OSM merge — OSM rows share the 'beach' key.
         _ghost_beach = {"beach", "lake"}
-        pois_full = [p for p in pois_full if p[0] not in _ghost_beach]
+        pois_full = [p for p in pois_full if p[1][0] not in _ghost_beach]
         # OSM public amenities (playground/dog park/public pool/beach):
         # commercial POI recall on public infrastructure is 26-44% holes.
         _osm_rows = osm_amenities_near(db, lat, lng, radius_m)
-        pois_full = pois_full + _osm_rows
+        pois_full += _tagged(_osm_rows, "osm_public", AMENITIES_FILE)
         # Which categories drew on OpenStreetMap. The delivered payload names
         # and locates the nearest place in each category, and OSM is ODbL-1.0,
         # so the consumer has to be able to credit it. Recording the categories
@@ -610,16 +678,17 @@ def walkability_score(lat: float, lng: float, radius_m: int = 1500,
         # on named ODbL trail segments instead.  The rows share the POI tuple
         # contract and are credited through the OSM/ODbL category disclosure.
         _trail_rows = walking_trails_near(db, lat, lng, radius_m)
-        pois_full = pois_full + _trail_rows
+        pois_full += _tagged(_trail_rows, "osm_named_trails", ROADS_FILE)
         _osm_cats |= {"walking_trail"} if _trail_rows else set()
         # Train stations come from GTFS EXCLUSIVELY: Overture both misses
         # whole new lines (Perth Morley-Ellenbrook 2024) and keeps stations
         # closed in 2014 (Newcastle) as "open", so its rail categories are
         # dropped before the GTFS stations are merged in.
         _ghost_train = {"train_station", "railway_station", "subway_station"}
-        pois_full = [p for p in pois_full if p[0] not in _ghost_train]
-        pois_full = pois_full + rail_stops_near(db, lat, lng, radius_m)
-        pois = [(cat, dist) for cat, dist, *_ in pois_full]
+        pois_full = [p for p in pois_full if p[1][0] not in _ghost_train]
+        pois_full += _tagged(rail_stops_near(db, lat, lng, radius_m),
+                             "gtfs_rail", RAIL_STOPS_FILE)
+        pois = [(row[0], row[1]) for _src, row in pois_full]
         detailed = True
 
     nearest: dict[str, float] = {}
@@ -629,10 +698,12 @@ def walkability_score(lat: float, lng: float, radius_m: int = 1500,
     # The merged stream is several distance-sorted lists appended together
     # (Overture, GTFS, OSM ...). Options are filled in iteration order and
     # capped, so sort once or a far Overture park crowds out a 0 m OSM park.
-    items = (sorted(pois_full, key=lambda r: r[1]) if detailed
-             else [(c, d, None, None, None) for c, d in pois])
+    items = (sorted(pois_full, key=lambda p: p[1][1]) if detailed
+             else [("custom_overture_places", (c, d, None, None, None))
+                   for c, d in pois])
     seen_names: dict[str, set] = {}
-    for row in items:
+    unique_facilities: set[tuple] = set()
+    for source_id, row in items:
         # Overture rows carry (alternates, address) after the 5-tuple
         # (with_context); OSM / GTFS rows do not.
         poi_cat, dist_m, plng, plat, pname = row[:5]
@@ -640,12 +711,18 @@ def walkability_score(lat: float, lng: float, radius_m: int = 1500,
         matched = _match_category(poi_cat, pname, alts, addr)
         if matched:
             cat_counts[matched] = cat_counts.get(matched, 0) + 1
+            if plng is not None:
+                facility = (pname or poi_cat or "").lower().strip()
+                unique_facilities.add(
+                    (facility, "trail") if source_id == "osm_named_trails"
+                    else (facility, round(plng, 5), round(plat, 5)))
             if matched not in nearest or dist_m < nearest[matched]:
                 nearest[matched] = dist_m
                 if plng is not None:
                     nearest_detail[matched] = {
                         "lng": round(plng, 6), "lat": round(plat, 6),
                         "name": pname or poi_cat,
+                        "source": source_id,
                     }
             if plng is not None and matched not in seen_names:
                 seen_names[matched] = set()
@@ -661,6 +738,7 @@ def walkability_score(lat: float, lng: float, radius_m: int = 1500,
                             "lng": round(plng, 6), "lat": round(plat, 6),
                             "name": pname or poi_cat,
                             "distance_m": round(dist_m),
+                            "source": source_id,
                         })
                         seen_names.setdefault(matched, set()).add(norm)
 
@@ -679,6 +757,8 @@ def walkability_score(lat: float, lng: float, radius_m: int = 1500,
     targets = [(sc, d["lng"], d["lat"]) for sc, d in nearest_detail.items()]
     road_blocked: set = set()
     road_barrier_degraded = False
+    # Nothing found nearby: there was no path to test, which is not a pass.
+    road_status = water_status = "not_run_no_destinations"
     if targets:
         checked_road_blocked = road_crossings(db, lat, lng, targets, source=source)
         if checked_road_blocked is None:
@@ -686,11 +766,20 @@ def walkability_score(lat: float, lng: float, radius_m: int = 1500,
             # barrier. Conservatively penalise non-transit destinations and
             # expose the degradation in the payload.
             road_barrier_degraded = True
+            road_status = "unavailable_conservative"
             road_blocked = {sc for sc, _lng, _lat in targets
                             if sc not in ("train", "tram_bus")}
         else:
             road_blocked = checked_road_blocked
-        water_blocked = water_crossings(db, lat, lng, targets)
+            road_status = "data_returned"
+        checked_water_blocked = water_crossings(db, lat, lng, targets)
+        if checked_water_blocked is None:
+            # No penalty applied, as before, but the payload says the check
+            # did not run.
+            water_status = "unavailable_unadjusted"
+        else:
+            water_blocked = checked_water_blocked
+            water_status = "data_returned"
 
     total_weight = sum(cfg["weight"] for cfg in SCENARIO_CONFIG.values())
     weighted_sum = 0.0
@@ -699,6 +788,7 @@ def walkability_score(lat: float, lng: float, radius_m: int = 1500,
 
     for scenario, cfg in SCENARIO_CONFIG.items():
         weight = cfg["weight"]
+        count_basis = COUNT_BASIS_ROWS
         if scenario in nearest:
             raw_dist = nearest[scenario]
             nd = nearest_detail.get(scenario) or {}
@@ -721,10 +811,14 @@ def walkability_score(lat: float, lng: float, radius_m: int = 1500,
             count = scoring_count
             if scenario in _UNCAPPED_OPTION_SCENARIOS and scenario in top_pois:
                 count = len(top_pois[scenario])
+                count_basis = COUNT_BASIS_SCHOOLS
+            elif scenario == "walking_trail":
+                count_basis = COUNT_BASIS_TRAILS
             cs = {
                 "distance_m": round(raw_dist),
                 "decay": round(d, 2),
                 "count": count,
+                "count_basis": count_basis,
                 "barrier": eff_dist > raw_dist,
                 "water_barrier": scenario in water_blocked,
                 "icon": cfg["icon"],
@@ -740,6 +834,7 @@ def walkability_score(lat: float, lng: float, radius_m: int = 1500,
             d = 0.0
             category_scores[scenario] = {
                 "distance_m": None, "decay": 0.0, "count": 0,
+                "count_basis": count_basis,
                 "icon": cfg["icon"], "label": cfg["label"],
                 "group": cfg["group"],
             }
@@ -748,7 +843,7 @@ def walkability_score(lat: float, lng: float, radius_m: int = 1500,
     raw_score = round(weighted_sum / total_weight * 100)
 
     # Slope penalty: hilly terrain reduces walkability
-    slope_mult = _slope_penalty(lat, lng)
+    slope_mult, slope_status, slope_grade_pct = _slope_assessment(lat, lng)
     score = max(0, min(100, round(raw_score * slope_mult)))
 
     if score >= 90:
@@ -784,7 +879,49 @@ def walkability_score(lat: float, lng: float, radius_m: int = 1500,
         "disclaimer": "Based on straight-line distance to amenities with highway barrier detection.",
         "category_scores": category_scores,
         "poi_count": len(pois),
+        "poi_count_basis": COUNT_BASIS_ROWS,
+        "screening_contract": {
+            "schema_version": SCREENING_SCHEMA_VERSION,
+            "intended_use": "property, portfolio and neighbourhood amenity screening",
+            "distance_basis": "straight_line_metres",
+            "route_network_time": "not_computed",
+            "search_radius_m": radius_m,
+            "scenario_count": len(SCENARIO_CONFIG),
+            "count_contract": COUNT_CONTRACT,
+            "transit_mode_boundary": TRANSIT_MODE_BOUNDARY,
+            "barrier_distance_multiplier": BARRIER_PENALTY,
+            "professional_or_statutory_reliance": "not_permitted",
+        },
+        "coverage": {
+            "amenities": ("partial" if "unavailable" in source_coverage.values()
+                          else "data_returned" if pois
+                          else "no_rows_within_radius"),
+            "amenity_sources": source_coverage,
+            "road_barrier": road_status,
+            "water_barrier": water_status,
+            "slope": slope_status,
+        },
     }
+    if detailed:
+        result["unique_facility_count"] = len(unique_facilities)
+        # Which dataset each delivered name and coordinate came from.
+        by_source: dict[str, set[str]] = {}
+        for scenario, cs in category_scores.items():
+            for item in [cs.get("nearest"), *(cs.get("options") or [])]:
+                if item:
+                    by_source.setdefault(item["source"], set()).add(scenario)
+        result["amenity_source_categories"] = {
+            src: sorted(cats) for src, cats in sorted(by_source.items())}
+        # The raw OSM category of a sports ground or pool is not its scenario
+        # name, so those credits only come from the delivered rows.
+        _osm_cats |= {c for src, cats in by_source.items()
+                      if src.startswith("osm_") for c in cats}
+        _gtfs = sorted({c for src, cats in by_source.items()
+                        if src.startswith("gtfs_") for c in cats})
+        if _gtfs:
+            result["gtfs_amenity_categories"] = _gtfs
+    if slope_grade_pct is not None:
+        result["slope_grade_proxy_pct"] = round(slope_grade_pct, 2)
     # Categories whose delivered `nearest` name and coordinate may have come
     # from OpenStreetMap. Only those actually present in this response, so a
     # consumer can credit exactly what it received. See the merge points above
@@ -802,6 +939,14 @@ def walkability_score(lat: float, lng: float, radius_m: int = 1500,
         result["disclaimer"] += (
             " The motorway crossing check was unavailable; non-transit "
             "destinations were conservatively treated as barrier-crossed.")
+    if water_status == "unavailable_unadjusted":
+        result["water_barrier_check"] = water_status
+        result["disclaimer"] += (
+            " The major-water crossing check was unavailable; no water "
+            "penalty was applied.")
+    if slope_status == SLOPE_UNAVAILABLE:
+        result["disclaimer"] += (
+            " Local elevation data was unavailable; no slope penalty was applied.")
     if slope_mult < 1.0:
         result["slope_penalty"] = round(slope_mult, 2)
     return result

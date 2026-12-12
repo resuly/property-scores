@@ -155,6 +155,11 @@ def get_db() -> duckdb.DuckDBPyConnection:
     return _base_db.cursor()
 
 
+def artefact_deployed(filename: str) -> bool:
+    """Whether a data file is present, so "no rows" and "no file" differ."""
+    return data_path(filename).exists()
+
+
 def _local_or_fail(filename: str) -> str:
     p = data_path(filename)
     if not p.exists():
@@ -1003,7 +1008,7 @@ def pois_near_detailed(db: duckdb.DuckDBPyConnection, lat: float, lng: float,
 
 BUS_STOPS_FILE = "au_bus_stops.parquet"
 def water_crossings(db: duckdb.DuckDBPyConnection, lat: float, lng: float,
-                    targets: list[tuple], radius_m: int = 2000) -> set:
+                    targets: list[tuple], radius_m: int = 2000) -> set | None:
     """Which targets require crossing a major water body from (lat, lng).
 
     targets: [(key, t_lng, t_lat), ...]. Returns the set of keys whose
@@ -1012,11 +1017,15 @@ def water_crossings(db: duckdb.DuckDBPyConnection, lat: float, lng: float,
     Newcastle CBD cafes across the Hunter River (22/25, 2026-06-11 audit);
     a ferry is not a walk. Small ponds/pools are excluded by class+area so a
     footbridge over a creek is not penalised.
+
+    None means the check did not run (file absent or query failed), the same
+    convention as road_crossings; an empty set means no crossing was found.
     """
-    water_path = data_path(WATER_FILE)
-    import os
-    if not targets or not os.path.exists(str(water_path)):
+    if not targets:
         return set()
+    water_path = data_path(WATER_FILE)
+    if not artefact_deployed(WATER_FILE):
+        return None
     import math
     delta = radius_m / 111_000 * 1.5
     values = ", ".join(
@@ -1041,7 +1050,7 @@ def water_crossings(db: duckdb.DuckDBPyConnection, lat: float, lng: float,
     try:
         hit = {row[0] for row in db.sql(sql).fetchall()}
     except Exception:
-        return set()
+        return None
     return {targets[i][0] for i in hit}
 
 

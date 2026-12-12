@@ -8,8 +8,8 @@ alternate and address vetoes therefore sit behind model_version.at_least("v2").
 The golden file tests/fixtures/walk_v1_golden/walkability_v1.json is the full
 walkability payload produced by the code before those changes (commit
 f43333c) on the real-record fixtures below, with the non-POI streams (GTFS,
-OSM, roads, water, DEM) held empty. v1 must reproduce it byte for byte even
-with the sidecar deployed; v2 must not.
+OSM, roads, water, DEM) held empty. v1 must reproduce it byte for byte (apart
+from the descriptive fields in ADDED) even with the sidecar deployed; v2 must not.
 """
 import json
 from pathlib import Path
@@ -44,7 +44,8 @@ def streams(monkeypatch):
     monkeypatch.setattr(walk, "osm_parks_available", lambda: False)
     monkeypatch.setattr(walk, "road_crossings", lambda *a, **k: set())
     monkeypatch.setattr(walk, "water_crossings", lambda *a, **k: set())
-    monkeypatch.setattr(walk, "_slope_penalty", lambda *a, **k: 1.0)
+    monkeypatch.setattr(walk, "_slope_assessment",
+                        lambda *a, **k: (1.0, "data_returned", 1.0))
 
 
 @pytest.fixture(scope="module")
@@ -58,13 +59,30 @@ def sidecars(tmp_path_factory):
     return out
 
 
+# 2026-12-12 screening contract: fields added to both versions that describe
+# the result. Everything else, the disclaimer included, must still match.
+ADDED = {"poi_count_basis", "screening_contract", "coverage",
+         "unique_facility_count", "amenity_source_categories",
+         "slope_grade_proxy_pct"}
+
+
+def _without_added(payload):
+    out = {k: v for k, v in payload.items() if k not in ADDED}
+    for cs in out["category_scores"].values():
+        assert cs.pop("count_basis")
+        for item in [cs.get("nearest"), *(cs.get("options") or [])]:
+            if item:
+                assert item.pop("source") == "overture_places"
+    return out
+
+
 def _run(monkeypatch, sidecars):
     res = {}
     for key, (fx, pt) in RUNS.items():
         def _path(f, fx=fx):
             return sidecars[fx] if f == plf.SIDECAR_FILE else FIXT / fx / f
         monkeypatch.setattr(overture, "data_path", _path)
-        res[key] = walk.walkability_score(*pt)
+        res[key] = _without_added(walk.walkability_score(*pt))
     return json.dumps(res, sort_keys=True, indent=1, ensure_ascii=False)
 
 

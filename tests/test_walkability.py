@@ -122,7 +122,8 @@ def test_school_options_are_complete_while_other_categories_stay_bounded(monkeyp
         monkeypatch.setattr(walk, name, lambda *a, **k: [])
     monkeypatch.setattr(walk, "road_crossings", lambda *a, **k: set())
     monkeypatch.setattr(walk, "water_crossings", lambda *a, **k: set())
-    monkeypatch.setattr(walk, "_slope_penalty", lambda *a, **k: 1.0)
+    monkeypatch.setattr(walk, "_slope_assessment",
+                        lambda *a, **k: (1.0, "data_returned", 1.0))
 
     result = walk.walkability_score(-37.8100, 144.9600)
     categories = result["category_scores"]
@@ -166,7 +167,8 @@ def test_school_option_dedup_does_not_move_score_baseline(monkeypatch):
         monkeypatch.setattr(walk, name, lambda *a, **k: [])
     monkeypatch.setattr(walk, "road_crossings", lambda *a, **k: set())
     monkeypatch.setattr(walk, "water_crossings", lambda *a, **k: set())
-    monkeypatch.setattr(walk, "_slope_penalty", lambda *a, **k: 1.0)
+    monkeypatch.setattr(walk, "_slope_assessment",
+                        lambda *a, **k: (1.0, "data_returned", 1.0))
 
     result = walk.walkability_score(-37.8100, 144.9600)
     primary = result["category_scores"]["primary_school"]
@@ -200,7 +202,8 @@ def test_road_query_failure_is_conservative_and_disclosed(monkeypatch):
         monkeypatch.setattr(walk, name, lambda *a, **k: [])
     monkeypatch.setattr(walk, "road_crossings", lambda *a, **k: None)
     monkeypatch.setattr(walk, "water_crossings", lambda *a, **k: set())
-    monkeypatch.setattr(walk, "_slope_penalty", lambda *a, **k: 1.0)
+    monkeypatch.setattr(walk, "_slope_assessment",
+                        lambda *a, **k: (1.0, "data_returned", 1.0))
 
     result = walk.walkability_score(-37.8, 145.0)
     assert result["category_scores"]["supermarket"]["barrier"] is True
@@ -226,7 +229,8 @@ def _stub_walk_sources(monkeypatch, walk, rows):
         monkeypatch.setattr(walk, name, lambda *a, **k: [])
     monkeypatch.setattr(walk, "road_crossings", lambda *a, **k: set())
     monkeypatch.setattr(walk, "water_crossings", lambda *a, **k: set())
-    monkeypatch.setattr(walk, "_slope_penalty", lambda *a, **k: 1.0)
+    monkeypatch.setattr(walk, "_slope_assessment",
+                        lambda *a, **k: (1.0, "data_returned", 1.0))
 
 
 def test_summary_absence_claim_states_straight_line_threshold(monkeypatch):

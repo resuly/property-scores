@@ -675,6 +675,33 @@ def _score_label(score: int) -> str:
     return "Very Loud"
 
 
+_QUIET_AREA_NOTE = (
+    "Quiet, low-density area below the model's calibrated range; this "
+    "estimate is extrapolated. Verify on site.")
+_ROAD_EXTRAPOLATED_NOTE = (
+    "The road part of this estimate is below the model's calibrated range "
+    "and is extrapolated. Verify on site.")
+
+
+def _quiet_note_v2() -> bool:
+    from property_scores.common import model_version
+    return model_version.at_least("v2")
+
+
+def _quiet_end_note(label: str) -> str:
+    """The note for a quiet-end extrapolation of the ROAD term.
+
+    The trigger only reads the road model's raw output, so it also fires
+    beside a railway or under a flight path, where the total is loud. The
+    note may call the area quiet only when the published label does. v1 keeps
+    its single sentence: confidence_note is a contract field and the keys
+    pinned to v1 (Foundit) get no wording change from a deploy.
+    """
+    if _quiet_note_v2() and label not in ("Very Quiet", "Quiet"):
+        return _ROAD_EXTRAPOLATED_NOTE
+    return _QUIET_AREA_NOTE
+
+
 def _rail_recal_db(rail_type: str, state: str | None) -> float:
     """Bounded pull-down (dB) for one GTFS rail source. 0 unless the flag is on,
     the state is covered (NSW) and the type is heavy rail (train/vline). Flat in
@@ -901,6 +928,12 @@ def noise_score(lat: float, lng: float, radius_m: int = 500,
     # caller turned the feature off for it.
     _aa_mode = _AA_MODE if aircraft_estimate else "off"
     _ck = f"{round(lat, 5)}:{round(lng, 5)}:{radius_m}:{source or ''}:{_CONFIG_SIG}"
+    # v1 and v2 processes share this cache file and their noise results differ
+    # only in the quiet-end note's wording. The v2 slot keeps a v1 sentence out
+    # of v2 and retires every v2 result cached before the change; the v1 key is
+    # untouched.
+    if _quiet_note_v2():
+        _ck += ":qn2"
     if exclude_aircraft:
         _ck += ":noair"
     # Its own slot whenever it changes anything (the flag is on), so a result
@@ -1549,8 +1582,7 @@ def noise_score(lat: float, lng: float, radius_m: int = 500,
         state_note_from_transfer = True
     if _quiet_w > 0:
         low_confidence = True
-        confidence_note = ("Quiet, low-density area below the model's calibrated "
-                           "range; this estimate is extrapolated. Verify on site.")
+        confidence_note = _quiet_end_note(label)
         ci_db += round(_quiet_w * 4.0, 1)
         state_note_from_transfer = False
 

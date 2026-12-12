@@ -1,5 +1,18 @@
 # 本对话改动说明
 
+## 2026-12-16 噪声说明：标为 Moderate 或更响的点不再写「安静低密度区」（仅 v2）
+
+### 问题
+
+`confidence_note` 的「Quiet, low-density area」只看道路部分，铁路、飞机噪声大的点（如 65 dB，
+Loud）也会带这句，与标签矛盾。
+
+### 改法
+
+- v2 且标签不是 Quiet / Very Quiet 时，改为说明道路部分低于模型校准范围、属外推；数值不变。
+- v1（Foundit）文字与缓存 key 不变；v2 结果缓存 key 加 `:qn2`，两版不共用这句话。
+- 测试：`tests/test_noise_quiet_note.py`。
+
 ## 2026-12-13 西澳洪水评分不再使用 DWER 官方洪水图（v1、v2 都生效）
 
 - DWER-014/020（`wa_hazard_flood`）许可不允许商用或对外提供。`TRUST` 去掉 `wa`，`_classify`

@@ -96,7 +96,10 @@ def test_v2_walkability_moves_on_the_same_fixtures(version, streams, sidecars,
                                                    monkeypatch):
     # Guards the test above: the fixtures must exercise the gated changes.
     version("v2")
-    got = json.loads(_run(monkeypatch, sidecars))
+    actual = _run(monkeypatch, sidecars)
+    # Captured using the unmodified _run and streams from af5220b with v2.
+    assert actual == GOLDEN.with_name("walkability_v2.json").read_text()
+    got = json.loads(actual)
     old = json.loads(GOLDEN.read_text())
     for key in RUNS:
         assert got[key] != old[key], key

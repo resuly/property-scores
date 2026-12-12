@@ -1,7 +1,7 @@
 """
 Walkability score using Walk Score-style distance decay.
 
-For each of 13 amenity categories, find the nearest POI within 1.5 km and
+For each of 24 amenity categories, find the nearest POI within 1.5 km and
 apply a linear distance decay. Categories are weighted and summed to produce
 a 0-100 score where 100 = walker's paradise.
 
@@ -374,19 +374,22 @@ BARRIER_PENALTY = 2.5
 # result nor sells the component alone).
 SCREENING_SCHEMA_VERSION = "amenity-walkability-screening-v1"
 COUNT_BASIS_ROWS = "source_rows_before_general_deduplication"
-COUNT_BASIS_TRAILS = "source_rows_one_per_named_trail_segment"
+COUNT_BASIS_TRAILS = "source_rows_including_named_trail_segments"
 COUNT_BASIS_SCHOOLS = "distinct_school_names"
 COUNT_CONTRACT = (
-    "poi_count counts every source row found in the radius, including rows "
-    "outside the 24 scenarios. Category counts use matched source rows "
-    "without general deduplication, except schools, which count distinct "
-    "names. Segments of named OSM trails are counted one by one, so a single "
-    "trail can add several rows. unique_facility_count counts distinct name "
-    "and coordinate pairs across the scenarios, and each named trail once.")
+    "poi_count counts retained rows after source filters and before scenario "
+    "matching. Category scores use matched row counts, including repeats. "
+    "Displayed school counts use distinct lowercased, trimmed names for "
+    "locatable options. Walking trails include Overture Places points and "
+    "each matched segment of named paths, footways and cycleways from "
+    "Overture Transportation. Options collapse repeated names. "
+    "unique_facility_count estimates distinct matched names (category if "
+    "unnamed) and coordinates rounded to five decimals, grouping transportation "
+    "segments by normalized name alone.")
 TRANSIT_MODE_BOUNDARY = (
-    "train uses GTFS stops served by a train or metro route_type. Tram and bus "
-    "stops are under tram_bus. The GTFS feeds do not cover every region or "
-    "operator, so no transit rows does not prove there is no service.")
+    "Train uses the GTFS rail stop file (train or metro route_type). "
+    "tram_bus combines GTFS bus/tram stops with matching Overture Places, "
+    "including transit stations. A missing stop does not rule out service.")
 SLOPE_UNAVAILABLE = "unavailable_neutral"
 # These are data rows in a licensed property response, not a presentation
 # carousel. Foundit caught the old contradiction directly: `count: 8` beside
@@ -592,13 +595,6 @@ def walkability_score(lat: float, lng: float, radius_m: int = 1500,
         dict with score (0-100), label, category_scores, poi_count.
     """
     db = get_db()
-    # Categories whose delivered name and coordinate may come from
-    # OpenStreetMap (ODbL-1.0) rather than the permissively licensed Overture
-    # places stream. Collected as the streams merge, so the attribution
-    # downstream follows the data instead of a hardcoded list. Initialised
-    # outside the branch: the `source` path never fills it, but the result
-    # block below reads it either way.
-    _osm_cats: set = set()
     # State of each amenity source in this request, from what its read returned.
     source_coverage: dict[str, str] = {}
 
@@ -639,7 +635,6 @@ def walkability_score(lat: float, lng: float, radius_m: int = 1500,
             "overture_places", POIS_FILE)
         _park_rows = osm_parks_near(db, lat, lng, radius_m) if _osm_parks else []
         pois_full += _tagged(_park_rows, "osm_public", PARKS_FILE, "osm_parks")
-        _osm_cats |= {"park"} if _park_rows else set()
         # GTFS bus/tram stops: Overture places have essentially no AU bus
         # stops (zero within 1500 m of Turramurra's bus interchange), so the
         # tram_bus scenario reads official GTFS stops. Same 5-tuple shape,
@@ -650,7 +645,6 @@ def walkability_score(lat: float, lng: float, radius_m: int = 1500,
         # POIs, so Overture misses most of them ("no sports ovals near us").
         _sports_rows = sports_fields_near(db, lat, lng, radius_m)
         pois_full += _tagged(_sports_rows, "osm_sports", SPORTS_FIELDS_FILE)
-        _osm_cats |= {row[0] for row in _sports_rows}
         # Beaches/lakes come from OSM natural=beach EXCLUSIVELY: Overture's
         # beach/lake places are spam pages pinned to arbitrary coordinates
         # ("Bondi Beach" in Carlton, "Whitehaven Beach" in Brisbane CBD), so
@@ -662,24 +656,12 @@ def walkability_score(lat: float, lng: float, radius_m: int = 1500,
         # commercial POI recall on public infrastructure is 26-44% holes.
         _osm_rows = osm_amenities_near(db, lat, lng, radius_m)
         pois_full += _tagged(_osm_rows, "osm_public", AMENITIES_FILE)
-        # Which categories drew on OpenStreetMap. The delivered payload names
-        # and locates the nearest place in each category, and OSM is ODbL-1.0,
-        # so the consumer has to be able to credit it. Recording the categories
-        # here rather than hardcoding a list downstream keeps the credit tied to
-        # the data: change what the OSM streams cover and the attribution
-        # follows. Deliberately errs toward crediting -- for playground, dog
-        # park and pool the OSM rows are merged alongside Overture's, so the
-        # specific nearest may have come from either, and over-crediting is
-        # harmless where under-crediting is not. Beach is OSM-only by the drop
-        # above, sports by the merge below.
-        _osm_cats |= {row[0] for row in _osm_rows}
         # Overture Places stores a long trail as one representative point.
         # Transportation carries the line geometry, so query the nearest point
         # on named ODbL trail segments instead.  The rows share the POI tuple
         # contract and are credited through the OSM/ODbL category disclosure.
         _trail_rows = walking_trails_near(db, lat, lng, radius_m)
         pois_full += _tagged(_trail_rows, "osm_named_trails", ROADS_FILE)
-        _osm_cats |= {"walking_trail"} if _trail_rows else set()
         # Train stations come from GTFS EXCLUSIVELY: Overture both misses
         # whole new lines (Perth Morley-Ellenbrook 2024) and keeps stations
         # closed in 2014 (Newcastle) as "open", so its rail categories are
@@ -789,6 +771,10 @@ def walkability_score(lat: float, lng: float, radius_m: int = 1500,
     for scenario, cfg in SCENARIO_CONFIG.items():
         weight = cfg["weight"]
         count_basis = COUNT_BASIS_ROWS
+        if detailed and scenario == "walking_trail":
+            count_basis = COUNT_BASIS_TRAILS
+        elif detailed and scenario in _UNCAPPED_OPTION_SCENARIOS and scenario not in nearest:
+            count_basis = COUNT_BASIS_SCHOOLS
         if scenario in nearest:
             raw_dist = nearest[scenario]
             nd = nearest_detail.get(scenario) or {}
@@ -812,8 +798,6 @@ def walkability_score(lat: float, lng: float, radius_m: int = 1500,
             if scenario in _UNCAPPED_OPTION_SCENARIOS and scenario in top_pois:
                 count = len(top_pois[scenario])
                 count_basis = COUNT_BASIS_SCHOOLS
-            elif scenario == "walking_trail":
-                count_basis = COUNT_BASIS_TRAILS
             cs = {
                 "distance_m": round(raw_dist),
                 "decay": round(d, 2),
@@ -887,8 +871,11 @@ def walkability_score(lat: float, lng: float, radius_m: int = 1500,
             "route_network_time": "not_computed",
             "search_radius_m": radius_m,
             "scenario_count": len(SCENARIO_CONFIG),
-            "count_contract": COUNT_CONTRACT,
-            "transit_mode_boundary": TRANSIT_MODE_BOUNDARY,
+            "count_contract": (COUNT_CONTRACT if detailed else
+                               "Custom source rows before scenario matching. "
+                               "Each category counts all matched rows."),
+            "transit_mode_boundary": (TRANSIT_MODE_BOUNDARY if detailed else
+                                      "Custom place categories only, no GTFS lookup."),
             "barrier_distance_multiplier": BARRIER_PENALTY,
             "professional_or_statutory_reliance": "not_permitted",
         },
@@ -914,22 +901,16 @@ def walkability_score(lat: float, lng: float, radius_m: int = 1500,
             src: sorted(cats) for src, cats in sorted(by_source.items())}
         # The raw OSM category of a sports ground or pool is not its scenario
         # name, so those credits only come from the delivered rows.
-        _osm_cats |= {c for src, cats in by_source.items()
+        _osm_cats = {c for src, cats in by_source.items()
                       if src.startswith("osm_") for c in cats}
+        if _osm_cats:
+            result["osm_amenity_categories"] = sorted(_osm_cats)
         _gtfs = sorted({c for src, cats in by_source.items()
                         if src.startswith("gtfs_") for c in cats})
         if _gtfs:
             result["gtfs_amenity_categories"] = _gtfs
     if slope_grade_pct is not None:
         result["slope_grade_proxy_pct"] = round(slope_grade_pct, 2)
-    # Categories whose delivered `nearest` name and coordinate may have come
-    # from OpenStreetMap. Only those actually present in this response, so a
-    # consumer can credit exactly what it received. See the merge points above
-    # for why this is collected rather than hardcoded.
-    _delivered_osm = sorted(c for c in _osm_cats
-                            if (category_scores.get(c) or {}).get("nearest"))
-    if _delivered_osm:
-        result["osm_amenity_categories"] = _delivered_osm
     if summary:
         result["summary"] = summary
     if barriers_crossed > 0:

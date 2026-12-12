@@ -41,7 +41,7 @@ def test_contract_fields_present(run):
     assert c["distance_basis"] == "straight_line_metres"
     assert c["route_network_time"] == "not_computed"
     assert c["scenario_count"] == len(walk.SCENARIO_CONFIG) == 24
-    assert "named OSM trails" in c["count_contract"]
+    assert "each matched segment" in c["count_contract"]
     assert r["coverage"]["amenities"] == "data_returned"
     assert r["coverage"]["road_barrier"] == "data_returned"
     assert r["coverage"]["water_barrier"] == "data_returned"
@@ -54,7 +54,7 @@ def test_trail_segments_are_counted_one_by_one_and_declared_so(run):
     r = run(walking_trails_near=seg)
     trail = r["category_scores"]["walking_trail"]
     assert trail["count"] == r["poi_count"] == 3
-    assert trail["count_basis"] == "source_rows_one_per_named_trail_segment"
+    assert trail["count_basis"] == "source_rows_including_named_trail_segments"
     assert r["poi_count_basis"] == "source_rows_before_general_deduplication"
     assert r["unique_facility_count"] == 1
 
@@ -123,3 +123,17 @@ def test_water_check_failure_is_none_not_clear(monkeypatch, tmp_path):
     path.write_bytes(b"not parquet")
     assert overture.water_crossings(duckdb.connect(), LAT, LNG, target) is None
     assert overture.water_crossings(duckdb.connect(), LAT, LNG, []) == set()
+
+
+def test_mixed_trail_rows_and_empty_trails_have_the_same_basis(run):
+    point = ("mountain_bike_trails", 50, 145., -37.8, "Ridge")
+    segment = ("hiking_trail", 100, 145., -37.8, "Ridge")
+    r = run(pois=[point], walking_trails_near=[segment, segment])
+    trail = r["category_scores"]["walking_trail"]
+    assert trail["count"] == r["poi_count"] == 3
+    assert r["unique_facility_count"] == 2
+    assert trail["nearest"]["source"] == "overture_places"
+    assert trail["count_basis"] == run()["category_scores"]["walking_trail"]["count_basis"]
+    assert "Overture Places" in r["screening_contract"]["count_contract"]
+    assert "osm_named_trails" not in r["amenity_source_categories"]
+    assert "walking_trail" not in r.get("osm_amenity_categories", [])

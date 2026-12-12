@@ -1,0 +1,728 @@
+{
+ "poi_location/cbd": {
+  "category_scores": {
+   "bank": {
+    "count": 0,
+    "decay": 0.0,
+    "distance_m": null,
+    "group": "extra",
+    "icon": "bank",
+    "label": "Bank / ATM"
+   },
+   "beach": {
+    "count": 0,
+    "decay": 0.0,
+    "distance_m": null,
+    "group": "lifestyle",
+    "icon": "beach",
+    "label": "Beach / Lake"
+   },
+   "cafe": {
+    "barrier": false,
+    "count": 3,
+    "decay": 0.98,
+    "distance_m": 25,
+    "group": "lifestyle",
+    "icon": "cafe",
+    "label": "Cafe",
+    "nearest": {
+     "lat": -37.813396,
+     "lng": 144.963208,
+     "name": "Federal Coffee Palace"
+    },
+    "options": [
+     {
+      "distance_m": 25,
+      "lat": -37.813396,
+      "lng": 144.963208,
+      "name": "Federal Coffee Palace"
+     },
+     {
+      "distance_m": 277,
+      "lat": -37.81159,
+      "lng": 144.961242,
+      "name": "Thousand Pound Bend"
+     },
+     {
+      "distance_m": 757,
+      "lat": -37.808479,
+      "lng": 144.968769,
+      "name": "Global Kitchen"
+     }
+    ],
+    "water_barrier": false
+   },
+   "childcare": {
+    "count": 0,
+    "decay": 0.0,
+    "distance_m": null,
+    "group": "essential",
+    "icon": "childcare",
+    "label": "Childcare / Preschool"
+   },
+   "convenience": {
+    "count": 0,
+    "decay": 0.0,
+    "distance_m": null,
+    "group": "lifestyle",
+    "icon": "convenience",
+    "label": "Convenience Store"
+   },
+   "dog_park": {
+    "count": 0,
+    "decay": 0.0,
+    "distance_m": null,
+    "group": "lifestyle",
+    "icon": "dog",
+    "label": "Dog Park"
+   },
+   "fitness": {
+    "count": 0,
+    "decay": 0.0,
+    "distance_m": null,
+    "group": "extra",
+    "icon": "fitness",
+    "label": "Gym / Fitness"
+   },
+   "gp_clinic": {
+    "count": 0,
+    "decay": 0.0,
+    "distance_m": null,
+    "group": "essential",
+    "icon": "medical",
+    "label": "GP / Medical Clinic"
+   },
+   "hospital": {
+    "count": 0,
+    "decay": 0.0,
+    "distance_m": null,
+    "group": "lifestyle",
+    "icon": "hospital",
+    "label": "Hospital"
+   },
+   "library": {
+    "count": 0,
+    "decay": 0.0,
+    "distance_m": null,
+    "group": "extra",
+    "icon": "library",
+    "label": "Library"
+   },
+   "park": {
+    "count": 0,
+    "decay": 0.0,
+    "distance_m": null,
+    "group": "essential",
+    "icon": "park",
+    "label": "Park / Green Space"
+   },
+   "pharmacy": {
+    "count": 0,
+    "decay": 0.0,
+    "distance_m": null,
+    "group": "lifestyle",
+    "icon": "pharmacy",
+    "label": "Pharmacy"
+   },
+   "playground": {
+    "count": 0,
+    "decay": 0.0,
+    "distance_m": null,
+    "group": "essential",
+    "icon": "playground",
+    "label": "Playground"
+   },
+   "pool": {
+    "count": 0,
+    "decay": 0.0,
+    "distance_m": null,
+    "group": "extra",
+    "icon": "pool",
+    "label": "Swimming Pool"
+   },
+   "post_office": {
+    "count": 0,
+    "decay": 0.0,
+    "distance_m": null,
+    "group": "extra",
+    "icon": "post",
+    "label": "Post Office"
+   },
+   "primary_school": {
+    "count": 0,
+    "decay": 0.0,
+    "distance_m": null,
+    "group": "essential",
+    "icon": "school",
+    "label": "Primary School"
+   },
+   "restaurant": {
+    "barrier": false,
+    "count": 1,
+    "decay": 0.51,
+    "distance_m": 402,
+    "group": "lifestyle",
+    "icon": "restaurant",
+    "label": "Restaurant",
+    "nearest": {
+     "lat": -37.8172,
+     "lng": 144.9628,
+     "name": "357 Collins Street Food Hall"
+    },
+    "options": [
+     {
+      "distance_m": 402,
+      "lat": -37.8172,
+      "lng": 144.9628,
+      "name": "357 Collins Street Food Hall"
+     }
+    ],
+    "water_barrier": false
+   },
+   "secondary_school": {
+    "count": 0,
+    "decay": 0.0,
+    "distance_m": null,
+    "group": "lifestyle",
+    "icon": "school2",
+    "label": "Secondary School"
+   },
+   "shopping": {
+    "count": 0,
+    "decay": 0.0,
+    "distance_m": null,
+    "group": "extra",
+    "icon": "shopping",
+    "label": "Shopping Centre"
+   },
+   "sports": {
+    "count": 0,
+    "decay": 0.0,
+    "distance_m": null,
+    "group": "lifestyle",
+    "icon": "sports",
+    "label": "Sports Oval / Field"
+   },
+   "supermarket": {
+    "barrier": false,
+    "count": 1,
+    "decay": 0.6,
+    "distance_m": 206,
+    "group": "essential",
+    "icon": "supermarket",
+    "label": "Supermarket",
+    "nearest": {
+     "lat": -37.815403,
+     "lng": 144.963622,
+     "name": "Melbourne Elizabeth Street Supermarket"
+    },
+    "options": [
+     {
+      "distance_m": 206,
+      "lat": -37.815403,
+      "lng": 144.963622,
+      "name": "Melbourne Elizabeth Street Supermarket"
+     }
+    ],
+    "water_barrier": false
+   },
+   "train": {
+    "count": 0,
+    "decay": 0.0,
+    "distance_m": null,
+    "group": "essential",
+    "icon": "train",
+    "label": "Train Station"
+   },
+   "tram_bus": {
+    "count": 0,
+    "decay": 0.0,
+    "distance_m": null,
+    "group": "essential",
+    "icon": "bus",
+    "label": "Tram / Bus Stop"
+   },
+   "walking_trail": {
+    "count": 0,
+    "decay": 0.0,
+    "distance_m": null,
+    "group": "lifestyle",
+    "icon": "trail",
+    "label": "Walking / Hiking Trail"
+   }
+  },
+  "disclaimer": "Based on straight-line distance to amenities with highway barrier detection.",
+  "label": "Almost All Errands Require a Car",
+  "poi_count": 42,
+  "score": 11,
+  "summary": "Supermarket within 400m straight-line. no Train Station or Primary School within 1000m straight-line."
+ },
+ "poi_location/parramatta": {
+  "category_scores": {
+   "bank": {
+    "count": 0,
+    "decay": 0.0,
+    "distance_m": null,
+    "group": "extra",
+    "icon": "bank",
+    "label": "Bank / ATM"
+   },
+   "beach": {
+    "count": 0,
+    "decay": 0.0,
+    "distance_m": null,
+    "group": "lifestyle",
+    "icon": "beach",
+    "label": "Beach / Lake"
+   },
+   "cafe": {
+    "barrier": false,
+    "count": 2,
+    "decay": 0.54,
+    "distance_m": 545,
+    "group": "lifestyle",
+    "icon": "cafe",
+    "label": "Cafe",
+    "nearest": {
+     "lat": -33.813548,
+     "lng": 151.006728,
+     "name": "Sir Will Espresso"
+    },
+    "options": [
+     {
+      "distance_m": 545,
+      "lat": -33.813548,
+      "lng": 151.006728,
+      "name": "Sir Will Espresso"
+     },
+     {
+      "distance_m": 789,
+      "lat": -33.820475,
+      "lng": 151.00652,
+      "name": "Hannas Cafe"
+     }
+    ],
+    "water_barrier": false
+   },
+   "childcare": {
+    "count": 0,
+    "decay": 0.0,
+    "distance_m": null,
+    "group": "essential",
+    "icon": "childcare",
+    "label": "Childcare / Preschool"
+   },
+   "convenience": {
+    "count": 0,
+    "decay": 0.0,
+    "distance_m": null,
+    "group": "lifestyle",
+    "icon": "convenience",
+    "label": "Convenience Store"
+   },
+   "dog_park": {
+    "count": 0,
+    "decay": 0.0,
+    "distance_m": null,
+    "group": "lifestyle",
+    "icon": "dog",
+    "label": "Dog Park"
+   },
+   "fitness": {
+    "count": 0,
+    "decay": 0.0,
+    "distance_m": null,
+    "group": "extra",
+    "icon": "fitness",
+    "label": "Gym / Fitness"
+   },
+   "gp_clinic": {
+    "barrier": false,
+    "count": 1,
+    "decay": 0.19,
+    "distance_m": 1089,
+    "group": "essential",
+    "icon": "medical",
+    "label": "GP / Medical Clinic",
+    "nearest": {
+     "lat": -33.821151,
+     "lng": 151.010262,
+     "name": "Albion Medical Practice"
+    },
+    "options": [
+     {
+      "distance_m": 1089,
+      "lat": -33.821151,
+      "lng": 151.010262,
+      "name": "Albion Medical Practice"
+     }
+    ],
+    "water_barrier": false
+   },
+   "hospital": {
+    "count": 0,
+    "decay": 0.0,
+    "distance_m": null,
+    "group": "lifestyle",
+    "icon": "hospital",
+    "label": "Hospital"
+   },
+   "library": {
+    "count": 0,
+    "decay": 0.0,
+    "distance_m": null,
+    "group": "extra",
+    "icon": "library",
+    "label": "Library"
+   },
+   "park": {
+    "count": 0,
+    "decay": 0.0,
+    "distance_m": null,
+    "group": "essential",
+    "icon": "park",
+    "label": "Park / Green Space"
+   },
+   "pharmacy": {
+    "count": 0,
+    "decay": 0.0,
+    "distance_m": null,
+    "group": "lifestyle",
+    "icon": "pharmacy",
+    "label": "Pharmacy"
+   },
+   "playground": {
+    "count": 0,
+    "decay": 0.0,
+    "distance_m": null,
+    "group": "essential",
+    "icon": "playground",
+    "label": "Playground"
+   },
+   "pool": {
+    "count": 0,
+    "decay": 0.0,
+    "distance_m": null,
+    "group": "extra",
+    "icon": "pool",
+    "label": "Swimming Pool"
+   },
+   "post_office": {
+    "count": 0,
+    "decay": 0.0,
+    "distance_m": null,
+    "group": "extra",
+    "icon": "post",
+    "label": "Post Office"
+   },
+   "primary_school": {
+    "count": 0,
+    "decay": 0.0,
+    "distance_m": null,
+    "group": "essential",
+    "icon": "school",
+    "label": "Primary School"
+   },
+   "restaurant": {
+    "barrier": false,
+    "count": 1,
+    "decay": 0.68,
+    "distance_m": 40,
+    "group": "lifestyle",
+    "icon": "restaurant",
+    "label": "Restaurant",
+    "nearest": {
+     "lat": -33.815283,
+     "lng": 151.001362,
+     "name": "Guzman y Gomez Parramatta CBD"
+    },
+    "options": [
+     {
+      "distance_m": 40,
+      "lat": -33.815283,
+      "lng": 151.001362,
+      "name": "Guzman y Gomez Parramatta CBD"
+     }
+    ],
+    "water_barrier": false
+   },
+   "secondary_school": {
+    "count": 0,
+    "decay": 0.0,
+    "distance_m": null,
+    "group": "lifestyle",
+    "icon": "school2",
+    "label": "Secondary School"
+   },
+   "shopping": {
+    "count": 0,
+    "decay": 0.0,
+    "distance_m": null,
+    "group": "extra",
+    "icon": "shopping",
+    "label": "Shopping Centre"
+   },
+   "sports": {
+    "count": 0,
+    "decay": 0.0,
+    "distance_m": null,
+    "group": "lifestyle",
+    "icon": "sports",
+    "label": "Sports Oval / Field"
+   },
+   "supermarket": {
+    "count": 0,
+    "decay": 0.0,
+    "distance_m": null,
+    "group": "essential",
+    "icon": "supermarket",
+    "label": "Supermarket"
+   },
+   "train": {
+    "count": 0,
+    "decay": 0.0,
+    "distance_m": null,
+    "group": "essential",
+    "icon": "train",
+    "label": "Train Station"
+   },
+   "tram_bus": {
+    "count": 0,
+    "decay": 0.0,
+    "distance_m": null,
+    "group": "essential",
+    "icon": "bus",
+    "label": "Tram / Bus Stop"
+   },
+   "walking_trail": {
+    "count": 0,
+    "decay": 0.0,
+    "distance_m": null,
+    "group": "lifestyle",
+    "icon": "trail",
+    "label": "Walking / Hiking Trail"
+   }
+  },
+  "disclaimer": "Based on straight-line distance to amenities with highway barrier detection.",
+  "label": "Almost All Errands Require a Car",
+  "poi_count": 40,
+  "score": 6,
+  "summary": "no Supermarket or Train Station within 1000m straight-line."
+ },
+ "walk_categories/cbd": {
+  "category_scores": {
+   "bank": {
+    "count": 0,
+    "decay": 0.0,
+    "distance_m": null,
+    "group": "extra",
+    "icon": "bank",
+    "label": "Bank / ATM"
+   },
+   "beach": {
+    "count": 0,
+    "decay": 0.0,
+    "distance_m": null,
+    "group": "lifestyle",
+    "icon": "beach",
+    "label": "Beach / Lake"
+   },
+   "cafe": {
+    "count": 0,
+    "decay": 0.0,
+    "distance_m": null,
+    "group": "lifestyle",
+    "icon": "cafe",
+    "label": "Cafe"
+   },
+   "childcare": {
+    "count": 0,
+    "decay": 0.0,
+    "distance_m": null,
+    "group": "essential",
+    "icon": "childcare",
+    "label": "Childcare / Preschool"
+   },
+   "convenience": {
+    "count": 0,
+    "decay": 0.0,
+    "distance_m": null,
+    "group": "lifestyle",
+    "icon": "convenience",
+    "label": "Convenience Store"
+   },
+   "dog_park": {
+    "count": 0,
+    "decay": 0.0,
+    "distance_m": null,
+    "group": "lifestyle",
+    "icon": "dog",
+    "label": "Dog Park"
+   },
+   "fitness": {
+    "count": 0,
+    "decay": 0.0,
+    "distance_m": null,
+    "group": "extra",
+    "icon": "fitness",
+    "label": "Gym / Fitness"
+   },
+   "gp_clinic": {
+    "barrier": false,
+    "count": 2,
+    "decay": 0.74,
+    "distance_m": 190,
+    "group": "essential",
+    "icon": "medical",
+    "label": "GP / Medical Clinic",
+    "nearest": {
+     "lat": -37.814008,
+     "lng": 144.965194,
+     "name": "MyClinic"
+    },
+    "options": [
+     {
+      "distance_m": 190,
+      "lat": -37.814008,
+      "lng": 144.965194,
+      "name": "MyClinic"
+     }
+    ],
+    "water_barrier": false
+   },
+   "hospital": {
+    "count": 0,
+    "decay": 0.0,
+    "distance_m": null,
+    "group": "lifestyle",
+    "icon": "hospital",
+    "label": "Hospital"
+   },
+   "library": {
+    "count": 0,
+    "decay": 0.0,
+    "distance_m": null,
+    "group": "extra",
+    "icon": "library",
+    "label": "Library"
+   },
+   "park": {
+    "count": 0,
+    "decay": 0.0,
+    "distance_m": null,
+    "group": "essential",
+    "icon": "park",
+    "label": "Park / Green Space"
+   },
+   "pharmacy": {
+    "count": 0,
+    "decay": 0.0,
+    "distance_m": null,
+    "group": "lifestyle",
+    "icon": "pharmacy",
+    "label": "Pharmacy"
+   },
+   "playground": {
+    "count": 0,
+    "decay": 0.0,
+    "distance_m": null,
+    "group": "essential",
+    "icon": "playground",
+    "label": "Playground"
+   },
+   "pool": {
+    "count": 0,
+    "decay": 0.0,
+    "distance_m": null,
+    "group": "extra",
+    "icon": "pool",
+    "label": "Swimming Pool"
+   },
+   "post_office": {
+    "count": 0,
+    "decay": 0.0,
+    "distance_m": null,
+    "group": "extra",
+    "icon": "post",
+    "label": "Post Office"
+   },
+   "primary_school": {
+    "count": 0,
+    "decay": 0.0,
+    "distance_m": null,
+    "group": "essential",
+    "icon": "school",
+    "label": "Primary School"
+   },
+   "restaurant": {
+    "count": 0,
+    "decay": 0.0,
+    "distance_m": null,
+    "group": "lifestyle",
+    "icon": "restaurant",
+    "label": "Restaurant"
+   },
+   "secondary_school": {
+    "count": 0,
+    "decay": 0.0,
+    "distance_m": null,
+    "group": "lifestyle",
+    "icon": "school2",
+    "label": "Secondary School"
+   },
+   "shopping": {
+    "count": 0,
+    "decay": 0.0,
+    "distance_m": null,
+    "group": "extra",
+    "icon": "shopping",
+    "label": "Shopping Centre"
+   },
+   "sports": {
+    "count": 0,
+    "decay": 0.0,
+    "distance_m": null,
+    "group": "lifestyle",
+    "icon": "sports",
+    "label": "Sports Oval / Field"
+   },
+   "supermarket": {
+    "count": 0,
+    "decay": 0.0,
+    "distance_m": null,
+    "group": "essential",
+    "icon": "supermarket",
+    "label": "Supermarket"
+   },
+   "train": {
+    "count": 0,
+    "decay": 0.0,
+    "distance_m": null,
+    "group": "essential",
+    "icon": "train",
+    "label": "Train Station"
+   },
+   "tram_bus": {
+    "count": 0,
+    "decay": 0.0,
+    "distance_m": null,
+    "group": "essential",
+    "icon": "bus",
+    "label": "Tram / Bus Stop"
+   },
+   "walking_trail": {
+    "count": 0,
+    "decay": 0.0,
+    "distance_m": null,
+    "group": "lifestyle",
+    "icon": "trail",
+    "label": "Walking / Hiking Trail"
+   }
+  },
+  "disclaimer": "Based on straight-line distance to amenities with highway barrier detection.",
+  "label": "Almost All Errands Require a Car",
+  "poi_count": 9,
+  "score": 5,
+  "summary": "GP / Medical Clinic within 400m straight-line. no Supermarket or Train Station within 1000m straight-line."
+ }
+}

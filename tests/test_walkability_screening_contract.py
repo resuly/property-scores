@@ -111,6 +111,7 @@ def test_delivered_rows_name_their_source(run):
 ])
 def test_slope_status_follows_the_dem(monkeypatch, elevs, expected):
     monkeypatch.setattr(walk, "_elevations", lambda c: elevs)
+    monkeypatch.setattr(walk, "_confirmed_elevation_gap", lambda coords: True)
     assert walk._slope_assessment(LAT, LNG)[:2] == expected
 
 
@@ -137,3 +138,41 @@ def test_mixed_trail_rows_and_empty_trails_have_the_same_basis(run):
     assert "Overture Places" in r["screening_contract"]["count_contract"]
     assert "osm_named_trails" not in r["amenity_source_categories"]
     assert "walking_trail" not in r.get("osm_amenity_categories", [])
+
+
+@pytest.mark.parametrize("failure", [None, "lidar", "dem", "missing_tile", "covered"])
+def test_neutral_slope_requires_confirmed_gap(monkeypatch, tmp_path, failure):
+    from property_scores.common import terrain, lidar_local
+    from property_scores.noise import raster_sample
+    from types import SimpleNamespace
+
+    vrt = tmp_path / "dem.vrt"
+    tile = "DEMH_S38_E145" if failure == "missing_tile" else "DEMH_S39_E146"
+    vrt.write_text(f"<VRTDataset><SourceFilename>dem_h/{tile}.tif</SourceFilename></VRTDataset>")
+    monkeypatch.setattr(terrain, "DEM_VRT", str(vrt))
+    monkeypatch.setattr(terrain, "elevation", lambda *a: None)
+    monkeypatch.setattr(terrain, "covered", lambda *a: failure == "covered")
+    lidar = SimpleNamespace(nodata=-32768, crs=None, sample=lambda pts: iter([[-32768]]))
+
+    def source(path):
+        if failure == "lidar" and path == lidar_local.LIDAR_VRT:
+            return None
+        if failure == "dem" and path == str(vrt):
+            return None
+        return lidar
+
+    monkeypatch.setattr(raster_sample, "_src", source)
+    status = "unavailable_neutral" if failure else "unavailable_no_elevation_coverage_slope_not_assessed"
+    assert walk._slope_assessment(LAT, LNG) == (1.0, status, None)
+
+
+def test_no_coverage_explains_neutral_score(run):
+    result = run(slope=(1.0, "unavailable_no_elevation_coverage_slope_not_assessed", None))
+    assert "Slope was not assessed" in result["disclaimer"]
+    assert "slope_grade_proxy_pct" not in result
+
+
+def test_failed_neighbour_read_keeps_grade_but_blocks_focused_delivery(monkeypatch):
+    monkeypatch.setattr(walk, "_elevations", lambda coords: [10, 30, None, 30, 30])
+    monkeypatch.setattr(walk, "_confirmed_elevation_gap", lambda coords: False)
+    assert walk._slope_assessment(LAT, LNG) == (0.9, "unavailable_partial_read", 4.0)

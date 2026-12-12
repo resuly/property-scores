@@ -391,6 +391,7 @@ TRANSIT_MODE_BOUNDARY = (
     "tram_bus combines GTFS bus/tram stops with matching Overture Places, "
     "including transit stations. A missing stop does not rule out service.")
 SLOPE_UNAVAILABLE = "unavailable_neutral"
+SLOPE_NO_COVERAGE = "unavailable_no_elevation_coverage_slope_not_assessed"
 # These are data rows in a licensed property response, not a presentation
 # carousel. Foundit caught the old contradiction directly: `count: 8` beside
 # three `options`. Keep the compact three-option boundary for high-volume
@@ -506,25 +507,39 @@ def _decay(distance_m: float) -> float:
     return 1.0 - distance_m / MAX_WALK_DISTANCE_M
 
 
-def _elevations(coords: list[tuple[float, float]]) -> list | None:
-    """Elevation at each (lat,lng) from the local 30 m DEM (GA DEM-H bare-earth
-    for all AU tiles since 2026-07-15; the leftover Copernicus tiles are EU/US
-    training-region cells no AU address samples).
+def _confirmed_elevation_gap(coords: list[tuple[float, float]]) -> bool:
+    """Require explicit LiDAR nodata and no DEM tile for every sample.
 
-    2026-08-02: dropped the api.open-meteo.com fallback that used to cover
-    points outside local DEM coverage (data/global/dem.vrt, populated AU) —
-    DA Leads is a paid commercial product and Open-Meteo's free-tier
-    elevation endpoint is non-commercial-use-only (open-meteo.com/en/terms).
-    Outside coverage this now returns None; `_slope_assessment` already treats
-    that as "no penalty" (1.0), the same honest-degradation pattern used
-    elsewhere in this module.
+    terrain.elevation hides I/O failures as None. Check the VRT inventory
+    as well as the on-disk index so missing tiles cannot prove a gap.
     """
+    from math import floor
+    from xml.etree import ElementTree
+    from property_scores.common import lidar_local, terrain
+    from property_scores.noise import raster_sample
+
+    lidar = raster_sample._src(lidar_local.LIDAR_VRT)
+    if lidar is None or lidar.nodata is None or raster_sample._src(terrain.DEM_VRT) is None:
+        return False
+    tiles = {node.text.rsplit("/", 1)[-1] for node in
+             ElementTree.parse(terrain.DEM_VRT).iter("SourceFilename")}
+    if not any(name.startswith("DEMH_") for name in tiles):
+        return False
+    for lat, lng in coords:
+        if terrain.covered(lat, lng) or f"DEMH_S{-floor(lat)}_E{floor(lng)}.tif" in tiles:
+            return False
+        xy = raster_sample._to_raster_xy(lidar, lat, lng)
+        if next(lidar.sample([xy]))[0] != lidar.nodata:
+            return False
+    return True
+
+
+def _elevations(coords: list[tuple[float, float]]) -> list | None:
+    """Keep missing samples for coverage verification. None means the read failed."""
     try:
         from property_scores.common import terrain
         if terrain.available():
-            local = [terrain.elevation(la, ln) for la, ln in coords]
-            if local[0] is not None and any(e is not None for e in local[1:]):
-                return local
+            return [terrain.elevation(la, ln) for la, ln in coords]
     except Exception:
         pass
     return None
@@ -548,18 +563,27 @@ def _slope_assessment(lat: float, lng: float) -> tuple[float, str, float | None]
     if not elevs:
         return unavailable
 
+    missing = [point for point, value in zip(coords, elevs) if value is None]
+    confirmed = False
+    if missing:
+        try:
+            confirmed = _confirmed_elevation_gap(missing)
+        except Exception:
+            # A broken raster or manifest is not evidence of no coverage.
+            pass
     center = elevs[0]
-    if center is None:
-        return unavailable
+    if center is None or all(e is None for e in elevs[1:]):
+        return (1.0, SLOPE_NO_COVERAGE, None) if confirmed else unavailable
     diffs = [abs(e - center) for e in elevs[1:] if e is not None]
-    if not diffs:
-        return unavailable
-
     avg_rise = sum(diffs) / len(diffs)
     grade_pct = avg_rise / 500 * 100
     # Fewer than four neighbours is normal on the coast (no elevation at sea).
     status = ("data_returned" if len(diffs) == len(coords) - 1
               else "data_returned_some_samples_missing")
+
+    if missing and not confirmed:
+        # Preserve the historical multiplier even on a partial read failure.
+        status = "unavailable_partial_read"
 
     if grade_pct < 3:
         mult = 1.0
@@ -925,6 +949,13 @@ def walkability_score(lat: float, lng: float, radius_m: int = 1500,
         result["disclaimer"] += (
             " The major-water crossing check was unavailable; no water "
             "penalty was applied.")
+    if slope_status == "unavailable_partial_read":
+        result["disclaimer"] += (
+            " Some elevation readings failed. The slope estimate uses only the available points.")
+    if slope_status == SLOPE_NO_COVERAGE:
+        result["disclaimer"] += (
+            " Slope was not assessed because elevation data does not cover this area."
+            " The score does not account for hills.")
     if slope_status == SLOPE_UNAVAILABLE:
         result["disclaimer"] += (
             " Local elevation data was unavailable; no slope penalty was applied.")

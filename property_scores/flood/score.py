@@ -821,6 +821,17 @@ def _v2_overlay_ceiling(score: int, worst_severity: str) -> int:
     return min(score, SEVERITY_SCORES[worst_severity][1])
 
 
+# States whose official flood mapping exists but is not used here. The payload
+# names the gap; it must never say or imply what that mapping shows.
+_OFFICIAL_NOT_ASSESSED_NOTE = {
+    "WA": (
+        "Official flood mapping for Western Australia was not assessed. This "
+        "score uses terrain, water record and design rainfall only. It does "
+        "not show that the site is outside a mapped floodplain."
+    ),
+}
+
+
 def flood_score(lat: float, lng: float) -> dict:
     """Compute flood risk score for a coordinate.
 
@@ -1049,6 +1060,8 @@ def flood_score(lat: float, lng: float) -> dict:
             "risk contribution is unknown and neutral in this score. Obtain "
             "the required flood evidence before relying on the screening result."
         )
+    elif state in _OFFICIAL_NOT_ASSESSED_NOTE:
+        result_dict["official_layer_note"] = _OFFICIAL_NOT_ASSESSED_NOTE[state]
     # reg-09: graded ARR flood-hazard class (H1..H6) with study provenance,
     # surfaced when the library carries it. Turns a binary "in the flood zone"
     # into "H2 - unsafe for small vehicles, source <study>" so shallow nuisance

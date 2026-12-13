@@ -56,7 +56,12 @@ TRUST: dict[str, str] = {
     "act": "full",       # statewide 1% AEP extent (same dataset as remote)
     "nsw": "hit_only",   # SEPP precinct extents + council mosaic: partial
     "qld": "hit_only",   # Brisbane FAM + council mosaic: partial
-    "wa":  "hit_only",   # DoT floodplain dataset: mapped floodplains only
+    # "wa" is deliberately absent. The only WA flood source held is the DWER
+    # floodplain mapping (DWER-014/020, wa_hazard_flood), whose licence does
+    # not allow commercial use or onward supply, so it must not move a score.
+    # score.ENDPOINTS has no WA entry either, so nothing is queried remotely:
+    # WA is scored on terrain, water record and rainfall, and the payload says
+    # the official mapping was not assessed (tests/test_wa_flood_not_assessed.py).
 }
 
 # NSW statewide SEPP layer: category -> severity. PMF is far beyond the 1%
@@ -248,11 +253,6 @@ def _classify(source: str, props: dict) -> tuple[str, str] | None:
         return "flood", "1% AEP Flood Extent (ACT)"
     if source == "qld_hazard_flood_brisbane_fam":
         return "flood", props.get("category") or "Brisbane 1% AEP flood (FAM)"
-    if source == "wa_hazard_flood":
-        code = (props.get("code") or "").strip()
-        kind = "floodway" if code.lower() == "floodway" else "flood"
-        label = f"WA floodplain: {code or 'mapped extent'}"
-        return kind, label
     if source == "nsw_hazard_flood":
         cat = (props.get("category") or "").strip()
         kind = _NSW_CATEGORY_KIND.get(cat, "moderate")

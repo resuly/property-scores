@@ -831,6 +831,20 @@ _OFFICIAL_NOT_ASSESSED_NOTE = {
     ),
 }
 
+# 'hit_only' library states (QLD, NSW) are scored on council layers that no
+# remote endpoint serves. When the library cannot answer for one of them, the
+# remote result, if there is any, is not the same check, and the payload says
+# so. da_leads keeps a flood answer with warnings out of its long-lived cache.
+_LIBRARY_DOWN_WARNING = (
+    "Local flood library unavailable, council flood mapping not checked")
+_LIBRARY_DOWN_NOTE = (
+    "The official flood mapping held for this state could not be read for "
+    "this request, so it was not checked. This does not show that the site "
+    "is outside a flood area. Try again later, or check the council flood "
+    "mapping."
+)
+
+
 
 def flood_score(lat: float, lng: float) -> dict:
     """Compute flood risk score for a coordinate.
@@ -856,11 +870,14 @@ def flood_score(lat: float, lng: float) -> dict:
     # library that serves the customer-visible hazards block, so score and
     # layers can never contradict; no live state-service dependency), remote
     # ArcGIS as fallback for states the library does not cover (SA/TAS) or
-    # when the library file is unavailable (dev boxes).
+    # when the library is unavailable (no library, or an unusable index).
+    from property_scores.flood.local_overlays import TRUST as _LIBRARY_TRUST
     from property_scores.flood.local_overlays import check as _local_check
 
     local = _local_check(state, lat, lng)
     hazard_detail: dict | None = None  # reg-09: graded ARR H-class + provenance
+    # The library is this state's only official source and did not answer.
+    official_source_down = False
     if local is not None:
         worst_severity, hit_zones = local["worst"], local["hit_zones"]
         # The VIC SBO check (both model versions since 2026-12-03) reports an
@@ -886,6 +903,9 @@ def flood_score(lat: float, lng: float) -> dict:
             overlay_trust, overlay_basis = None, "state_service"
         else:
             overlay_trust, overlay_basis = "full", "state_service"
+        if _LIBRARY_TRUST.get(state.lower()) == "hit_only":
+            warnings = [_LIBRARY_DOWN_WARNING, *warnings]
+            official_source_down = not ENDPOINTS.get(state)
 
     overlay_score: int | None = None
     if worst_severity is not None:
@@ -933,6 +953,10 @@ def flood_score(lat: float, lng: float) -> dict:
     official_sa_unknown = state == "SA" and (
         evidence_required or bool(warnings)
     ) and worst_severity is None and depth_score is None
+    # Same rule for a state whose only official source is the local library:
+    # terrain alone read a mapped Rocklea flood address as 50, not 35.
+    official_unknown = official_sa_unknown or (
+        official_source_down and depth_score is None)
 
     # --- Combine ---
     # Overlay + JRC determine base risk; HAND modifies it.
@@ -946,7 +970,7 @@ def flood_score(lat: float, lng: float) -> dict:
     # flow paths can flag genuinely hilly lots).
     jrc_score = _hand_discounted_jrc(jrc_score, hand)
     base_scores = [s for s in (overlay_score, jrc_score, depth_score) if s is not None]
-    if official_sa_unknown:
+    if official_unknown:
         # A PlanSA evidence trigger (or an incomplete PlanSA layer check) is
         # not evidence of safety.  Satellite/HAND screening cannot close the
         # statutory due-diligence gap.  Keep a real mapped severity or study
@@ -1060,6 +1084,8 @@ def flood_score(lat: float, lng: float) -> dict:
             "risk contribution is unknown and neutral in this score. Obtain "
             "the required flood evidence before relying on the screening result."
         )
+    elif official_source_down:
+        result_dict["official_layer_note"] = _LIBRARY_DOWN_NOTE
     elif state in _OFFICIAL_NOT_ASSESSED_NOTE:
         result_dict["official_layer_note"] = _OFFICIAL_NOT_ASSESSED_NOTE[state]
     # reg-09: graded ARR flood-hazard class (H1..H6) with study provenance,

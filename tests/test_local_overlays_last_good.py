@@ -20,8 +20,10 @@ import pytest
 
 duckdb = pytest.importorskip("duckdb")
 
+from property_scores.bushfire import cache as bushfire_cache
 from property_scores.bushfire import score as bushfire_score
 from property_scores.flood import local_overlays as lo
+from property_scores.flood import score as flood_score
 from property_scores.flood import shards
 
 FLOOD = "qld_hazard_flood_brisbane_fam"
@@ -45,11 +47,12 @@ def _bake(root, source, category, props, point):
     con.execute("LOAD spatial")
     con.execute("CREATE TABLE features (category VARCHAR, source VARCHAR, "
                 "state VARCHAR, props JSON, geom GEOMETRY)")
-    con.execute("INSERT INTO features VALUES (?, ?, 'qld', ?, ST_GeomFromText(?))",
-                [category, source, json.dumps(props), _box_around(point)])
+    state = source.split("_")[0]
+    con.execute("INSERT INTO features VALUES (?, ?, ?, ?, ST_GeomFromText(?))",
+                [category, source, state, json.dumps(props), _box_around(point)])
     con.close()
     os.replace(shadow, path)
-    return {"category": category, "state": "qld",
+    return {"category": category, "state": state,
             "file": f"shards/{source}.duckdb", "rows": 1,
             "bytes": path.stat().st_size,
             "build_id": shards.shard_build_id(str(path))}
@@ -367,3 +370,320 @@ def test_switching_index_under_load_loses_no_answer(lib):
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
         assert list(pool.map(one, range(96))) == [True] * 96
+
+
+# --- 5. what the customer's flood score says while the library is down ------
+#
+# Queensland and the NSW council layers exist only in the library: there is no
+# remote endpoint that answers the same question. "Fall back to the remote
+# service" is therefore not an answer for them.
+
+NSW_MAIN = "nsw_hazard_flood"
+NSW_COUNCIL = "nsw_hazard_flood_hawkesbury"
+QLD_COUNCIL = "qld_hazard_flood_redland_city"
+
+
+@pytest.fixture
+def overlay_only(monkeypatch):
+    """flood_score with every non-overlay input silent; the remote NSW layer
+    answers `remote["hit"]` and counts its calls."""
+    for name in ("_water_proximity_local", "_hand_local", "_query_ifd"):
+        monkeypatch.setattr(flood_score, name, lambda *a, **k: None)
+    monkeypatch.setattr("property_scores.flood.study_depth.depth_at",
+                        lambda *a: None)
+    remote = {"hit": False, "calls": 0}
+
+    def layer(*_a, **_k):
+        remote["calls"] += 1
+        return remote["hit"]
+
+    monkeypatch.setattr(flood_score, "_layer_has_features", layer)
+    return remote
+
+
+def _in_state(monkeypatch, state):
+    monkeypatch.setattr(flood_score, "_detect_state", lambda *_: state)
+
+
+def _corrupt(lib):
+    lib.manifest.write_text("{not json")
+
+
+def _lose_both(lib):
+    lib.manifest.unlink()
+    lib.last_good.unlink()
+
+
+def _assert_not_checked(out):
+    assert out["score"] is None, out
+    assert out["label"] == "Official Flood Check Incomplete"
+    assert out["official_layer"] == "none"
+    assert out["warnings"] == [flood_score._LIBRARY_DOWN_WARNING]
+    assert "not checked" in out["official_layer_note"]
+    assert "note" not in out, "must not say QLD has no official overlay"
+
+
+@pytest.mark.parametrize("damage", [_corrupt, _lose_both])
+def test_qld_flood_is_unknown_not_low_risk_without_the_library(
+        lib, overlay_only, damage):
+    before = flood_score.flood_score(*INSIDE)
+    assert (before["score"], before["official_layer"]) == (40, "hit")
+    damage(lib)
+    _assert_not_checked(flood_score.flood_score(*INSIDE))
+    lib.publish()
+    assert flood_score.flood_score(*INSIDE) == before
+
+
+def test_qld_study_depth_still_scores_without_the_library(
+        lib, overlay_only, monkeypatch):
+    """A modelled depth is evidence of its own; only the gap is added."""
+    _corrupt(lib)
+    monkeypatch.setattr("property_scores.flood.study_depth.depth_at",
+                        lambda *a: {"depth_m": 1.5, "aep": "1% AEP",
+                                    "source": "Study", "licence": "CC BY"})
+    out = flood_score.flood_score(*INSIDE)
+    assert out["score"] == 15
+    assert out["warnings"] == [flood_score._LIBRARY_DOWN_WARNING]
+    assert "not checked" in out["official_layer_note"]
+
+
+@pytest.mark.parametrize("hit, score", [(True, 40), (False, 85)])
+def test_nsw_falls_back_and_says_the_council_layers_were_skipped(
+        lib, overlay_only, monkeypatch, hit, score):
+    _in_state(monkeypatch, "NSW")
+    _lose_both(lib)
+    overlay_only["hit"] = hit
+    out = flood_score.flood_score(*INSIDE)
+    assert (out["score"], out["overlay_basis"]) == (score, "state_service")
+    assert out["warnings"] == [flood_score._LIBRARY_DOWN_WARNING]
+
+
+@pytest.mark.parametrize("state", ["VIC", "ACT"])
+def test_states_with_equal_remote_layers_carry_no_warning(
+        lib, overlay_only, monkeypatch, state):
+    """The remote service serves the same statewide layers, so a clean answer
+    from it is complete."""
+    _in_state(monkeypatch, state)
+    _lose_both(lib)
+    out = flood_score.flood_score(*INSIDE)
+    assert out["official_layer"] == "checked_no_hit"
+    assert "warnings" not in out
+
+
+def test_the_error_log_does_not_promise_a_remote_answer_for_qld(lib, caplog):
+    _corrupt(lib)
+    lo.check("qld", *INSIDE)
+    (record,) = _records(caplog, logging.ERROR)
+    assert "QLD flood has no remote endpoint" in record.getMessage()
+
+
+# --- 6. last-good lists a shard whose file is gone, its siblings are there --
+
+def _multi_shard(lib):
+    """One main and one council flood shard per state, as production has many.
+    The council polygon is elsewhere: it cannot speak for INSIDE."""
+    lib.sources[QLD_COUNCIL] = _bake(lib.root, QLD_COUNCIL, "flood",
+                                     {"category": "x"}, ELSEWHERE)
+    lib.sources[NSW_MAIN] = _bake(lib.root, NSW_MAIN, "flood",
+                                  {"category": "Flood Planning Area"}, INSIDE)
+    lib.sources[NSW_COUNCIL] = _bake(lib.root, NSW_COUNCIL, "flood",
+                                     {"category": "x"}, ELSEWHERE)
+    lib.publish()
+
+
+def _take_away(lib, source):
+    shard = lib.root / "shards" / f"{source}.duckdb"
+    aside = lib.root / f"{source}.aside"
+    os.rename(shard, aside)
+    lib.manifest.unlink()
+    return lambda: os.rename(aside, shard)
+
+
+def test_nsw_goes_remote_when_one_of_its_flood_shards_is_gone(
+        lib, overlay_only, monkeypatch):
+    _in_state(monkeypatch, "NSW")
+    _multi_shard(lib)
+    assert flood_score.flood_score(*INSIDE)["overlay_basis"] == "local_library"
+    assert overlay_only["calls"] == 0
+
+    _take_away(lib, NSW_MAIN)
+    overlay_only["hit"] = True
+    out = flood_score.flood_score(*INSIDE)
+    assert overlay_only["calls"] == 1
+    assert (out["score"], out["official_layer"]) == (40, "hit")
+    assert out["overlay_basis"] == "state_service"
+    assert out["warnings"] == [flood_score._LIBRARY_DOWN_WARNING]
+
+
+def test_qld_is_unknown_when_one_of_its_flood_shards_is_gone(lib, overlay_only):
+    _multi_shard(lib)
+    _take_away(lib, FLOOD)
+    _assert_not_checked(flood_score.flood_score(*INSIDE))
+    assert _fire_hit() is True, "another category of the state is unaffected"
+
+
+def test_a_missing_shard_of_one_state_does_not_silence_another(
+        lib, overlay_only, monkeypatch):
+    _multi_shard(lib)
+    _take_away(lib, FLOOD)
+    _in_state(monkeypatch, "NSW")
+    out = flood_score.flood_score(*INSIDE)
+    assert (out["score"], out["overlay_basis"]) == (40, "local_library")
+
+
+def test_a_shard_put_back_is_used_without_a_restart(lib, overlay_only, caplog):
+    """Nothing about the index file changes when a shard file reappears."""
+    _multi_shard(lib)
+    healthy = lo.score_shards_token()
+    put_back = _take_away(lib, FLOOD)
+    assert _flood_hit() is None
+    assert lo.score_shards_token() != healthy
+    caplog.clear()
+    for _ in range(5):
+        lo.score_shards_token()
+    assert not caplog.records, "the stamp re-read the index on every call"
+
+    put_back()
+    assert _flood_hit() is True
+    assert lo.score_shards_token() == healthy
+
+
+# --- 7. the restore instruction in the log ---------------------------------
+
+def _last_good_message(lib, caplog):
+    caplog.clear()
+    lib.manifest.unlink()
+    _fresh_process()
+    lo.check("qld", *INSIDE)
+    (message,) = [r.getMessage() for r in _records(caplog, logging.WARNING)
+                  if "is missing; serving" in r.getMessage()]
+    return message
+
+
+def test_a_current_last_good_comes_with_the_copy_command(lib, caplog):
+    message = _last_good_message(lib, caplog)
+    assert f"cp -p {lib.last_good} " in message
+    assert "Do NOT copy" not in message
+
+
+def test_a_stale_last_good_must_not_be_copied_back(lib, caplog):
+    """Copied over manifest.json it is no longer checked against the disk, so
+    the old stamp comes back and vouches for old cached scores."""
+    lib.sources[FLOOD] = _bake_flood(lib.root, point=ELSEWHERE)
+    _publish(lib.manifest, lib.sources)
+    message = _last_good_message(lib, caplog)
+    assert "Do NOT copy" in message and "cp -p" not in message
+    assert FLOOD in message and FIRE not in message
+
+
+def test_a_last_good_naming_a_lost_shard_must_not_be_copied_back(lib, caplog):
+    (lib.root / "shards" / f"{FIRE}.duckdb").unlink()
+    message = _last_good_message(lib, caplog)
+    assert "Do NOT copy" in message and "cp -p" not in message
+    assert FIRE in message and FLOOD not in message
+
+
+def test_a_last_good_without_a_new_shard_must_not_be_copied_back(lib, caplog):
+    """The publish that last-good missed added a source."""
+    lib.sources[QLD_COUNCIL] = _bake(lib.root, QLD_COUNCIL, "flood",
+                                     {"category": "x"}, ELSEWHERE)
+    _publish(lib.manifest, lib.sources)
+    message = _last_good_message(lib, caplog)
+    assert "Do NOT copy" in message and "cp -p" not in message
+    assert QLD_COUNCIL in message and FLOOD not in message
+
+
+# --- 8. the process-local bushfire cache -----------------------------------
+
+@pytest.fixture
+def fire_remote(monkeypatch):
+    """bushfire_score with satellite inputs silent and the remote layer down."""
+    for name in ("_vegetation_fuel", "_terrain_slope", "_fire_history_local"):
+        monkeypatch.setattr(bushfire_score, name, lambda *a, **k: None)
+    monkeypatch.setattr("property_scores.bal_prescreen.bal_prescreen",
+                        lambda *a, **k: {})
+    monkeypatch.setattr(bushfire_score, "_detect_state", lambda *_: "QLD")
+    monkeypatch.setattr(bushfire_score, "_check_layer",
+                        lambda *a, **k: (None, None, False))
+    bushfire_cache._cache.clear()
+    yield
+    bushfire_cache._cache.clear()
+
+
+def _fire():
+    out = bushfire_score.bushfire_score(*INSIDE)
+    return out["official_zone_status"], out.get("cached", False)
+
+
+@pytest.mark.parametrize("damage", [_corrupt, _lose_both])
+def test_a_bushfire_score_from_an_outage_ends_with_it(lib, fire_remote, damage):
+    assert _fire() == ("in_zone", False)
+    assert _fire() == ("in_zone", True)
+    damage(lib)
+    assert _fire() == ("unavailable", False)
+    assert _fire() == ("unavailable", True)
+    lib.publish()
+    assert _fire()[0] == "in_zone"
+
+
+def test_a_rebuilt_bushfire_shard_is_not_answered_from_the_cache(lib, fire_remote):
+    assert _fire() == ("in_zone", False)
+    lib.sources[FIRE] = _bake(lib.root, FIRE, "bushfire",
+                              {"desc": "High Bushfire Hazard Area"}, ELSEWHERE)
+    lib.publish()
+    assert _fire() == ("outside", False)
+
+
+def test_losing_the_index_mid_score_is_not_filed_as_healthy(
+        lib, fire_remote, monkeypatch):
+    """The stamp is read before the lookup; the index breaks in between."""
+    real = bushfire_score._overlay_check
+
+    def breaks_first(*args):
+        _corrupt(lib)
+        return real(*args)
+
+    monkeypatch.setattr(bushfire_score, "_overlay_check", breaks_first)
+    assert _fire() == ("unavailable", False)
+    monkeypatch.setattr(bushfire_score, "_overlay_check", real)
+    lib.publish()
+    assert _fire() == ("in_zone", False)
+
+
+def test_an_outage_answer_is_not_filed_under_the_restored_index(
+        lib, fire_remote, monkeypatch):
+    """The other way round: the index comes back just after the lookup."""
+    real = bushfire_score._overlay_check
+
+    def restores_after(*args):
+        answer = real(*args)
+        lib.publish()
+        return answer
+
+    _corrupt(lib)
+    monkeypatch.setattr(bushfire_score, "_overlay_check", restores_after)
+    assert _fire() == ("unavailable", False)
+    monkeypatch.setattr(bushfire_score, "_overlay_check", real)
+    assert _fire() == ("in_zone", False)
+
+
+# --- 9. the shared connection ----------------------------------------------
+
+def test_every_index_read_holds_the_reader_lock(lib, monkeypatch):
+    """manifest() may close the connection another thread is querying on, so
+    it is only safe under the lock query() takes."""
+    for name in ("vic_hazard_flood", "vic_hazard_flood_fo"):
+        lib.sources[name] = _bake(lib.root, name, "flood", {}, ELSEWHERE)
+    lib.sources["vic_plan_overlay"] = _bake(
+        lib.root, "vic_plan_overlay", "overlay", {"scheme": "SBO"}, INSIDE)
+    lib.publish()
+    held = []
+    real = shards.ShardReader.manifest
+
+    def manifest(self):
+        held.append(self.lock.locked())
+        return real(self)
+
+    monkeypatch.setattr(shards.ShardReader, "manifest", manifest)
+    assert lo.check("vic", *INSIDE)["hit_zones"] == [lo._VIC_SBO_LABEL]
+    assert len(held) >= 3 and all(held), held

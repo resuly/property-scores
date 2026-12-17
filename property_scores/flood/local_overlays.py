@@ -28,6 +28,7 @@ from property_scores.common import model_version
 from property_scores.flood.shards import (ManifestError, ShardReader,
                                           has_shard_layout, load_manifest,
                                           manifest_stamp, missing_index_error,
+                                          missing_shard_returned,
                                           resolve_manifest_path, select_sources)
 
 log = logging.getLogger(__name__)
@@ -327,10 +328,13 @@ def _get_conn():
             return None
 
 
-# An unusable index (manifest damaged, or both copies gone) costs no score: the
-# callers go to the remote endpoints. It does change what the scores are based
-# on, so it is an error in the log. It is hit on every lookup while it lasts,
-# hence one line per distinct problem per interval and process.
+# An unusable index (manifest damaged, or both copies gone) sends the callers
+# to the remote endpoints. That changes what the scores are based on, and it is
+# not a full substitute: QLD flood has no remote endpoint at all (flood_score
+# then returns no score), and the NSW council layers have none either (scored
+# on the state layer, with a warning). So it is an error in the log. It is hit
+# on every lookup while it lasts, hence one line per distinct problem per
+# interval and process.
 _INDEX_ERROR_REPEAT_S = 300.0
 _index_error_lock = Lock()
 _index_error_logged: tuple[str, float] | None = None
@@ -346,7 +350,9 @@ def _log_index_error(exc: ManifestError) -> None:
             return
         _index_error_logged = (message, now)
     log.error("feature layer index unusable, flood and bushfire scores are on "
-              "the remote endpoints: %s", message)
+              "the remote endpoints; QLD flood has no remote endpoint and is "
+              "returned without a score, NSW council flood layers are not "
+              "checked: %s", message)
 
 
 _reader_lock = Lock()
@@ -391,19 +397,27 @@ def _manifest_answers(reader: ShardReader, category: str, st: str,
     where a clean miss is vouched for (a 'full' trust state), because losing
     one of several statewide layers leaves the rest answering "outside" for
     every address only the lost layer covers. Without it any shard of the
-    category for the state counts. The national 'au' layers that
-    select_sources admits with every state never count.
+    category for the state counts, but only while none is missing: last-good
+    can list a shard whose file is gone, and the state's other council shards
+    would then answer "outside" for the addresses only the lost one covers.
+    Any missing shard of the category counts, display-only ones included,
+    rather than a hand-kept list of the ones that score. The national 'au'
+    layers that select_sources admits with every state never count.
     """
     with reader.lock:
         manifest = reader.manifest() or {}
-    present = {
-        name for name, entry in (manifest.get("sources") or {}).items()
-        if isinstance(entry, dict)
-        and str(entry.get("category", "")).lower() == category
-        and str(entry.get("state", "")).lower() == st
-    }
+
+    def of_this_state(group: str) -> set[str]:
+        return {
+            name for name, entry in (manifest.get(group) or {}).items()
+            if isinstance(entry, dict)
+            and str(entry.get("category", "")).lower() == category
+            and str(entry.get("state", "")).lower() == st
+        }
+
+    present = of_this_state("sources")
     if required is None:
-        return bool(present)
+        return bool(present) and not of_this_state("missing")
     return all(present & set(group) for group in required)
 
 
@@ -422,7 +436,8 @@ def check(state: str, lat: float, lng: float) -> dict | None:
         try:
             if not _manifest_answers(reader, _FLOOD_CATEGORY, st,
                                      required=_FLOOD_REQUIRED.get(st)):
-                log.warning("no %s flood shard in the manifest; remote fallback", st)
+                log.warning("the library lacks a %s flood shard and cannot "
+                            "answer for the state", st)
                 return None
             rows = reader.query(
                 "source, props",
@@ -617,7 +632,10 @@ def _vic_sbo_supplement(result: dict, reader, rows, lat: float, lng: float) -> N
         return
     if reader is not None:
         try:
-            if _VIC_SBO_SOURCE in ((reader.manifest() or {}).get("sources") or {}):
+            # manifest() may close the connection another thread is querying.
+            with reader.lock:
+                manifest = reader.manifest() or {}
+            if _VIC_SBO_SOURCE in (manifest.get("sources") or {}):
                 return  # library holds SBO and the point is not in it
         except Exception:
             log.warning("feature manifest unreadable for SBO check", exc_info=True)
@@ -803,7 +821,8 @@ def check_bushfire(state: str, lat: float, lng: float) -> dict | None:
 # ---------------------------------------------------------------------------
 
 _shards_token_lock = Lock()
-_shards_token_cache: tuple[tuple[str, str], str] | None = None
+# (key, token, the manifest's missing shards: see missing_shard_returned)
+_shards_token_cache: tuple[tuple[str, str], str, dict] | None = None
 
 
 def score_bearing_shards(manifest: dict) -> list[str]:
@@ -875,7 +894,8 @@ def score_shards_token() -> str:
 
     Parsed at most once per manifest generation: build.py replaces the
     manifest by rename, so manifest_stamp() (one stat) changes on every ingest,
-    and on every switch between manifest.json and last-good.
+    and on every switch between manifest.json and last-good. A shard file that
+    last-good lists and that reappears moves neither, so it is watched too.
     """
     global _shards_token_cache
     path = FEATURES_MANIFEST
@@ -891,8 +911,10 @@ def score_shards_token() -> str:
             return "absent"
     key = (path, stat_key)
     with _shards_token_lock:
-        if _shards_token_cache is not None and _shards_token_cache[0] == key:
-            return _shards_token_cache[1]
+        cached = _shards_token_cache
+    if (cached is not None and cached[0] == key
+            and not missing_shard_returned(path, cached[2])):
+        return cached[1]
     try:
         manifest = load_manifest(path)
         token = ("absent" if manifest is None
@@ -910,5 +932,5 @@ def score_shards_token() -> str:
                     exc_info=True)
         return "unreadable"
     with _shards_token_lock:
-        _shards_token_cache = (key, token)
+        _shards_token_cache = (key, token, (manifest or {}).get("missing") or {})
     return token

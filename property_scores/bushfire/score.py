@@ -923,7 +923,9 @@ def bushfire_score(lat: float, lng: float, *, quick: bool = False) -> dict:
     """
     if not quick:
         from property_scores.bushfire.cache import get as cache_get, put as cache_put
-        cached = cache_get(lat, lng)
+        from property_scores.flood.local_overlays import score_shards_token
+        shards = score_shards_token()
+        cached = cache_get(lat, lng, shards)
         if cached:
             return cached
 
@@ -1053,8 +1055,10 @@ def bushfire_score(lat: float, lng: float, *, quick: bool = False) -> dict:
         except Exception:
             logger.exception("indicative BAL computation failed")
 
-    if not quick:
-        cache_put(lat, lng, result)
+    # Not filed when the index moved while this was being computed: the overlay
+    # may have been read on either side of the change.
+    if not quick and score_shards_token() == shards:
+        cache_put(lat, lng, shards, result)
 
     return result
 

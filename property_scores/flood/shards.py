@@ -56,8 +56,13 @@ from typing import Any, Iterable, Optional
 #      sharded deployment that has lost its index, and readers raise
 #      ManifestError. The single-file features.duckdb was deleted from
 #      production on 2026-12-17, so moving the manifest aside is NOT a rollback.
-#      Recovery: copy last-good to a temp name in the same directory, then
-#      mv it onto manifest.json (a plain cp is not atomic for readers).
+#      Recovery: last-good may go back onto manifest.json ONLY while it still
+#      describes the shard files on disk (same build_id and bytes, none gone,
+#      none unlisted). manifest.json is not checked against the disk, so a
+#      stale copy put there revives the old stamp, and one naming a deleted
+#      shard fails the ATTACH for every layer. load_manifest makes that check
+#      and its warning says which case it is, with the command (temp name in
+#      the same directory, then mv: a plain cp is not atomic for readers).
 # Without a shards/ directory (unit tests, a dev box) a missing manifest still
 # means "no shard layout" and local_overlays' single-file reader runs.
 #
@@ -161,8 +166,9 @@ def missing_index_error(manifest_path: str) -> ManifestError:
         f"feature index lost: neither {manifest_path} nor "
         f"{last_good_path(manifest_path)} exists, but "
         f"{os.path.join(manifest_dir(manifest_path), SHARDS_DIRNAME)} does. "
-        "There is no single-file fallback; restore the index from a "
-        "manifest.json.last-good backup or rebuild it")
+        "There is no single-file fallback; rebuild the index, or put a backup "
+        "back as manifest.json.last-good (not as manifest.json: only "
+        "last-good is checked against the shard files)")
 
 
 def _parse_manifest(path: str) -> Optional[dict]:
@@ -193,25 +199,72 @@ def _reconcile_with_disk(manifest_path: str, manifest: dict) -> dict:
     all, and one failed ATTACH would take every other layer down with it.
 
     So build_id and bytes are re-read from the files, and entries without a
-    file are left out with a warning. When last-good is current this changes
-    nothing (build.py records exactly these two values), so the stamp, and
-    everything cached under it, survives losing manifest.json.
+    file move from "sources" to "missing", where a reader can tell "this state
+    lost a layer" from "this state never had one". When last-good is current
+    this changes nothing (build.py records exactly these two values), so the
+    stamp, and everything cached under it, survives losing manifest.json.
+
+    Also logs, once per call, that last-good is being served and whether it may
+    be copied back. Only here are both the index and the disk known.
     """
-    gone = []
+    changed, missing = [], {}
     for name, entry in list(manifest["sources"].items()):
         if not isinstance(entry, dict) or "file" not in entry:
             continue
         path = shard_path(manifest_path, entry)
         try:
-            entry["bytes"] = os.stat(path).st_size
-            entry["build_id"] = shard_build_id(path)
+            on_disk = {"bytes": os.stat(path).st_size,
+                       "build_id": shard_build_id(path)}
         except FileNotFoundError:
-            gone.append(name)
-            del manifest["sources"][name]
-    if gone:
-        _log.warning("%s names shards that are not on disk, left out: %s",
-                     last_good_path(manifest_path), ", ".join(sorted(gone)))
+            missing[name] = manifest["sources"].pop(name)
+            continue
+        if any(entry.get(key) != value for key, value in on_disk.items()):
+            changed.append(name)
+            entry.update(on_disk)
+    manifest["missing"] = missing
+
+    backup = last_good_path(manifest_path)
+    served = (f"features manifest {manifest_path} is missing; serving the last "
+              f"published shards from {backup}.")
+    problems = [f"{what}: {', '.join(sorted(names))}" for what, names in (
+        ("rebuilt since", changed),
+        ("file gone, layer not served", missing),
+        ("on disk but not listed", _unlisted_shards(manifest_path, manifest)),
+    ) if names]
+    if problems:
+        _log.warning(
+            "%s Do NOT copy it back, it does not describe the shard files on "
+            "disk (%s). Republish with da_leads' feature_lookup/build.py: "
+            "--only for these sources, --drop for a retired one",
+            served, "; ".join(problems))
+    else:
+        _log.warning(
+            "%s It matches the shard files on disk. Restore it: "
+            "cp -p %s %s.restore && mv %s.restore %s",
+            served, backup, manifest_path, manifest_path, manifest_path)
     return manifest
+
+
+def _unlisted_shards(manifest_path: str, manifest: dict) -> list[str]:
+    """Shard files neither served nor missing: a source whose publish last-good
+    did not record. build.py's *.duckdb.build shadows are not shards."""
+    try:
+        files = os.listdir(os.path.join(manifest_dir(manifest_path),
+                                        SHARDS_DIRNAME))
+    except OSError:
+        return []
+    names = {f[:-len(".duckdb")] for f in files if f.endswith(".duckdb")}
+    return sorted(names - set(manifest["sources"]) - set(manifest["missing"]))
+
+
+def missing_shard_returned(manifest_path: str, missing: Optional[dict]) -> bool:
+    """True when a file _reconcile_with_disk found gone is there again.
+
+    Putting a shard file back does not touch the index file, so manifest_stamp
+    cannot see it. Free in the normal case, where nothing is missing.
+    """
+    return any(os.path.exists(shard_path(manifest_path, entry))
+               for entry in (missing or {}).values())
 
 
 def load_manifest(manifest_path: str = DEFAULT_MANIFEST) -> Optional[dict]:
@@ -226,15 +279,9 @@ def load_manifest(manifest_path: str = DEFAULT_MANIFEST) -> Optional[dict]:
     data = _parse_manifest(manifest_path)
     if data is not None:
         return data
-    backup = last_good_path(manifest_path)
-    data = _parse_manifest(backup)
+    data = _parse_manifest(last_good_path(manifest_path))
     if data is None:
         return None
-    _log.warning(
-        "features manifest %s is missing; serving the last published "
-        "shards from %s. Restore it: cp -p %s %s.restore && mv %s.restore %s",
-        manifest_path, backup, backup, manifest_path, manifest_path,
-        manifest_path)
     return _reconcile_with_disk(manifest_path, data)
 
 
@@ -475,7 +522,9 @@ class ShardReader:
 
     def _refresh(self) -> None:
         stamp = manifest_stamp(self.manifest_path)
-        if self._conn is not None and stamp == self._stamp:
+        if (self._conn is not None and stamp == self._stamp
+                and not missing_shard_returned(
+                    self.manifest_path, (self._manifest or {}).get("missing"))):
             return
         import duckdb
         manifest = load_manifest(self.manifest_path)

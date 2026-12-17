@@ -10,11 +10,18 @@ import random
 
 import pytest
 
+from property_scores.common import model_version
 from property_scores.contamination import score as cs
 from property_scores.walkability import score as walk
 
 LAT, LNG = -37.8, 145.0
 SHUFFLES = 40
+
+
+@pytest.fixture(autouse=True)
+def _v2(monkeypatch):
+    """The stable order is v2 only; v1 tests below switch back explicitly."""
+    monkeypatch.setenv(model_version.ENV_VAR, "v2")
 
 
 # ---------------------------------------------------------------- walkability
@@ -148,3 +155,39 @@ def test_industrial_sites_stable_when_distances_tie(monkeypatch):
         assert o == first
     assert first["nearest_m"] == 120
     assert first["nearest_type"] == "gas station"
+
+
+# ------------------------------------------------------------------------ v1
+# Foundit is pinned to v1 and its output must not move: v1 keeps the old
+# distance-only sort (stable, so equal distances follow the input order) and
+# the old strict raw-distance `nearest`.
+
+@pytest.fixture
+def v1(monkeypatch):
+    monkeypatch.setenv(model_version.ENV_VAR, "v1")
+
+
+def test_v1_walkability_keeps_the_legacy_order(run_walk, v1):
+    # Raw-distance order, no rounding, no name key.
+    cs_ = run_walk(LIBRARIES)["category_scores"]["library"]
+    assert _names(cs_["options"]) == ["Alpha Library", "Carlton Library",
+                                      "Brunswick Library"]
+    assert cs_["nearest"]["name"] == "Alpha Library"
+
+    # Exact ties keep the input order, whichever way it comes.
+    tied = [("library", 500.0, 145.0 + i * 0.001, -37.8, n)
+            for i, n in enumerate(["Zed Library", "Mid Library", "Abe Library",
+                                   "Bob Library"])]
+    for rows in (tied, tied[::-1]):
+        opts = run_walk(rows)["category_scores"]["library"]["options"]
+        assert _names(opts) == [r[4] for r in rows][:3]
+
+
+def test_v1_industrial_sites_keep_the_legacy_order(monkeypatch, v1):
+    out = _industrial(monkeypatch, SHELLS)
+    assert [(x["name"], x["distance_m"]) for x in out["sites"]] == [
+        ("Shell", 120), ("Shell", 120), ("Caltex", 120),
+        ("Bob's Mechanics", 300)]
+    assert [x["lng"] for x in out["sites"][:3]] == [145.0011, 145.0099, 145.005]
+    rev = _industrial(monkeypatch, SHELLS[::-1])
+    assert [x["lng"] for x in rev["sites"][:3]] == [145.005, 145.0099, 145.0011]

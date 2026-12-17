@@ -16,6 +16,7 @@ from collections import OrderedDict
 
 import requests
 
+from property_scores.common import model_version
 from property_scores.common.overture import get_db, pois_near_detailed
 
 logger = logging.getLogger(__name__)
@@ -445,9 +446,14 @@ def _industrial_proximity(lat: float, lng: float) -> dict:
                     "lat": round(plat, 6) if plat else None,
                 })
 
-        # distance_m is already whole metres; break ties on name, type and
-        # coordinates so equal-distance sites keep one order between requests.
-        industrial.sort(key=_industrial_order_key)
+        # v2 only (Foundit is pinned to v1): distance_m is already whole
+        # metres; break ties on name, type and coordinates so equal-distance
+        # sites keep one order between requests. v1 keeps the distance-only
+        # sort, which is byte-identical to before.
+        if model_version.at_least("v2"):
+            industrial.sort(key=_industrial_order_key)
+        else:
+            industrial.sort(key=lambda x: x["distance_m"])
         return {
             "count_500m": len(industrial),
             "nearest_m": industrial[0]["distance_m"] if industrial else None,

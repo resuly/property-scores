@@ -732,7 +732,13 @@ def walkability_score(lat: float, lng: float, radius_m: int = 1500,
     # capped, so sort once or a far Overture park crowds out a 0 m OSM park.
     # The sort key is total, so two requests for one address list tied
     # facilities in the same order (see _poi_order_key).
-    items = (sorted(pois_full, key=_poi_order_key(pois_full)) if detailed
+    # v2 only: Foundit is pinned to v1, and re-ordering ties there changes
+    # which of several equidistant places a capped `options` list shows
+    # (tests/test_walkability_v1_frozen.py), so v1 keeps the distance-only sort.
+    _stable_ties = model_version.at_least("v2")
+    items = (sorted(pois_full, key=(_poi_order_key(pois_full) if _stable_ties
+                                    else lambda p: p[1][1]))
+             if detailed
              else [("custom_overture_places", (c, d, None, None, None))
                    for c, d in pois])
     seen_names: dict[str, set] = {}
@@ -750,11 +756,18 @@ def walkability_score(lat: float, lng: float, radius_m: int = 1500,
                 unique_facilities.add(
                     (facility, "trail") if source_id == "osm_named_trails"
                     else (facility, round(plng, 5), round(plat, 5)))
-            # `nearest` stays the raw minimum, so scores and distance_m do
-            # not move. The named nearest facility is the first row in sort
-            # order, which is also options[0] (the order key rounds the
-            # distance, so a sub-metre gap no longer picks a different one).
-            if matched not in nearest:
+            # v2: `nearest` stays the raw minimum, so scores and distance_m
+            # do not move, while the named nearest facility is the first row
+            # in sort order, which is also options[0] (the order key rounds
+            # the distance). v1 keeps the strict raw-distance comparison.
+            if _stable_ties:
+                _new_nearest = matched not in nearest
+                if not _new_nearest and dist_m < nearest[matched]:
+                    nearest[matched] = dist_m
+            else:
+                _new_nearest = (matched not in nearest
+                                or dist_m < nearest[matched])
+            if _new_nearest:
                 nearest[matched] = dist_m
                 if plng is not None:
                     nearest_detail[matched] = {
@@ -762,8 +775,6 @@ def walkability_score(lat: float, lng: float, radius_m: int = 1500,
                         "name": pname or poi_cat,
                         "source": source_id,
                     }
-            elif dist_m < nearest[matched]:
-                nearest[matched] = dist_m
             if plng is not None and matched not in seen_names:
                 seen_names[matched] = set()
             if plng is not None:

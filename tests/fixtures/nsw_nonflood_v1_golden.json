@@ -1,0 +1,342 @@
+{
+ "classify": {
+  "1 in 100 AEP Flood Extent": [
+   "flood",
+   "1 in 100 AEP Flood Extent"
+  ],
+  "Area 1": [
+   "moderate",
+   "Area 1"
+  ],
+  "Cultural Heritage Landscape Area": [
+   "moderate",
+   "Cultural Heritage Landscape Area"
+  ],
+  "Flood Planning Area": [
+   "flood",
+   "Flood Planning Area"
+  ],
+  "Flood Prone and Major Creeks Land": [
+   "moderate",
+   "Flood Prone and Major Creeks Land"
+  ],
+  "Land Identified in Section 3.27": [
+   "moderate",
+   "Land Identified in Section 3.27"
+  ],
+  "Level of Probable Maximum Flood": [
+   "moderate",
+   "Level of Probable Maximum Flood"
+  ],
+  "Probable Maximum Flood Line": [
+   "moderate",
+   "Probable Maximum Flood Line"
+  ],
+  "Transitional Land": [
+   "moderate",
+   "Transitional Land"
+  ]
+ },
+ "scenarios": {
+  "Area 1": {
+   "check": {
+    "hit_zones": [
+     "Area 1",
+     "Flood Planning Area"
+    ],
+    "trust": "hit_only",
+    "worst": "flood"
+   },
+   "flood_score": {
+    "disclaimer": "Estimate based on open data. Not a substitute for professional flood assessment or insurance evaluation.",
+    "elevation_confidence": "high",
+    "flood_zones": [
+     "Area 1",
+     "Flood Planning Area"
+    ],
+    "hand": {
+     "drainage_elev_m": 54.0,
+     "hand_m": 6.0,
+     "point_elev_m": 60.0,
+     "relief_m": 8.0,
+     "source": "lidar_5m_local",
+     "uncertain": false
+    },
+    "label": "High Risk",
+    "official_layer": "hit",
+    "overlay_basis": "local_library",
+    "score": 37,
+    "state": "NSW",
+    "water_proximity": {
+     "flood_cells": 0,
+     "max_occurrence_pct": 0,
+     "mean_occurrence_pct": 0,
+     "nearest_water_m": null,
+     "total_cells": 121,
+     "wet_cells": 0
+    },
+    "zone_count": 2
+   },
+   "point": {
+    "lat": -33.395872999999995,
+    "lng": 147.99817025
+   }
+  },
+  "Cultural Heritage Landscape Area": {
+   "check": {
+    "hit_zones": [
+     "Cultural Heritage Landscape Area"
+    ],
+    "trust": "hit_only",
+    "worst": "moderate"
+   },
+   "flood_score": {
+    "disclaimer": "Estimate based on open data. Not a substitute for professional flood assessment or insurance evaluation.",
+    "elevation_confidence": "high",
+    "flood_zones": [
+     "Cultural Heritage Landscape Area"
+    ],
+    "hand": {
+     "drainage_elev_m": 54.0,
+     "hand_m": 6.0,
+     "point_elev_m": 60.0,
+     "relief_m": 8.0,
+     "source": "lidar_5m_local",
+     "uncertain": false
+    },
+    "label": "Moderate Risk",
+    "official_layer": "hit",
+    "overlay_basis": "local_library",
+    "score": 60,
+    "state": "NSW",
+    "water_proximity": {
+     "flood_cells": 0,
+     "max_occurrence_pct": 0,
+     "mean_occurrence_pct": 0,
+     "nearest_water_m": null,
+     "total_cells": 121,
+     "wet_cells": 0
+    },
+    "zone_count": 1
+   },
+   "point": {
+    "lat": -33.667502999999996,
+    "lng": 150.893
+   }
+  },
+  "Cultural Heritage Landscape Area + Campbelltown 1% AEP": {
+   "check": {
+    "hit_zones": [
+     "Cultural Heritage Landscape Area"
+    ],
+    "trust": "hit_only",
+    "worst": "moderate"
+   },
+   "flood_score": {
+    "disclaimer": "Estimate based on open data. Not a substitute for professional flood assessment or insurance evaluation.",
+    "elevation_confidence": "high",
+    "flood_zones": [
+     "Cultural Heritage Landscape Area"
+    ],
+    "hand": {
+     "drainage_elev_m": 54.0,
+     "hand_m": 6.0,
+     "point_elev_m": 60.0,
+     "relief_m": 8.0,
+     "source": "lidar_5m_local",
+     "uncertain": false
+    },
+    "label": "Moderate Risk",
+    "official_layer": "hit",
+    "overlay_basis": "local_library",
+    "score": 60,
+    "state": "NSW",
+    "water_proximity": {
+     "flood_cells": 0,
+     "max_occurrence_pct": 0,
+     "mean_occurrence_pct": 0,
+     "nearest_water_m": null,
+     "total_cells": 121,
+     "wet_cells": 0
+    },
+    "zone_count": 1
+   },
+   "point": {
+    "lat": -33.667502999999996,
+    "lng": 150.893
+   }
+  },
+  "Cultural Heritage Landscape Area + state FPA": {
+   "check": {
+    "hit_zones": [
+     "Cultural Heritage Landscape Area",
+     "Flood Planning Area"
+    ],
+    "trust": "hit_only",
+    "worst": "flood"
+   },
+   "flood_score": {
+    "disclaimer": "Estimate based on open data. Not a substitute for professional flood assessment or insurance evaluation.",
+    "elevation_confidence": "high",
+    "flood_zones": [
+     "Cultural Heritage Landscape Area",
+     "Flood Planning Area"
+    ],
+    "hand": {
+     "drainage_elev_m": 54.0,
+     "hand_m": 6.0,
+     "point_elev_m": 60.0,
+     "relief_m": 8.0,
+     "source": "lidar_5m_local",
+     "uncertain": false
+    },
+    "label": "High Risk",
+    "official_layer": "hit",
+    "overlay_basis": "local_library",
+    "score": 37,
+    "state": "NSW",
+    "water_proximity": {
+     "flood_cells": 0,
+     "max_occurrence_pct": 0,
+     "mean_occurrence_pct": 0,
+     "nearest_water_m": null,
+     "total_cells": 121,
+     "wet_cells": 0
+    },
+    "zone_count": 2
+   },
+   "point": {
+    "lat": -33.667502999999996,
+    "lng": 150.893
+   }
+  },
+  "Transitional Land": {
+   "check": {
+    "hit_zones": [
+     "Transitional Land"
+    ],
+    "trust": "hit_only",
+    "worst": "moderate"
+   },
+   "flood_score": {
+    "disclaimer": "Estimate based on open data. Not a substitute for professional flood assessment or insurance evaluation.",
+    "elevation_confidence": "high",
+    "flood_zones": [
+     "Transitional Land"
+    ],
+    "hand": {
+     "drainage_elev_m": 54.0,
+     "hand_m": 6.0,
+     "point_elev_m": 60.0,
+     "relief_m": 8.0,
+     "source": "lidar_5m_local",
+     "uncertain": false
+    },
+    "label": "Moderate Risk",
+    "official_layer": "hit",
+    "overlay_basis": "local_library",
+    "score": 60,
+    "state": "NSW",
+    "water_proximity": {
+     "flood_cells": 0,
+     "max_occurrence_pct": 0,
+     "mean_occurrence_pct": 0,
+     "nearest_water_m": null,
+     "total_cells": 121,
+     "wet_cells": 0
+    },
+    "zone_count": 1
+   },
+   "point": {
+    "lat": -33.9577925,
+    "lng": 150.70629225000002
+   }
+  },
+  "Transitional Land + Campbelltown 1% AEP": {
+   "check": {
+    "hit_zones": [
+     "Transitional Land"
+    ],
+    "trust": "hit_only",
+    "worst": "moderate"
+   },
+   "flood_score": {
+    "disclaimer": "Estimate based on open data. Not a substitute for professional flood assessment or insurance evaluation.",
+    "elevation_confidence": "high",
+    "flood_zones": [
+     "Transitional Land"
+    ],
+    "hand": {
+     "drainage_elev_m": 54.0,
+     "hand_m": 6.0,
+     "point_elev_m": 60.0,
+     "relief_m": 8.0,
+     "source": "lidar_5m_local",
+     "uncertain": false
+    },
+    "label": "Moderate Risk",
+    "official_layer": "hit",
+    "overlay_basis": "local_library",
+    "score": 60,
+    "state": "NSW",
+    "water_proximity": {
+     "flood_cells": 0,
+     "max_occurrence_pct": 0,
+     "mean_occurrence_pct": 0,
+     "nearest_water_m": null,
+     "total_cells": 121,
+     "wet_cells": 0
+    },
+    "zone_count": 1
+   },
+   "point": {
+    "lat": -33.9577925,
+    "lng": 150.70629225000002
+   }
+  },
+  "Transitional Land + state FPA": {
+   "check": {
+    "hit_zones": [
+     "Transitional Land",
+     "Flood Planning Area"
+    ],
+    "trust": "hit_only",
+    "worst": "flood"
+   },
+   "flood_score": {
+    "disclaimer": "Estimate based on open data. Not a substitute for professional flood assessment or insurance evaluation.",
+    "elevation_confidence": "high",
+    "flood_zones": [
+     "Transitional Land",
+     "Flood Planning Area"
+    ],
+    "hand": {
+     "drainage_elev_m": 54.0,
+     "hand_m": 6.0,
+     "point_elev_m": 60.0,
+     "relief_m": 8.0,
+     "source": "lidar_5m_local",
+     "uncertain": false
+    },
+    "label": "High Risk",
+    "official_layer": "hit",
+    "overlay_basis": "local_library",
+    "score": 37,
+    "state": "NSW",
+    "water_proximity": {
+     "flood_cells": 0,
+     "max_occurrence_pct": 0,
+     "mean_occurrence_pct": 0,
+     "nearest_water_m": null,
+     "total_cells": 121,
+     "wet_cells": 0
+    },
+    "zone_count": 2
+   },
+   "point": {
+    "lat": -33.9577925,
+    "lng": 150.70629225000002
+   }
+  }
+ }
+}

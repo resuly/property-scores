@@ -121,6 +121,26 @@ park-class places, one row per park name. v1 is unchanged. View quality adds
 `osm_parks` to `green_space.signals_used` and an OpenStreetMap (ODbL) source
 row. Tests: `tests/test_green_space_parks_v2.py`.
 
+## v2 changes (NSW statewide flood categories, 2026-12-18)
+
+`nsw_hazard_flood` (Planning Portal Flood Planning Map, layer 230) scores
+unlisted categories as `moderate`. In v2, `local_overlays._NSW_CATEGORY_KIND_V2`
+overrides three of them; v1 keeps the old table and default.
+
+1. **Not flood, no longer a hit**: "Transitional Land" (SEPP Western Parkland
+   City 2021 s 3.2, 30 polygons) and "Cultural Heritage Landscape Area" (SEPP
+   Central River City 2021 s 3.32, 12 polygons). The row adds no zone and no
+   severity; another flood layer at the same point scores as it would alone.
+2. **Forbes "Area 1"** (Forbes LEP 2013 cl 7.9, high flood risk land) is named
+   `flood`, not `floodway`. Every Area 1 point found also sits in a Flood
+   Planning Area, so the worst class and the score do not change.
+3. Other categories ("Land Identified in Section 3.27", "Level of Probable
+   Maximum Flood") are unchanged in both versions.
+
+Tests: `tests/test_flood_nsw_nonflood_categories.py`, on real rows of the
+production shard. v1 must equal `tests/fixtures/nsw_nonflood_v1_golden.json`
+(recorded from 7f4bdc4) byte for byte.
+
 ## Deploying
 
 1. Deploy the code to the existing `:8099` unit as usual, with no new env.

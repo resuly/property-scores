@@ -286,7 +286,7 @@ def _overlay_check(state: str, lat: float, lng: float) -> tuple[str | None, list
     all_queried_ok is True only when every layer responded, so a timeout can
     never masquerade as "officially outside the mapped bushfire zones".
 
-    Local layer library first (the same features.duckdb that serves the
+    Local layer library first (the same feature shards that serve the
     customer-visible hazards block, so score and layers cannot contradict;
     VIC/QLD/NSW/WA/SA/TAS as of 2026-07-06 — full-precision downloads of
     the same datasets the remote endpoints serve, classified identically,

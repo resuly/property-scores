@@ -25,8 +25,10 @@ Layout under the manifest's directory (production /data/features, which is a
 symlink to the 200 GB ext4 volume /data/tiles/features -- no reflink, so a
 "cheap" copy is a real copy):
 
-    manifest.json          the index: one entry per source
-    shards/<source>.duckdb one DuckDB file per source
+    manifest.json            the index: one entry per source
+    manifest.json.last-good  byte-identical copy of the last manifest build.py
+                             published, the read side's fallback (see below)
+    shards/<source>.duckdb   one DuckDB file per source
 
 Manifest entries carry rows and bytes per shard on purpose: with 150 files, a
 source that silently ingested 0 rows or tripled in size has to be visible from
@@ -36,20 +38,39 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import os
 import re
 import tempfile
 from typing import Any, Iterable, Optional
 
-# The manifest is the switch. When it is absent, both build.py and lookup.py
-# fall back to the single-file features.duckdb, which is what makes the
-# production rollout reversible: deploy the code, run the migration, point
-# FEATURES_MANIFEST at the result, and move the file aside to go back.
+# Which index a reader uses, in order (the same rules as da_leads):
+#   1. manifest.json, if it exists. Corrupt raises ManifestError; it never falls
+#      back to last-good, because serving a different index than the one on
+#      disk would hide the corruption.
+#   2. manifest.json.last-good, if manifest.json is MISSING. da_leads' build.py
+#      writes it after every manifest it publishes. load_manifest warns each
+#      time it parses last-good, which is once per reader (re)open and once per
+#      stamp, not once per query: both are cached by manifest_stamp.
+#   3. Neither: when a shards/ directory sits next to the manifest this is a
+#      sharded deployment that has lost its index, and readers raise
+#      ManifestError. The single-file features.duckdb was deleted from
+#      production on 2026-12-17, so moving the manifest aside is NOT a rollback.
+#      Recovery: copy last-good to a temp name in the same directory, then
+#      mv it onto manifest.json (a plain cp is not atomic for readers).
+# Without a shards/ directory (unit tests, a dev box) a missing manifest still
+# means "no shard layout" and local_overlays' single-file reader runs.
+#
+# Differs from the da_leads copy on purpose: ShardReader's 512MB default, and
+# _reconcile_with_disk, which da_leads' lookup.py does in its own way.
 DEFAULT_MANIFEST = os.environ.get("FEATURES_MANIFEST",
                                   "/data/features/manifest.json")
 
 MANIFEST_VERSION = 1
 SHARDS_DIRNAME = "shards"
+LAST_GOOD_SUFFIX = ".last-good"
+
+_log = logging.getLogger(__name__)
 
 # Source names come from the build registry (tiles/refresh/manifest.py and
 # build.py's _EXTRA_SOURCES), never from a request. They are still validated
@@ -106,28 +127,115 @@ def shard_path(manifest_path: str, entry: dict) -> str:
     return os.path.join(manifest_dir(manifest_path), entry["file"])
 
 
-def load_manifest(manifest_path: str = DEFAULT_MANIFEST) -> Optional[dict]:
-    """Parse the manifest, or None when there is no shard layout to read.
+def last_good_path(manifest_path: str) -> str:
+    """The fallback copy da_leads' build.py keeps next to the manifest."""
+    return manifest_path + LAST_GOOD_SUFFIX
 
-    None means "fall back to the single file", so a MISSING manifest is a
-    legitimate answer. A manifest that exists but does not parse is not: that
-    is a corrupt index, and silently serving the frozen legacy file instead
-    would hide it for as long as nobody compares row counts.
+
+def has_shard_layout(manifest_path: str) -> bool:
+    """True when a shards/ directory sits next to the manifest, i.e. this is a
+    sharded deployment and a missing index is an error, not "single file".
+
+    Except while build.py --split-legacy is migrating a single file into this
+    directory (its progress file `<manifest>.partial` exists): shards/ is
+    filling up but no index is published yet, and readers stay on the single
+    file until the migration publishes one.
     """
+    return (os.path.isdir(os.path.join(manifest_dir(manifest_path),
+                                       SHARDS_DIRNAME))
+            and not os.path.exists(manifest_path + ".partial"))
+
+
+def resolve_manifest_path(manifest_path: str) -> Optional[str]:
+    """manifest.json if it exists, else its last-good copy, else None."""
+    if os.path.exists(manifest_path):
+        return manifest_path
+    fallback = last_good_path(manifest_path)
+    if os.path.exists(fallback):
+        return fallback
+    return None
+
+
+def missing_index_error(manifest_path: str) -> ManifestError:
+    return ManifestError(
+        f"feature index lost: neither {manifest_path} nor "
+        f"{last_good_path(manifest_path)} exists, but "
+        f"{os.path.join(manifest_dir(manifest_path), SHARDS_DIRNAME)} does. "
+        "There is no single-file fallback; restore the index from a "
+        "manifest.json.last-good backup or rebuild it")
+
+
+def _parse_manifest(path: str) -> Optional[dict]:
     try:
-        with open(manifest_path, "rb") as fh:
+        with open(path, "rb") as fh:
             raw = fh.read()
     except FileNotFoundError:
         return None
     except OSError as exc:
-        raise ManifestError(f"cannot read {manifest_path}: {exc}") from exc
+        raise ManifestError(f"cannot read {path}: {exc}") from exc
     try:
         data = json.loads(raw)
     except ValueError as exc:
-        raise ManifestError(f"{manifest_path} is not valid JSON: {exc}") from exc
+        raise ManifestError(f"{path} is not valid JSON: {exc}") from exc
     if not isinstance(data, dict) or not isinstance(data.get("sources"), dict):
-        raise ManifestError(f"{manifest_path} has no sources object")
+        raise ManifestError(f"{path} has no sources object")
     return data
+
+
+def _reconcile_with_disk(manifest_path: str, manifest: dict) -> dict:
+    """Make a last-good index describe the shard files that are there now.
+
+    last-good can be one publish behind: build.py writes it after the manifest
+    and only warns when that copy fails. Shards are replaced in place, so the
+    stale copy then names a shard's PREVIOUS build while queries read the new
+    one, and a cache stamp hashed from it would vouch for answers computed
+    from data that is gone. A source dropped by that publish has no file at
+    all, and one failed ATTACH would take every other layer down with it.
+
+    So build_id and bytes are re-read from the files, and entries without a
+    file are left out with a warning. When last-good is current this changes
+    nothing (build.py records exactly these two values), so the stamp, and
+    everything cached under it, survives losing manifest.json.
+    """
+    gone = []
+    for name, entry in list(manifest["sources"].items()):
+        if not isinstance(entry, dict) or "file" not in entry:
+            continue
+        path = shard_path(manifest_path, entry)
+        try:
+            entry["bytes"] = os.stat(path).st_size
+            entry["build_id"] = shard_build_id(path)
+        except FileNotFoundError:
+            gone.append(name)
+            del manifest["sources"][name]
+    if gone:
+        _log.warning("%s names shards that are not on disk, left out: %s",
+                     last_good_path(manifest_path), ", ".join(sorted(gone)))
+    return manifest
+
+
+def load_manifest(manifest_path: str = DEFAULT_MANIFEST) -> Optional[dict]:
+    """Parse the manifest, falling back to its last-good copy when MISSING.
+
+    Returns None only when neither file exists, which means "no shard layout"
+    or a lost index (see has_shard_layout). A file that exists but does not
+    parse raises ManifestError and is never papered over with the other one: a
+    corrupt index has to be seen, and quietly serving a different one would
+    hide it for as long as nobody compares row counts.
+    """
+    data = _parse_manifest(manifest_path)
+    if data is not None:
+        return data
+    backup = last_good_path(manifest_path)
+    data = _parse_manifest(backup)
+    if data is None:
+        return None
+    _log.warning(
+        "features manifest %s is missing; serving the last published "
+        "shards from %s. Restore it: cp -p %s %s.restore && mv %s.restore %s",
+        manifest_path, backup, backup, manifest_path, manifest_path,
+        manifest_path)
+    return _reconcile_with_disk(manifest_path, data)
 
 
 def write_manifest(manifest_path: str, manifest: dict) -> None:
@@ -190,19 +298,27 @@ def shard_build_id(path: str) -> str:
 
 
 def manifest_stamp(manifest_path: str = DEFAULT_MANIFEST) -> str:
-    """Cheap "has the index moved" token: ONE stat, no parse, no query.
+    """Cheap "has the index moved" token: ONE stat (two when falling back),
+    no parse, no query.
 
     This is what a long-lived reader polls. It has to be cheap because it runs
     on a timer in every gunicorn worker, and it has to cover content because
     build.py replaces the manifest by rename (new inode) on every ingest.
-    Returns "" when the manifest is absent, which the caller reads as "there is
-    no shard layout", not as "nothing changed".
+    When manifest.json is missing the token describes last-good instead,
+    prefixed so that losing the manifest, and later copying it back, both
+    read as "the index moved" and make the reader reopen. Returns "" only when
+    neither exists.
     """
     try:
         st = os.stat(manifest_path)
+        prefix = ""
     except OSError:
-        return ""
-    return f"{st.st_ino}:{int(st.st_mtime)}:{st.st_size}"
+        try:
+            st = os.stat(last_good_path(manifest_path))
+            prefix = "lg:"
+        except OSError:
+            return ""
+    return f"{prefix}{st.st_ino}:{int(st.st_mtime)}:{st.st_size}"
 
 
 # ---------------------------------------------------------------------------
@@ -366,6 +482,8 @@ class ShardReader:
         if manifest is None:
             self.close()
             self._manifest, self._stamp = None, ""
+            if has_shard_layout(self.manifest_path):
+                raise missing_index_error(self.manifest_path)
             return
         conn = duckdb.connect(":memory:", config={
             "memory_limit": self.memory_limit, "threads": self.threads})

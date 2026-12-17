@@ -1,5 +1,5 @@
-"""Local flood overlay source: the features.duckdb layer library baked by the
-da_leads tiles pipeline.
+"""Local flood overlay source: the feature layer library baked by the da_leads
+tiles pipeline (one DuckDB shard per source, indexed by manifest.json).
 
 Why: the flood score used to query live state ArcGIS services while the
 customer-visible hazards block was served from this library — two sources
@@ -25,11 +25,16 @@ import time
 from threading import Lock
 
 from property_scores.common import model_version
-from property_scores.flood.shards import (ShardReader, load_manifest,
-                                          manifest_stamp, select_sources)
+from property_scores.flood.shards import (ManifestError, ShardReader,
+                                          has_shard_layout, load_manifest,
+                                          manifest_stamp, missing_index_error,
+                                          resolve_manifest_path, select_sources)
 
 log = logging.getLogger(__name__)
 
+# The single-file library predates the shards. Production deleted its copy on
+# 2026-12-17; it is read only where there is no shard layout at all (dev boxes,
+# test fixtures), never as a fallback for a sharded library that lost its index.
 FEATURES_DB = os.environ.get("FEATURES_DB", "/data/features/features.duckdb")
 FEATURES_MANIFEST = os.environ.get("FEATURES_MANIFEST", "/data/features/manifest.json")
 
@@ -322,13 +327,41 @@ def _get_conn():
             return None
 
 
+# An unusable index (manifest damaged, or both copies gone) costs no score: the
+# callers go to the remote endpoints. It does change what the scores are based
+# on, so it is an error in the log. It is hit on every lookup while it lasts,
+# hence one line per distinct problem per interval and process.
+_INDEX_ERROR_REPEAT_S = 300.0
+_index_error_lock = Lock()
+_index_error_logged: tuple[str, float] | None = None
+
+
+def _log_index_error(exc: ManifestError) -> None:
+    global _index_error_logged
+    message, now = str(exc), time.monotonic()
+    with _index_error_lock:
+        last = _index_error_logged
+        if (last is not None and last[0] == message
+                and now - last[1] < _INDEX_ERROR_REPEAT_S):
+            return
+        _index_error_logged = (message, now)
+    log.error("feature layer index unusable, flood and bushfire scores are on "
+              "the remote endpoints: %s", message)
+
+
 _reader_lock = Lock()
 _reader: ShardReader | None = None
 
 
 def _get_reader() -> ShardReader | None:
+    """The shard reader, or None where there is no shard layout to read.
+
+    None sends the caller to the single-file library. A sharded library that
+    lost both copies of its index is not that case: it gets a reader, whose
+    first use raises ManifestError, and the caller goes remote."""
     global _reader
-    if not os.path.exists(FEATURES_MANIFEST):
+    if (resolve_manifest_path(FEATURES_MANIFEST) is None
+            and not has_shard_layout(FEATURES_MANIFEST)):
         return None
     with _reader_lock:
         if _reader is None or _reader.manifest_path != FEATURES_MANIFEST:
@@ -399,6 +432,9 @@ def check(state: str, lat: float, lng: float) -> dict | None:
                 categories=[_FLOOD_CATEGORY],
                 states=[st],
             )
+        except ManifestError as exc:
+            _log_index_error(exc)
+            return None
         except Exception:
             log.warning("sharded flood overlay query failed", exc_info=True)
             return None
@@ -716,6 +752,9 @@ def check_bushfire(state: str, lat: float, lng: float) -> dict | None:
                 categories=[_BUSHFIRE_CATEGORY],
                 states=[st],
             )
+        except ManifestError as exc:
+            _log_index_error(exc)
+            return None
         except Exception:
             log.warning("sharded bushfire overlay query failed", exc_info=True)
             return None
@@ -821,23 +860,30 @@ def score_shards_token() -> str:
 
     Never raises: the stamp is computed on every /scores response.
 
-      shards:<n>:<hash>  manifest readable; hash over the score-bearing entries
-      unreadable         manifest exists but does not parse; check() then
+      shards:<n>:<hash>  index readable; hash over the score-bearing entries.
+                         Read through last-good it is the same token as long as
+                         the shards are the same files, so losing manifest.json
+                         flushes nothing (shards._reconcile_with_disk)
+      unreadable         the index exists but does not parse; check() then
                          cannot answer and scores fall back to the remote path,
                          which is a different scoring state
-      legacy:<ino:mtime:size> / absent
-                         no manifest: the scores read the single-file
-                         FEATURES_DB (or nothing), so that file's identity is
-                         what moves them
+      absent             no index and nothing to stand in for it, including a
+                         sharded library that lost both copies: remote path
+      legacy:<ino:mtime:size>
+                         no shard layout at all, the scores read the
+                         single-file FEATURES_DB (dev boxes)
 
     Parsed at most once per manifest generation: build.py replaces the
-    manifest by rename, so manifest_stamp() (one stat) changes on every ingest
-    and is a sound cache key.
+    manifest by rename, so manifest_stamp() (one stat) changes on every ingest,
+    and on every switch between manifest.json and last-good.
     """
     global _shards_token_cache
     path = FEATURES_MANIFEST
     stat_key = manifest_stamp(path)
     if not stat_key:
+        if has_shard_layout(path):
+            _log_index_error(missing_index_error(path))
+            return "absent"
         try:
             st = os.stat(FEATURES_DB)
             return f"legacy:{st.st_ino}:{int(st.st_mtime)}:{st.st_size}"
@@ -851,6 +897,9 @@ def score_shards_token() -> str:
         manifest = load_manifest(path)
         token = ("absent" if manifest is None
                  else "shards:" + _manifest_shards_token(manifest))
+    except ManifestError as exc:
+        _log_index_error(exc)
+        return "unreadable"  # not cached, see below
     except Exception:
         # Not cached on purpose. A one-off read error (EMFILE, EIO) would
         # otherwise pin this worker to "unreadable" until the next ingest

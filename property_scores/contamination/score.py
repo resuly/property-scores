@@ -408,6 +408,14 @@ _NAME_FALSE_POSITIVES = [
 ]
 
 
+def _industrial_order_key(site: dict) -> tuple:
+    def _num(v):
+        return (v is None, v if v is not None else 0.0)
+    name = site.get("name") or ""
+    return (site["distance_m"], name.lower().strip(), name,
+            site.get("type") or "", _num(site.get("lng")), _num(site.get("lat")))
+
+
 def _industrial_proximity(lat: float, lng: float) -> dict:
     """Count industrial/contamination-risk POIs within 500m using Overture."""
     try:
@@ -437,7 +445,9 @@ def _industrial_proximity(lat: float, lng: float) -> dict:
                     "lat": round(plat, 6) if plat else None,
                 })
 
-        industrial.sort(key=lambda x: x["distance_m"])
+        # distance_m is already whole metres; break ties on name, type and
+        # coordinates so equal-distance sites keep one order between requests.
+        industrial.sort(key=_industrial_order_key)
         return {
             "count_500m": len(industrial),
             "nearest_m": industrial[0]["distance_m"] if industrial else None,

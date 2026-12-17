@@ -131,6 +131,26 @@ ENDPOINTS: dict[str, list[tuple[str, str, str]]] = {
     ],
 }
 
+# What a state service may stand in for while the local library cannot answer
+# for a state it normally answers for. Compared 2026-12-17 at points inside the
+# library's polygons:
+#   full      same answer at every point (VIC 24, NSW 57, SA 24): hit and miss
+#   hit_only  a hit is the same single class, a miss proves nothing. WA: 3 of 20
+#             mapped points are outside OBRM-026. TAS: the library also holds
+#             areas the CODE_NO 13 layer lacks (Kingborough, hit 30, remote 55).
+#   absent    QLD: the proxy item above is gone again, nothing to compare.
+# Anything else leaves the official check incomplete and the score withheld.
+_REMOTE_STANDS_IN = {"VIC": "full", "NSW": "full", "SA": "full",
+                     "WA": "hit_only", "TAS": "hit_only"}
+_CHECK_INCOMPLETE_WARNING = (
+    "Local bushfire library unavailable, state bushfire mapping not fully checked")
+_CHECK_INCOMPLETE_NOTE = (
+    "The official bushfire mapping for this state could not be fully read for "
+    "this request, so the check is incomplete. This does not show that the "
+    "site is outside bushfire prone land. Try again later, or check the state "
+    "bushfire mapping."
+)
+
 SEVERITY_SCORES = {
     "extreme": (5, 15),
     "high":    (15, 30),
@@ -248,8 +268,14 @@ def _check_layer(state: str, layer_name: str, url: str, severity: str,
     attrs = data["features"][0].get("attributes", {})
 
     if state == "NSW":
-        cat = attrs.get("d_Category", "")
-        return NSW_CATEGORY_MAP.get(cat, severity), cat, True
+        # Worst of all polygons at the point, as the local library reads it.
+        rank = list(SEVERITY_SCORES)
+        sev, cat = min(
+            ((NSW_CATEGORY_MAP.get(c, severity), c) for c in (
+                f.get("attributes", {}).get("d_Category", "")
+                for f in data["features"])),
+            key=lambda hit: rank.index(hit[0]))
+        return sev, cat, True
 
     if state == "TAS":
         return severity, attrs.get("OV_NAME") or "Bushfire-prone areas", True
@@ -323,6 +349,18 @@ def _overlay_check(state: str, lat: float, lng: float) -> tuple[str | None, list
                 break
 
     return worst_severity, hits, worst_category, all_ok, "state_service"
+
+
+def _library_fallback(state: str, basis: str | None) -> bool:
+    """True when a state the local library scores was answered without it."""
+    from property_scores.flood.local_overlays import BUSHFIRE_TRUST
+    return state.lower() in BUSHFIRE_TRUST and basis != "local_library"
+
+
+def _fallback_stands_in(state: str, hits: list[str], all_ok: bool) -> bool:
+    """Whether the state service's answer may replace the library's."""
+    trust = _REMOTE_STANDS_IN.get(state)
+    return all_ok and (trust == "full" or (trust == "hit_only" and bool(hits)))
 
 
 # ---------------------------------------------------------------------------
@@ -949,6 +987,8 @@ def bushfire_score(lat: float, lng: float, *, quick: bool = False) -> dict:
         f_fire = None if quick else pool.submit(_fire_history_local, state, lat, lng)
 
     worst_severity, hits, worst_category, overlay_ok, overlay_basis = f_overlay.result()
+    fallback = _library_fallback(state, overlay_basis)
+    incomplete = fallback and not _fallback_stands_in(state, hits, overlay_ok)
 
     overlay_score: int | None = None
     if worst_severity:
@@ -959,7 +999,8 @@ def bushfire_score(lat: float, lng: float, *, quick: bool = False) -> dict:
     # Mapped state (local library or state service), every layer answered, no
     # zone hit = the official mapping says this lot is OUTSIDE bushfire prone
     # land. A failed query never counts as clear (overlay_ok gate).
-    overlay_clear = worst_severity is None and overlay_ok and overlay_basis is not None
+    overlay_clear = (worst_severity is None and overlay_ok
+                     and overlay_basis is not None and not incomplete)
 
     veg = f_veg.result() if f_veg else None
     slope = f_slope.result() if f_slope else None
@@ -968,10 +1009,12 @@ def bushfire_score(lat: float, lng: float, *, quick: bool = False) -> dict:
     sat_score = _satellite_to_score(veg, slope, fire)
 
     # --- Combine ---
-    score = _combine_scores(overlay_score, sat_score, overlay_clear,
-                            worst_severity)
+    score = None if incomplete else _combine_scores(
+        overlay_score, sat_score, overlay_clear, worst_severity)
 
-    if score >= 80:
+    if score is None:
+        label = "Official Bushfire Check Incomplete"
+    elif score >= 80:
         label = "Very Low Risk"
     elif score >= 60:
         label = "Low Risk"
@@ -1016,6 +1059,9 @@ def bushfire_score(lat: float, lng: float, *, quick: bool = False) -> dict:
     }
     if overlay_basis:
         result["overlay_basis"] = overlay_basis
+    if incomplete:
+        result["warnings"] = [_CHECK_INCOMPLETE_WARNING]
+        result["official_layer_note"] = _CHECK_INCOMPLETE_NOTE
     if veg:
         result["vegetation"] = veg
     if slope:
@@ -1033,7 +1079,8 @@ def bushfire_score(lat: float, lng: float, *, quick: bool = False) -> dict:
     # state already computed above, so it adds only one land-cover window read.
     # This is the domain-language layer on top of the 0-100 risk score: designers
     # and buyers in bushfire-prone areas think in BAL, not an abstract number.
-    if not quick:
+    # Withheld with the score: the official zone widens its range.
+    if not quick and not incomplete:
         try:
             from property_scores.bal_prescreen import bal_prescreen
             bal = bal_prescreen(
@@ -1056,8 +1103,10 @@ def bushfire_score(lat: float, lng: float, *, quick: bool = False) -> dict:
             logger.exception("indicative BAL computation failed")
 
     # Not filed when the index moved while this was being computed: the overlay
-    # may have been read on either side of the change.
-    if not quick and score_shards_token() == shards:
+    # may have been read on either side of the change. Nor is a stand-in
+    # answer: one broken shard does not move the stamp, and the first request
+    # after it is repaired must be back on the library.
+    if not quick and not fallback and score_shards_token() == shards:
         cache_put(lat, lng, shards, result)
 
     return result

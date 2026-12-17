@@ -329,12 +329,11 @@ def _get_conn():
 
 
 # An unusable index (manifest damaged, or both copies gone) sends the callers
-# to the remote endpoints. That changes what the scores are based on, and it is
-# not a full substitute: QLD flood has no remote endpoint at all (flood_score
-# then returns no score), and the NSW council layers have none either (scored
-# on the state layer, with a warning). So it is an error in the log. It is hit
-# on every lookup while it lasts, hence one line per distinct problem per
-# interval and process.
+# to the remote endpoints. Those are not a full substitute: the council flood
+# layers of QLD and NSW have none, and some bushfire services no longer match
+# the library (bushfire.score._REMOTE_STANDS_IN). Those scores are withheld. So
+# it is an error in the log. It is hit on every lookup while it lasts, hence
+# one line per distinct problem per interval and process.
 _INDEX_ERROR_REPEAT_S = 300.0
 _index_error_lock = Lock()
 _index_error_logged: tuple[str, float] | None = None
@@ -350,9 +349,9 @@ def _log_index_error(exc: ManifestError) -> None:
             return
         _index_error_logged = (message, now)
     log.error("feature layer index unusable, flood and bushfire scores are on "
-              "the remote endpoints; QLD flood has no remote endpoint and is "
-              "returned without a score, NSW council flood layers are not "
-              "checked: %s", message)
+              "the remote endpoints; QLD flood has no remote endpoint, NSW "
+              "council flood layers have none either, and scores the remote "
+              "endpoints cannot stand in for are withheld: %s", message)
 
 
 _reader_lock = Lock()

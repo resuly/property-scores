@@ -232,6 +232,9 @@ function renderResults(lat, lng, scores) {
     }
     if (s.fire_history) d += `<dt>Fire History</dt><dd>${s.fire_history.seasons_with_fire}/${s.fire_history.total_seasons_checked} seasons</dd>`;
     html += scoreCard('Bushfire Risk', s.score, `${s.label}${s.category ? ' — ' + s.category : ''}`, 'bar-bushfire', 'badge-fire', d);
+  } else if (scores.bushfire && !scores.bushfire.error && scores.bushfire.official_layer_note) {
+    const s = scores.bushfire;
+    html += unknownCard('Bushfire Risk', `${s.label} (${s.state || 'N/A'})`, s.official_layer_note);
   } else { html += errorCard('Bushfire Risk', scores.bushfire); }
 
   // Neighbourhood Heat

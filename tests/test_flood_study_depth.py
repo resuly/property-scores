@@ -12,8 +12,10 @@ from property_scores.flood import study_depth as sd
 
 def _isolate(monkeypatch):
     # neutralise overlay/satellite/terrain/rainfall so the test isolates depth
-    monkeypatch.setattr(fs, "_local_check", None, raising=False)
-    monkeypatch.setattr(fs, "_overlay_check", lambda *a, **k: (None, [], []))
+    # (a readable library with no hit: without one NSW is not scored at all)
+    monkeypatch.setattr(
+        "property_scores.flood.local_overlays.check",
+        lambda *a: {"worst": None, "hit_zones": [], "trust": "hit_only"})
     monkeypatch.setattr(fs, "_water_proximity_local", lambda *a, **k: None)
     monkeypatch.setattr(fs, "_hand_local", lambda *a, **k: None)
     monkeypatch.setattr(fs, "_query_ifd", lambda *a, **k: None)

@@ -434,28 +434,81 @@ def test_qld_flood_is_unknown_not_low_risk_without_the_library(
     assert flood_score.flood_score(*INSIDE) == before
 
 
-def test_qld_study_depth_still_scores_without_the_library(
-        lib, overlay_only, monkeypatch):
-    """A modelled depth is evidence of its own; only the gap is added."""
-    _corrupt(lib)
+def _with_depth(monkeypatch, depth_m):
     monkeypatch.setattr("property_scores.flood.study_depth.depth_at",
-                        lambda *a: {"depth_m": 1.5, "aep": "1% AEP",
+                        lambda *a: {"depth_m": depth_m, "aep": "1% AEP",
                                     "source": "Study", "licence": "CC BY"})
+
+
+def test_a_shallow_study_depth_does_not_outscore_the_unread_overlay(
+        lib, overlay_only, monkeypatch):
+    """Measured in Brisbane: depth 0.08 m inside the 1% AEP extent read 25 with
+    the library and 40 without it. The depth itself stays in the payload."""
+    _with_depth(monkeypatch, 0.1)
+    assert flood_score.flood_score(*INSIDE)["score"] == 40
+    _corrupt(lib)
     out = flood_score.flood_score(*INSIDE)
-    assert out["score"] == 15
+    _assert_not_checked(out)
+    assert out["flood_depth"]["depth_m"] == 0.1
+
+
+def test_a_score_already_at_zero_is_kept(lib, overlay_only, monkeypatch):
+    """No unread layer can lower it, so it is the healthy answer."""
+    _with_depth(monkeypatch, 1.5)
+    monkeypatch.setattr(flood_score, "_hand_local", lambda *a, **k: {
+        "hand_m": 0.3, "drainage_elev_m": 5.0, "source": "dem_relief"})
+    assert flood_score.flood_score(*INSIDE)["score"] == 0
+    _corrupt(lib)
+    out = flood_score.flood_score(*INSIDE)
+    assert (out["score"], out["label"]) == (0, "Very High Risk")
     assert out["warnings"] == [flood_score._LIBRARY_DOWN_WARNING]
     assert "not checked" in out["official_layer_note"]
 
 
-@pytest.mark.parametrize("hit, score", [(True, 40), (False, 85)])
-def test_nsw_falls_back_and_says_the_council_layers_were_skipped(
-        lib, overlay_only, monkeypatch, hit, score):
+NSW_GRADED = "nsw_corowa_flood_hazard"   # the suffix the graded classifier reads
+
+
+@pytest.mark.parametrize("version", ["v1", "v2"])
+@pytest.mark.parametrize("state_layer", [True, False, None])
+@pytest.mark.parametrize("damage", [_corrupt, _lose_both])
+def test_nsw_flood_is_withheld_without_the_council_layers(
+        lib, overlay_only, monkeypatch, damage, state_layer, version):
+    """A council H5 hit scores 20. The state layer knows nothing of it: its
+    miss read 85 or more, and even its hit reads 40."""
+    monkeypatch.setenv("PROPERTY_SCORES_MODEL_VERSION", version)
     _in_state(monkeypatch, "NSW")
-    _lose_both(lib)
-    overlay_only["hit"] = hit
+    lib.sources[NSW_GRADED] = _bake(lib.root, NSW_GRADED, "flood",
+                                    {"hazard_class": "H5"}, INSIDE)
+    lib.publish()
+    before = flood_score.flood_score(*INSIDE)
+    assert (before["score"], before["flood_hazard"]["class"]) == (20, "H5")
+    assert overlay_only["calls"] == 0
+
+    damage(lib)
+    overlay_only["hit"] = state_layer
     out = flood_score.flood_score(*INSIDE)
-    assert (out["score"], out["overlay_basis"]) == (score, "state_service")
-    assert out["warnings"] == [flood_score._LIBRARY_DOWN_WARNING]
+    assert (out["score"], out["label"]) == (
+        None, "Official Flood Check Incomplete")
+    assert out["warnings"][0] == flood_score._LIBRARY_DOWN_WARNING
+    assert out["official_layer"] == ("hit" if state_layer else "none")
+    assert out["flood_zones"] == (["Flood Planning"] if state_layer else [])
+    assert out["official_layer_note"] == (
+        flood_score._LIBRARY_DOWN_HIT_NOTE if state_layer
+        else flood_score._LIBRARY_DOWN_NOTE)
+
+    lib.publish()
+    assert flood_score.flood_score(*INSIDE) == before
+
+
+def test_nsw_without_a_council_layer_at_the_point_scores_while_healthy(
+        lib, overlay_only, monkeypatch):
+    """Only an outage withholds: a point no held layer covers keeps a score."""
+    _multi_shard(lib)
+    _in_state(monkeypatch, "NSW")
+    out = flood_score.flood_score(-30.0, 150.0)
+    assert out["score"] is not None
+    assert out["official_layer"] == "checked_partial_coverage"
+    assert "warnings" not in out and "official_layer_note" not in out
 
 
 @pytest.mark.parametrize("state", ["VIC", "ACT"])
@@ -467,7 +520,61 @@ def test_states_with_equal_remote_layers_carry_no_warning(
     _lose_both(lib)
     out = flood_score.flood_score(*INSIDE)
     assert out["official_layer"] == "checked_no_hit"
+    assert out["score"] == 90
     assert "warnings" not in out
+
+    overlay_only["hit"] = True
+    out = flood_score.flood_score(*INSIDE)
+    assert out["official_layer"] == "hit" and out["score"] is not None
+
+
+@pytest.mark.parametrize("state, dead, answered", [
+    ("VIC", "/14/", False),   # floodway layer silent, the others say no
+    ("VIC", "/14/", True),    # LSIO hit 40, the unread floodway would be 20
+    ("ACT", "/", False),
+])
+def test_a_partly_answered_state_service_is_not_a_stand_in(
+        lib, overlay_only, monkeypatch, state, dead, answered):
+    """It used to read 80, or the milder zone that did answer."""
+    _in_state(monkeypatch, state)
+    _lose_both(lib)
+    monkeypatch.setattr(
+        flood_score, "_layer_has_features",
+        lambda url, *a, **k: None if dead in url + "/" else answered)
+    out = flood_score.flood_score(*INSIDE)
+    assert (out["score"], out["label"]) == (
+        None, "Official Flood Check Incomplete")
+    assert out["official_layer"] == ("hit" if answered else "none")
+    assert any(w.startswith("Could not reach") for w in out["warnings"])
+    assert out["official_layer_note"] == flood_score._STATE_CHECK_INCOMPLETE_NOTE
+
+
+def test_a_silent_sbo_check_withholds_the_score(lib, overlay_only, monkeypatch):
+    """LSIO and FO are in the library, vic_plan_overlay is lost and VicPlan does
+    not answer: an SBO address (60) read 85 here."""
+    for name in ("vic_hazard_flood", "vic_hazard_flood_fo"):
+        lib.sources[name] = _bake(lib.root, name, "flood", {}, ELSEWHERE)
+    lib.publish()
+    monkeypatch.setattr(lo, "_sbo_state", {"fails": 0, "open_until": 0.0})
+    _in_state(monkeypatch, "VIC")
+    overlay_only["hit"] = None
+    out = flood_score.flood_score(*INSIDE)
+    assert out["score"] is None
+    assert out["warnings"] == [lo._SBO_WARNING]
+    assert out["official_layer_note"] == flood_score._STATE_CHECK_INCOMPLETE_NOTE
+    overlay_only["hit"] = False
+    assert flood_score.flood_score(*INSIDE)["score"] == 90
+
+
+@pytest.mark.parametrize("state, score", [("TAS", 80), ("SA", None)])
+def test_states_the_library_never_answered_for_are_unchanged(
+        lib, overlay_only, monkeypatch, state, score):
+    _in_state(monkeypatch, state)
+    overlay_only["hit"] = None
+    healthy = flood_score.flood_score(*INSIDE)
+    assert healthy["score"] == score
+    _lose_both(lib)
+    assert flood_score.flood_score(*INSIDE) == healthy
 
 
 def test_the_error_log_does_not_promise_a_remote_answer_for_qld(lib, caplog):
@@ -510,7 +617,7 @@ def test_nsw_goes_remote_when_one_of_its_flood_shards_is_gone(
     overlay_only["hit"] = True
     out = flood_score.flood_score(*INSIDE)
     assert overlay_only["calls"] == 1
-    assert (out["score"], out["official_layer"]) == (40, "hit")
+    assert (out["score"], out["official_layer"]) == (None, "hit")
     assert out["overlay_basis"] == "state_service"
     assert out["warnings"] == [flood_score._LIBRARY_DOWN_WARNING]
 
@@ -612,6 +719,7 @@ def fire_remote(monkeypatch):
 
 def _fire():
     out = bushfire_score.bushfire_score(*INSIDE)
+    assert (out["score"] is None) == (out["official_zone_status"] == "unavailable")
     return out["official_zone_status"], out.get("cached", False)
 
 
@@ -621,7 +729,7 @@ def test_a_bushfire_score_from_an_outage_ends_with_it(lib, fire_remote, damage):
     assert _fire() == ("in_zone", True)
     damage(lib)
     assert _fire() == ("unavailable", False)
-    assert _fire() == ("unavailable", True)
+    assert _fire() == ("unavailable", False)
     lib.publish()
     assert _fire()[0] == "in_zone"
 
@@ -665,6 +773,140 @@ def test_an_outage_answer_is_not_filed_under_the_restored_index(
     assert _fire() == ("unavailable", False)
     monkeypatch.setattr(bushfire_score, "_overlay_check", real)
     assert _fire() == ("in_zone", False)
+
+
+# --- 8b. bushfire: which state service may stand in ------------------------
+
+FIRE_PROPS = {"VIC": {"code": "BMO"}, "NSW": {"category": "Vegetation Category 1"},
+              "QLD": {"desc": "Very High Potential Bushfire Intensity"},
+              "WA": {}, "SA": {"category": "High Risk"}, "TAS": {}}
+
+
+def _fire_library(lib, monkeypatch, state):
+    name = f"{state.lower()}_hazard_bushfire"
+    lib.sources[name] = _bake(lib.root, name, "bushfire", FIRE_PROPS[state], INSIDE)
+    lib.publish()
+    monkeypatch.setattr(bushfire_score, "_detect_state", lambda *_: state)
+
+
+def _assert_fire_withheld(out):
+    assert (out["score"], out["label"]) == (
+        None, "Official Bushfire Check Incomplete")
+    assert out["warnings"] == [bushfire_score._CHECK_INCOMPLETE_WARNING]
+    assert out["official_layer_note"] == bushfire_score._CHECK_INCOMPLETE_NOTE
+    assert "indicative_bal" not in out
+
+
+@pytest.mark.parametrize("quick", [False, True])
+@pytest.mark.parametrize("state", sorted(FIRE_PROPS))
+def test_a_silent_state_service_withholds_the_bushfire_score(
+        lib, fire_remote, monkeypatch, state, quick):
+    """Vegetation alone read mapped Queensland addresses 57 instead of 40."""
+    monkeypatch.setattr("property_scores.bal_prescreen.bal_prescreen",
+                        lambda *a, **k: {"indicative_bal": "BAL-LOW"})
+    _fire_library(lib, monkeypatch, state)
+    before = bushfire_score.bushfire_score(*INSIDE, quick=quick)
+    assert before["score"] is not None and "warnings" not in before
+    assert ("indicative_bal" in before) is not quick
+    _lose_both(lib)
+    out = bushfire_score.bushfire_score(*INSIDE, quick=quick)
+    _assert_fire_withheld(out)
+    assert out["official_zone_status"] == "unavailable"
+    assert out["coverage"]["official_overlay"] == "unavailable"
+    lib.publish()
+    after = bushfire_score.bushfire_score(*INSIDE, quick=quick)
+    after.pop("cached", None)
+    assert after == before
+
+
+@pytest.mark.parametrize("state, miss_counts, hit_counts", [
+    ("VIC", True, True), ("NSW", True, True), ("SA", True, True),
+    ("WA", False, True), ("TAS", False, True), ("QLD", False, False)])
+def test_what_each_state_service_may_vouch_for(
+        lib, fire_remote, monkeypatch, state, miss_counts, hit_counts):
+    _fire_library(lib, monkeypatch, state)
+    _lose_both(lib)
+    for hit, counts in ((None, miss_counts), ("moderate", hit_counts)):
+        monkeypatch.setattr(bushfire_score, "_check_layer",
+                            lambda *a, **k: (hit, "zone", True))
+        out = bushfire_score.bushfire_score(*INSIDE)
+        if counts:
+            assert out["score"] == (40 if hit else 90) and "warnings" not in out
+        else:
+            _assert_fire_withheld(out)
+        assert out["official_zone_status"] == (
+            "in_zone" if hit else "outside" if counts else "unavailable")
+
+
+def test_a_milder_sa_layer_does_not_cover_for_a_silent_one(
+        lib, fire_remote, monkeypatch):
+    _fire_library(lib, monkeypatch, "SA")
+    _lose_both(lib)
+    monkeypatch.setattr(
+        bushfire_score, "_check_layer",
+        lambda st, name, *a, **k: ((None, None, False) if "High Risk" in name
+                                   else ("low", name, True)))
+    out = bushfire_score.bushfire_score(*INSIDE)
+    _assert_fire_withheld(out)
+    assert out["official_zone_status"] == "in_zone"
+
+
+def test_the_worst_nsw_category_at_the_point_counts(monkeypatch):
+    """The library takes the worst of overlapping polygons, in any order."""
+    monkeypatch.setattr(bushfire_score, "_query_arcgis", lambda *a, **k: {
+        "features": [{"attributes": {"d_Category": c}} for c in (
+            "Vegetation Buffer", "Vegetation Category 1",
+            "Vegetation Category 3")]})
+    assert bushfire_score._check_layer("NSW", "x", "u", "high", *INSIDE) == (
+        "extreme", "Vegetation Category 1", True)
+
+
+@pytest.mark.parametrize("state", ["ACT", "NT"])
+def test_bushfire_states_without_a_library_layer_are_unchanged(
+        lib, fire_remote, monkeypatch, state):
+    """ACT asks its state service every day, the NT has no mapping."""
+    monkeypatch.setattr(bushfire_score, "_detect_state", lambda *_: state)
+    healthy = bushfire_score.bushfire_score(*INSIDE)
+    assert healthy["score"] == 85 and "warnings" not in healthy
+    bushfire_cache._cache.clear()
+    _lose_both(lib)
+    assert bushfire_score.bushfire_score(*INSIDE) == healthy
+
+
+def test_one_broken_bushfire_shard_is_not_remembered(lib, fire_remote, monkeypatch):
+    """The index is intact, so the stamp does not move when the query fails."""
+    _fire_library(lib, monkeypatch, "VIC")
+    monkeypatch.setattr(bushfire_score, "_check_layer",
+                        lambda *a, **k: ("high", "BMO", True))
+    real = lo.check_bushfire
+    monkeypatch.setattr(lo, "check_bushfire", lambda *a: None)
+    assert bushfire_score.bushfire_score(*INSIDE)["overlay_basis"] == "state_service"
+    monkeypatch.setattr(lo, "check_bushfire", real)
+    assert bushfire_score.bushfire_score(*INSIDE)["overlay_basis"] == "local_library"
+
+
+def test_the_batch_and_single_endpoints_withhold_alike(
+        lib, overlay_only, fire_remote, monkeypatch):
+    from fastapi.testclient import TestClient
+    from property_scores.api import main
+
+    for name in ("noise_score", "walkability_score", "_solar_with_footprint",
+                 "heat_island_score", "view_quality_score", "contamination_score",
+                 "aircraft_noise_penalty"):
+        monkeypatch.setattr(main, name, lambda *a, **k: {})
+    _in_state(monkeypatch, "QLD")
+    monkeypatch.setattr(main, "flood_detect_state", lambda *_: "QLD")
+    _corrupt(lib)
+    client = TestClient(main.app)
+    at = {"lat": INSIDE[0], "lng": INSIDE[1]}
+    batch = client.get("/scores", params=at).json()
+    _assert_not_checked(batch["flood"])
+    _assert_fire_withheld(batch["bushfire"])
+    assert client.get("/scores/flood", params=at).json() == batch["flood"]
+    assert client.get("/scores/bushfire", params=at).json() == batch["bushfire"]
+    lib.publish()
+    batch = client.get("/scores", params=at).json()
+    assert (batch["flood"]["score"], batch["bushfire"]["score"]) == (40, 40)
 
 
 # --- 9. the shared connection ----------------------------------------------

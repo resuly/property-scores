@@ -1,5 +1,15 @@
 # 本对话改动说明
 
+## 2026-12-18 NSW 两类非洪水用地在 v1 也不再算洪水命中（v1、v2 都生效）
+
+- 接上一条：Transitional Land、Cultural Heritage Landscape Area 从 v2 专属改为两版都生效
+  （`_NSW_NOT_FLOOD`）。Forbes Area 1 仍只在 v2 写成 flood，v1 保持默认 moderate。
+- v1 改前改后（生产分片 12,300 个多边形逐个取点重放）：只有这两类的 42 个点变化，
+  从「moderate，命中 1 区」变为「无官方命中」；其余 12,258 个点输出逐字节相同。
+  按调查报告，现行 G-NAF 地址 4 个、地块代表点 6 个落在区内，Foundit 已查地块 0 个。
+- 测试：v1 golden 只重录了这两类相关的条目，其余条目与 7f4bdc4 生成的逐字节相同。
+- 上线前须 Bo 批准通知信；调查报告的读法是最贴近合同 8.4（当天 changelog、1 个工作日内书面通知），条款归属由 Bo 定。
+
 ## 2026-12-18 NSW 州洪水图层：两类非洪水用地不再算洪水命中，Forbes Area 1 写明为 flood（仅 v2）
 
 ### 问题

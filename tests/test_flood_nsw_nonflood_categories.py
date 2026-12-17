@@ -10,15 +10,18 @@ moderate official flood hit:
 * "Cultural Heritage Landscape Area": SEPP (Precincts - Central River City)
   2021 Part 3.7 s 3.32, the Rouse Hill House Estate setting.
 
-Score model v2 drops both (Bo, 2026-12-18) and names Forbes LEP 2013 cl 7.9
-"Area 1" (high flood risk subdivision control) as "flood" explicitly instead of
-leaving it to the "moderate" default. Every Area 1 point found sits inside a
-Flood Planning Area as well, so the worst class there was already "flood".
+Both model versions drop them (Bo, 2026-12-18: v2 first, then v1 with the
+customer notice). Score model v2 also names Forbes LEP 2013 cl 7.9 "Area 1"
+(high flood risk subdivision control) as "flood" explicitly instead of leaving
+it to the "moderate" default; v1 keeps the default there. Every Area 1 point
+found sits inside a Flood Planning Area as well, so the worst class there was
+already "flood".
 
-v1 (Foundit's pinned model) must not move: the golden file
-tests/fixtures/nsw_nonflood_v1_golden.json was produced by the code before this
-change (commit 7f4bdc4) on the fixture below, and v1 must reproduce it byte
-for byte.
+v1 (Foundit's pinned model) is frozen everywhere else: the golden file
+tests/fixtures/nsw_nonflood_v1_golden.json was first produced by the code
+before either change (commit 7f4bdc4); the v1 change re-recorded only the
+entries for the two non-flood categories, and v1 must reproduce it byte for
+byte.
 
 Fixture rows are real bytes from the production nsw_hazard_flood shard; see
 the fixture's `_provenance`. The "stacked" cases borrow a real polygon for a
@@ -214,19 +217,21 @@ def test_fixture_points_hit_only_the_documented_categories():
     assert set(CASES["Area 1"]["categories_at_point"]) == {"Area 1", "Flood Planning Area"}
 
 
-# --- v2 ---------------------------------------------------------------------------
+# --- the two non-flood categories, both versions ---------------------------------
 
+@pytest.mark.parametrize("v", ["v1", "v2"])
 @pytest.mark.parametrize("cat", NON_FLOOD)
-def test_v2_non_flood_category_is_not_a_flood_hit(version, cat):
-    version("v2")
+def test_non_flood_category_is_not_a_flood_hit(version, cat, v):
+    version(v)
     assert lo._classify("nsw_hazard_flood", json.loads(CATEGORY_PROPS[cat])) is None
 
 
+@pytest.mark.parametrize("v", ["v1", "v2"])
 @pytest.mark.parametrize("cat", NON_FLOOD)
-def test_v2_point_in_non_flood_area_has_no_official_hit(version, library, cat):
+def test_point_in_non_flood_area_has_no_official_hit(version, library, cat, v):
     p, rows = SCENARIOS[cat]
     library(rows)
-    version("v2")
+    version(v)
     res = lo.check("nsw", p["lat"], p["lng"])
     assert res["worst"] is None and res["hit_zones"] == []
     payload = fs.flood_score(p["lat"], p["lng"])
@@ -236,30 +241,42 @@ def test_v2_point_in_non_flood_area_has_no_official_hit(version, library, cat):
 
 
 @pytest.mark.parametrize("cat", NON_FLOOD)
-@pytest.mark.parametrize("other,kind,label", [
-    ("state FPA", "flood", "Flood Planning Area"),
-    ("Campbelltown 1% AEP", "flood", "Campbelltown 1% AEP flood extent"),
+@pytest.mark.parametrize("v,other,kind,label", [
+    ("v1", "state FPA", "flood", "Flood Planning Area"),
+    ("v2", "state FPA", "flood", "Flood Planning Area"),
+    # Campbelltown is a v2-only council layer: in v1 neither row scores
+    ("v1", "Campbelltown 1% AEP", None, None),
+    ("v2", "Campbelltown 1% AEP", "flood", "Campbelltown 1% AEP flood extent"),
 ])
-def test_v2_other_flood_layer_still_scores_on_its_own(version, library, cat, other,
-                                                      kind, label):
+def test_other_flood_layer_still_scores_on_its_own(version, library, cat, v, other,
+                                                   kind, label):
     p, rows = SCENARIOS[f"{cat} + {other}"]
     library(rows)
-    version("v2")
+    version(v)
     res = lo.check("nsw", p["lat"], p["lng"])
     assert res["worst"] == kind
-    assert res["hit_zones"] == [label]   # the non-flood row adds no zone
+    zones = [label] if label else []
+    assert res["hit_zones"] == zones   # the non-flood row adds no zone
     payload = fs.flood_score(p["lat"], p["lng"])
-    assert payload["flood_zones"] == [label]
-    assert payload["zone_count"] == 1
+    assert payload["flood_zones"] == zones
+    assert payload["zone_count"] == len(zones)
     # the whole payload is what the other layer alone gives at that point
     library([rows[-1]])
     assert fs.flood_score(p["lat"], p["lng"]) == payload
 
 
+# --- Forbes Area 1: v2 only ---------------------------------------------------------
+
 def test_v2_area_1_is_flood(version):
     version("v2")
     assert lo._classify("nsw_hazard_flood", json.loads(CATEGORY_PROPS["Area 1"])) == (
         "flood", "Area 1")
+
+
+def test_v1_area_1_keeps_the_default(version):
+    version("v1")
+    assert lo._classify("nsw_hazard_flood", json.loads(CATEGORY_PROPS["Area 1"])) == (
+        "moderate", "Area 1")
 
 
 def test_v2_area_1_point_scores_like_its_flood_planning_area(version, library):
@@ -274,14 +291,14 @@ def test_v2_area_1_point_scores_like_its_flood_planning_area(version, library):
 
 
 def test_v2_other_categories_unchanged(version):
-    """Only the three named categories differ between v1 and v2."""
+    """Only Area 1 differs between v1 and v2; the non-flood pair is out of both."""
     for cat, props in CATEGORY_PROPS.items():
         version("v1")
         v1 = lo._classify("nsw_hazard_flood", json.loads(props))
         version("v2")
         v2 = lo._classify("nsw_hazard_flood", json.loads(props))
         if cat in NON_FLOOD:
-            assert v1 == ("moderate", cat) and v2 is None
+            assert v1 is None and v2 is None
         elif cat == "Area 1":
             assert v1 == ("moderate", cat) and v2 == ("flood", cat)
         else:
@@ -289,8 +306,8 @@ def test_v2_other_categories_unchanged(version):
 
 
 def test_v2_payload_moves_only_where_expected(version, tmp_path, monkeypatch):
-    """v2 against the v1 golden: the plain non-flood points and the stacked
-    points change; the Area 1 point gives the same score."""
+    """v2 against the v1 golden: only the Campbelltown stacks differ (that
+    layer scores in v2 only); the Area 1 point gives the same score."""
     golden = json.loads(GOLDEN.read_text())["scenarios"]
     version("v2")
     got = json.loads(snapshot(tmp_path, monkeypatch))["scenarios"]
@@ -299,10 +316,13 @@ def test_v2_payload_moves_only_where_expected(version, tmp_path, monkeypatch):
     for name in SCENARIOS:
         if name == "Area 1":
             continue
-        assert got[name]["check"] != golden[name]["check"], name
+        if name.endswith("Campbelltown 1% AEP"):
+            assert got[name]["check"] != golden[name]["check"], name
+        else:
+            assert got[name]["check"] == golden[name]["check"], name
 
 
-# --- v1: byte for byte as before ----------------------------------------------------
+# --- v1: byte for byte as recorded -------------------------------------------------
 
 @pytest.mark.parametrize("v", [None, "v1"])
 def test_v1_reproduces_pre_change_golden_byte_for_byte(version, tmp_path, monkeypatch, v):
@@ -310,12 +330,13 @@ def test_v1_reproduces_pre_change_golden_byte_for_byte(version, tmp_path, monkey
     assert snapshot(tmp_path, monkeypatch) == GOLDEN.read_text()
 
 
-def test_golden_records_the_old_behaviour():
-    """Guards the golden file itself: it must hold the v1 moderate hits."""
+def test_golden_records_the_intended_behaviour():
+    """Guards the golden file itself: no hit for the non-flood pair, and the
+    pre-change v1 values everywhere else (Area 1 still the default)."""
     g = json.loads(GOLDEN.read_text())
     for cat in NON_FLOOD:
-        assert g["classify"][cat] == ["moderate", cat]
-        assert g["scenarios"][cat]["check"]["worst"] == "moderate"
-        assert g["scenarios"][cat]["check"]["hit_zones"] == [cat]
+        assert g["classify"][cat] is None
+        assert g["scenarios"][cat]["check"]["worst"] is None
+        assert g["scenarios"][cat]["check"]["hit_zones"] == []
     assert g["classify"]["Area 1"] == ["moderate", "Area 1"]
     assert g["scenarios"]["Area 1"]["check"]["worst"] == "flood"

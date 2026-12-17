@@ -30,6 +30,11 @@ The selected version is a score-stamp component (`/version` ->
   is absent from the manifest or its query fails, with the timeout, breaker
   and `warnings` rules in item 2. `vic_plan_overlay` is now a score-bearing
   shard in the stamp, so its monthly rebuild flushes cached scores once.
+- **2026-12-18: NSW "Transitional Land" and "Cultural Heritage Landscape
+  Area" are not flood hits in v1 either** (`local_overlays._NSW_NOT_FLOOD`;
+  wrong-value fix, customer notice before release). They were v2 only first,
+  see the 2026-12-18 v2 section. Forbes "Area 1" stays v2 only; in v1 it keeps
+  the `moderate` default.
 
 ## v2 changes (flood, 2026-11-05)
 
@@ -124,14 +129,14 @@ row. Tests: `tests/test_green_space_parks_v2.py`.
 ## v2 changes (NSW statewide flood categories, 2026-12-18)
 
 `nsw_hazard_flood` (Planning Portal Flood Planning Map, layer 230) scores
-unlisted categories as `moderate`. In v2, `local_overlays._NSW_CATEGORY_KIND_V2`
-overrides three of them; v1 keeps the old table and default.
+unlisted categories as `moderate`. Three of them are overridden.
 
-1. **Not flood, no longer a hit**: "Transitional Land" (SEPP Western Parkland
-   City 2021 s 3.2, 30 polygons) and "Cultural Heritage Landscape Area" (SEPP
+1. **Not flood, no longer a hit** (`_NSW_NOT_FLOOD`; both versions since the
+   v1 change listed above): "Transitional Land" (SEPP Western Parkland City
+   2021 s 3.2, 30 polygons) and "Cultural Heritage Landscape Area" (SEPP
    Central River City 2021 s 3.32, 12 polygons). The row adds no zone and no
    severity; another flood layer at the same point scores as it would alone.
-2. **Forbes "Area 1"** (Forbes LEP 2013 cl 7.9, high flood risk land) is named
+2. **Forbes "Area 1"** (v2 only, `_NSW_CATEGORY_KIND_V2`) (Forbes LEP 2013 cl 7.9, high flood risk land) is named
    `flood`, not `floodway`. Every Area 1 point found also sits in a Flood
    Planning Area, so the worst class and the score do not change.
 3. Other categories ("Land Identified in Section 3.27", "Level of Probable
@@ -139,7 +144,8 @@ overrides three of them; v1 keeps the old table and default.
 
 Tests: `tests/test_flood_nsw_nonflood_categories.py`, on real rows of the
 production shard. v1 must equal `tests/fixtures/nsw_nonflood_v1_golden.json`
-(recorded from 7f4bdc4) byte for byte.
+byte for byte (recorded from 7f4bdc4; the v1 change re-recorded only the two
+non-flood categories' entries).
 
 ## Deploying
 

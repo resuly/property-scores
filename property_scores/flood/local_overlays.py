@@ -375,8 +375,20 @@ def _get_reader() -> ShardReader | None:
                     _reader.close()
                 except Exception:
                     pass
-            _reader = ShardReader(FEATURES_MANIFEST)
+            _reader = ShardReader(FEATURES_MANIFEST,
+                                  select=score_bearing_shards)
         return _reader
+
+
+def _unlisted_flood(manifest: dict, st: str) -> list[str]:
+    """Shard files of this state's flood layers that last-good does not list.
+
+    No index describes them, so this goes by da_leads' source names: every
+    flood layer is <state>_hazard_flood*, or <state>_*_flood_hazard when graded.
+    """
+    return [name for name in manifest.get("unlisted") or ()
+            if name.startswith(f"{st}_hazard_flood")
+            or (name.startswith(f"{st}_") and name.endswith("_flood_hazard"))]
 
 
 def _manifest_answers(reader: ShardReader, category: str, st: str,
@@ -396,12 +408,14 @@ def _manifest_answers(reader: ShardReader, category: str, st: str,
     where a clean miss is vouched for (a 'full' trust state), because losing
     one of several statewide layers leaves the rest answering "outside" for
     every address only the lost layer covers. Without it any shard of the
-    category for the state counts, but only while none is missing: last-good
-    can list a shard whose file is gone, and the state's other council shards
-    would then answer "outside" for the addresses only the lost one covers.
-    Any missing shard of the category counts, display-only ones included,
-    rather than a hand-kept list of the ones that score. The national 'au'
-    layers that select_sources admits with every state never count.
+    category for the state counts, but only while none is lost, because the
+    state's other council shards would answer "outside" for the addresses only
+    the lost one covers. Lost is a file that is gone under last-good
+    ("missing"), one that does not open ("unreadable"), or one last-good does
+    not list yet (_unlisted_flood). Any lost shard of the category counts,
+    display-only ones included, rather than a hand-kept list of the ones that
+    score. The national 'au' layers that select_sources admits with every
+    state never count.
     """
     with reader.lock:
         manifest = reader.manifest() or {}
@@ -416,7 +430,9 @@ def _manifest_answers(reader: ShardReader, category: str, st: str,
 
     present = of_this_state("sources")
     if required is None:
-        return bool(present) and not of_this_state("missing")
+        return bool(present) and not (
+            of_this_state("missing") or of_this_state("unreadable")
+            or _unlisted_flood(manifest, st))
     return all(present & set(group) for group in required)
 
 
@@ -870,6 +886,11 @@ def _manifest_shards_token(manifest: dict) -> str:
         digest.update("{}\t{}\t{}\t{}\t{}\n".format(
             name, entry.get("file", ""), entry.get("rows", ""),
             entry.get("bytes", ""), entry.get("build_id", "")).encode())
+    # A flood layer last-good does not list withholds its state. Without this
+    # term the token would be the one from before that layer was published.
+    for st in TRUST:
+        for name in _unlisted_flood(manifest, st):
+            digest.update(f"unlisted\t{name}\n".encode())
     return f"{len(names)}:{digest.hexdigest()}"
 
 

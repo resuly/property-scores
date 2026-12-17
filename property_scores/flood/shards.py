@@ -42,7 +42,8 @@ import logging
 import os
 import re
 import tempfile
-from typing import Any, Iterable, Optional
+import time
+from typing import Any, Callable, Iterable, Optional
 
 # Which index a reader uses, in order (the same rules as da_leads):
 #   1. manifest.json, if it exists. Corrupt raises ManifestError; it never falls
@@ -59,14 +60,15 @@ from typing import Any, Iterable, Optional
 #      Recovery: last-good may go back onto manifest.json ONLY while it still
 #      describes the shard files on disk (same build_id and bytes, none gone,
 #      none unlisted). manifest.json is not checked against the disk, so a
-#      stale copy put there revives the old stamp, and one naming a deleted
-#      shard fails the ATTACH for every layer. load_manifest makes that check
+#      stale copy put there revives the old stamp, and a layer it does not
+#      list reads as one that never existed. load_manifest makes that check
 #      and its warning says which case it is, with the command (temp name in
 #      the same directory, then mv: a plain cp is not atomic for readers).
 # Without a shards/ directory (unit tests, a dev box) a missing manifest still
 # means "no shard layout" and local_overlays' single-file reader runs.
 #
-# Differs from the da_leads copy on purpose: ShardReader's 512MB default, and
+# Differs from the da_leads copy on purpose: ShardReader's 512MB default, its
+# `select` and its handling of a shard that does not open, and
 # _reconcile_with_disk, which da_leads' lookup.py does in its own way.
 DEFAULT_MANIFEST = os.environ.get("FEATURES_MANIFEST",
                                   "/data/features/manifest.json")
@@ -200,7 +202,9 @@ def _reconcile_with_disk(manifest_path: str, manifest: dict) -> dict:
 
     So build_id and bytes are re-read from the files, and entries without a
     file move from "sources" to "missing", where a reader can tell "this state
-    lost a layer" from "this state never had one". When last-good is current
+    lost a layer" from "this state never had one". Shard files the index does
+    not mention (that publish added a source) are named under "unlisted" for
+    the same reason. When last-good is current
     this changes nothing (build.py records exactly these two values), so the
     stamp, and everything cached under it, survives losing manifest.json.
 
@@ -222,6 +226,7 @@ def _reconcile_with_disk(manifest_path: str, manifest: dict) -> dict:
             changed.append(name)
             entry.update(on_disk)
     manifest["missing"] = missing
+    manifest["unlisted"] = _unlisted_shards(manifest_path, manifest)
 
     backup = last_good_path(manifest_path)
     served = (f"features manifest {manifest_path} is missing; serving the last "
@@ -229,7 +234,7 @@ def _reconcile_with_disk(manifest_path: str, manifest: dict) -> dict:
     problems = [f"{what}: {', '.join(sorted(names))}" for what, names in (
         ("rebuilt since", changed),
         ("file gone, layer not served", missing),
-        ("on disk but not listed", _unlisted_shards(manifest_path, manifest)),
+        ("on disk but not listed", manifest["unlisted"]),
     ) if names]
     if problems:
         _log.warning(
@@ -486,6 +491,12 @@ def repeat_params(params: Optional[list], n: int) -> list:
 # A minimal reader, for consumers outside da_leads
 # ---------------------------------------------------------------------------
 
+# A shard that did not open is tried again this often, and at once when its
+# file changes. The error is repeated in the log more slowly than that.
+ATTACH_RETRY_S = 60.0
+ATTACH_ERROR_REPEAT_S = 300.0
+
+
 class ShardReader:
     """Read-only DuckDB over the shards, reopened when the manifest moves.
 
@@ -499,10 +510,17 @@ class ShardReader:
     Not thread-safe by itself: a DuckDBPyConnection is not safe for concurrent
     execute() from several threads (it corrupts the heap, not just the result),
     so `lock` is exposed and `query` takes it.
+
+    `select` picks, from the manifest, the sources this reader will ever query;
+    only those are attached, so a damaged file nobody here reads is no concern.
+    A chosen shard that does not open (damaged, or gone under a live manifest)
+    moves from "sources" to "unreadable" and the others are served. The caller
+    must look there before it reads a miss as "outside".
     """
 
     def __init__(self, manifest_path: str = DEFAULT_MANIFEST,
-                 *, memory_limit: str = "512MB", threads: str = "1"):
+                 *, memory_limit: str = "512MB", threads: str = "1",
+                 select: Optional[Callable[[dict], Iterable[str]]] = None):
         import threading
         self.manifest_path = manifest_path
         self.memory_limit = memory_limit
@@ -511,6 +529,9 @@ class ShardReader:
         self._conn = None
         self._manifest: Optional[dict] = None
         self._stamp = ""
+        self._select = select
+        self._retry_at = 0.0
+        self._failure_logged: tuple[list[str], float] = ([], 0.0)
 
     def manifest(self) -> Optional[dict]:
         self._refresh()
@@ -524,7 +545,8 @@ class ShardReader:
         stamp = manifest_stamp(self.manifest_path)
         if (self._conn is not None and stamp == self._stamp
                 and not missing_shard_returned(
-                    self.manifest_path, (self._manifest or {}).get("missing"))):
+                    self.manifest_path, (self._manifest or {}).get("missing"))
+                and not self._unreadable_due()):
             return
         import duckdb
         manifest = load_manifest(self.manifest_path)
@@ -537,10 +559,50 @@ class ShardReader:
         conn = duckdb.connect(":memory:", config={
             "memory_limit": self.memory_limit, "threads": self.threads})
         conn.execute("LOAD spatial")
-        for _name, stmt in attach_statements(self.manifest_path, manifest):
-            conn.execute(stmt)
+        names = (self._select(manifest) if self._select
+                 else sorted(manifest["sources"]))
+        failed = {}
+        for name in names:
+            build = self._file_build(manifest["sources"][name])
+            try:
+                for _name, stmt in attach_statements(
+                        self.manifest_path, manifest, [name]):
+                    conn.execute(stmt)
+            except Exception as exc:
+                failed[name] = (build, exc)
+        manifest["unreadable"] = {
+            name: {**manifest["sources"].pop(name), "build_id": build}
+            for name, (build, _exc) in failed.items()}
+        self._log_failed(failed)
         self.close()
         self._conn, self._manifest, self._stamp = conn, manifest, stamp
+        self._retry_at = time.monotonic() + ATTACH_RETRY_S
+
+    def _file_build(self, entry: dict) -> str:
+        try:
+            return shard_build_id(shard_path(self.manifest_path, entry))
+        except OSError:
+            return ""
+
+    def _unreadable_due(self) -> bool:
+        """True when a shard that did not open is worth another try."""
+        unreadable = (self._manifest or {}).get("unreadable")
+        return bool(unreadable) and (
+            time.monotonic() >= self._retry_at
+            or any(self._file_build(entry) != entry["build_id"]
+                   for entry in unreadable.values()))
+
+    def _log_failed(self, failed: dict) -> None:
+        names, now = sorted(failed), time.monotonic()
+        logged, at = self._failure_logged
+        if not names or (names == logged and now - at < ATTACH_ERROR_REPEAT_S):
+            return
+        self._failure_logged = (names, now)
+        _log.error(
+            "feature shards listed in %s do not open, their layers are not "
+            "served and scores that need them go to the state services or are "
+            "withheld: %s", self.manifest_path,
+            "; ".join(f"{name}: {failed[name][1]}" for name in names))
 
     def query(self, cols: str, where: str, params: Optional[list] = None, *,
               categories: Optional[Iterable[str]] = None,

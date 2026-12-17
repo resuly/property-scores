@@ -211,6 +211,16 @@ def test_full_trust_flood_needs_every_statewide_layer(monkeypatch):
         assert (res is not None) is answers, names
 
 
+def test_act_flood_needs_its_own_layer(fake_shards_library):
+    """Without act_hazard_flood the territory goes to its state service."""
+    assert lo.check("act", -35.28, 149.13) is None
+
+
+def test_every_full_trust_state_names_its_required_layers():
+    assert set(lo._FLOOD_REQUIRED) == {s for s, v in lo.TRUST.items() if v == "full"}
+    assert all(groups and all(groups) for groups in lo._FLOOD_REQUIRED.values())
+
+
 def test_every_required_flood_source_is_one_the_classifier_scores():
     for st, groups in lo._FLOOD_REQUIRED.items():
         assert lo.TRUST[st] == "full", st

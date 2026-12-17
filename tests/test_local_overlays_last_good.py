@@ -565,6 +565,15 @@ def test_a_silent_sbo_check_withholds_the_score(lib, overlay_only, monkeypatch):
     overlay_only["hit"] = False
     assert flood_score.flood_score(*INSIDE)["score"] == 90
 
+    # Inside LSIO as well: 40 without the SBO, 37 with it.
+    lib.sources["vic_hazard_flood"] = _bake(
+        lib.root, "vic_hazard_flood", "flood", {}, INSIDE)
+    lib.publish()
+    assert flood_score.flood_score(*INSIDE)["score"] == 40
+    overlay_only["hit"] = None
+    out = flood_score.flood_score(*INSIDE)
+    assert (out["score"], out["official_layer"]) == (None, "hit")
+
 
 @pytest.mark.parametrize("state, score", [("TAS", 80), ("SA", None)])
 def test_states_the_library_never_answered_for_are_unchanged(
@@ -653,6 +662,121 @@ def test_a_shard_put_back_is_used_without_a_restart(lib, overlay_only, caplog):
     put_back()
     assert _flood_hit() is True
     assert lo.score_shards_token() == healthy
+
+
+@pytest.mark.parametrize("state, source, elsewhere", [
+    ("qld", "qld_hazard_flood_sunshine_coast", "nsw"),
+    ("nsw", NSW_COUNCIL, "qld"),
+    ("nsw", "nsw_made_up_flood_hazard", "qld"),   # the graded naming
+])
+def test_a_flood_shard_last_good_does_not_list_is_a_lost_layer(
+        lib, overlay_only, monkeypatch, state, source, elsewhere):
+    """Published, last-good not yet copied, then manifest.json lost: the new
+    layer is on disk and no index mentions it. It read 65 where it says 40."""
+    _multi_shard(lib)
+    lib.sources.pop(source, None)
+    lib.publish()
+    old = lo.score_shards_token()
+    lib.sources[source] = _bake(lib.root, source, "flood", {}, INSIDE)
+    _publish(lib.manifest, lib.sources)
+    assert lo.check(state, *INSIDE) is not None
+    new = lo.score_shards_token()
+
+    lib.manifest.unlink()
+    assert lo.check(state, *INSIDE) is None
+    assert lo.check(elsewhere, *INSIDE) is not None, "other states still answer"
+    assert lo.score_shards_token() not in (old, new), (
+        "the old stamp would vouch for scores cached before the new layer")
+    _in_state(monkeypatch, state.upper())
+    assert flood_score.flood_score(*INSIDE)["score"] is None
+
+    lib.publish()
+    assert lo.check(state, *INSIDE) is not None
+    assert lo.score_shards_token() == new
+
+
+def test_an_unlisted_shard_that_scores_nothing_withholds_nothing(lib):
+    """A dam-failure layer has its own category, not the flood one."""
+    token = lo.score_shards_token()
+    for name, category in (("qld_hazard_referable_dam_flood", "referable_dam_flood"),
+                           ("qld_zoning", "zoning")):
+        _bake(lib.root, name, category, {}, INSIDE)
+    lib.manifest.unlink()
+    assert _flood_hit() is True and _fire_hit() is True
+    assert lo.score_shards_token() == token
+
+
+# --- 6b. one shard file is damaged or gone, the index is fine ---------------
+
+def _break(lib, source, how):
+    """Returns the way back. The index is not touched, as on a bad disk."""
+    path = lib.root / "shards" / f"{source}.duckdb"
+    aside = lib.root / f"{source}.aside"
+    os.rename(path, aside)
+    if how == "damaged":
+        path.write_bytes(b"junk" * 5000)
+    _fresh_process()
+    return lambda: os.replace(aside, path)
+
+
+@pytest.mark.parametrize("how", ["damaged", "gone"])
+def test_a_broken_unrelated_shard_takes_no_score_away(lib, caplog, how):
+    lib.sources["nt_zoning"] = _bake(lib.root, "nt_zoning", "zoning", {}, INSIDE)
+    _multi_shard(lib)
+    _break(lib, "nt_zoning", how)
+    assert _flood_hit() is True and _fire_hit() is True
+    assert lo.check("nsw", *INSIDE)["worst"] == "flood"
+    assert not _records(caplog, logging.ERROR)
+
+
+@pytest.mark.parametrize("how", ["damaged", "gone"])
+def test_a_broken_flood_shard_silences_its_own_state_only(
+        lib, overlay_only, monkeypatch, caplog, how):
+    _multi_shard(lib)
+    put_back = _break(lib, NSW_COUNCIL, how)
+    for _ in range(5):
+        assert lo.check("nsw", *INSIDE) is None
+        assert _flood_hit() is True and _fire_hit() is True
+    (record,) = _records(caplog, logging.ERROR)
+    assert NSW_COUNCIL in record.getMessage()
+    _in_state(monkeypatch, "NSW")
+    assert flood_score.flood_score(*INSIDE)["score"] is None
+
+    put_back()
+    assert lo.check("nsw", *INSIDE)["worst"] == "flood", "no restart needed"
+
+
+def test_a_broken_bushfire_shard_sends_that_state_to_its_service(lib):
+    _multi_shard(lib)
+    _break(lib, FIRE, "damaged")
+    assert _fire_hit() is None
+    assert _flood_hit() is True
+
+
+def test_a_shard_that_failed_to_open_is_tried_again(lib, monkeypatch, caplog):
+    """The file was fine (out of descriptors, say), so nothing on disk changes
+    to announce the recovery. The log repeats more slowly than the retry."""
+    clock = {"now": 1000.0}
+    monkeypatch.setattr(shards.time, "monotonic", lambda: clock["now"])
+    real, broken = shards.attach_statements, {"on": True}
+
+    def attach(path, manifest, names=None):
+        if broken["on"] and names == [FLOOD]:
+            return [(FLOOD, "ATTACH '/nowhere/x.duckdb' AS sh_x (READ_ONLY)")]
+        return real(path, manifest, names)
+
+    monkeypatch.setattr(shards, "attach_statements", attach)
+    assert _flood_hit() is None
+    clock["now"] += shards.ATTACH_RETRY_S + 1
+    assert _flood_hit() is None
+    assert len(_records(caplog, logging.ERROR)) == 1
+    clock["now"] += shards.ATTACH_ERROR_REPEAT_S
+    assert _flood_hit() is None
+    assert len(_records(caplog, logging.ERROR)) == 2
+    broken["on"] = False
+    assert _flood_hit() is None, "not reopened on every query"
+    clock["now"] += shards.ATTACH_RETRY_S + 1
+    assert _flood_hit() is True
 
 
 # --- 7. the restore instruction in the log ---------------------------------
@@ -840,6 +964,8 @@ def test_what_each_state_service_may_vouch_for(
 
 def test_a_milder_sa_layer_does_not_cover_for_a_silent_one(
         lib, fire_remote, monkeypatch):
+    monkeypatch.setattr("property_scores.bal_prescreen.bal_prescreen",
+                        lambda *a, **k: {"indicative_bal": "BAL-LOW"})
     _fire_library(lib, monkeypatch, "SA")
     _lose_both(lib)
     monkeypatch.setattr(

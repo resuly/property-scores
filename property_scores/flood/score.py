@@ -189,6 +189,15 @@ def _layer_has_features(url: str, lat: float, lng: float,
     return None
 
 
+def _nsw_remote_where() -> str:
+    from property_scores.flood.local_overlays import _NSW_NOT_FLOOD
+    quoted = ", ".join("'" + c.replace("'", "''") + "'" for c in sorted(_NSW_NOT_FLOOD))
+    return f"LAY_CLASS NOT IN ({quoted})"
+
+
+_NSW_REMOTE_WHERE = _nsw_remote_where()
+
+
 def _overlay_check(state: str, lat: float, lng: float) -> tuple[str | None, list[str], list[str]]:
     """Check ArcGIS overlays. Returns (worst_severity, hit_zones, warnings)."""
     layers = ENDPOINTS.get(state)
@@ -201,7 +210,15 @@ def _overlay_check(state: str, lat: float, lng: float) -> tuple[str | None, list
     severity_rank = {"floodway": 0, "flood": 1, "moderate": 2}
 
     for layer_name, url, severity in layers:
-        where = "CODE_NO = 12" if state == "TAS" else None
+        if state == "TAS":
+            where = "CODE_NO = 12"
+        elif state == "NSW":
+            # Layer 230 also carries the two non-flood SEPP categories the
+            # local library already drops (local_overlays._NSW_NOT_FLOOD); the
+            # fallback must not call those a mapped flood area either.
+            where = _NSW_REMOTE_WHERE
+        else:
+            where = None
         result = _layer_has_features(url, lat, lng, where=where)
 
         if result is None:

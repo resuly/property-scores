@@ -340,3 +340,23 @@ def test_golden_records_the_intended_behaviour():
         assert g["scenarios"][cat]["check"]["hit_zones"] == []
     assert g["classify"]["Area 1"] == ["moderate", "Area 1"]
     assert g["scenarios"]["Area 1"]["check"]["worst"] == "flood"
+
+
+def test_remote_fallback_excludes_the_non_flood_categories(monkeypatch):
+    """Library down: layer 230 is counted remotely and must skip the two
+    non-flood categories, or a Transitional Land point is called a mapped
+    flood area (review 2026-12-18)."""
+    from property_scores.flood import local_overlays as lo
+    seen: list = []
+
+    def _fake(url, lat, lng, *, where=None, timeout=None):
+        seen.append(where)
+        return False
+
+    monkeypatch.setattr(fs, "_layer_has_features", _fake)
+    worst, hits, warnings = fs._overlay_check("NSW", -33.9, 150.8)
+    assert (worst, hits, warnings) == (None, [], [])
+    assert len(seen) == 1 and seen[0]
+    for cat in lo._NSW_NOT_FLOOD:
+        assert "'" + cat + "'" in seen[0]
+    assert seen[0].startswith("LAY_CLASS NOT IN (")

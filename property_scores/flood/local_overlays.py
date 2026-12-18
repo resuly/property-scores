@@ -79,6 +79,29 @@ _NSW_CATEGORY_KIND = {
     "Flood Prone and Major Creeks Land": "moderate",
 }
 
+# Not flood controls at all, so the row is display-only (no hit, no zone).
+# BOTH model versions (Bo, 2026-12-18; v1 since the customer notice): the
+# default ("moderate") read them as an official flood hit, a wrong value.
+#   Transitional Land                SEPP (Precincts - Western Parkland City)
+#                                    2021 s 3.2: growth-centre land not yet
+#                                    fully planned
+#   Cultural Heritage Landscape Area SEPP (Precincts - Central River City) 2021
+#                                    Part 3.7 s 3.32: Rouse Hill House setting
+_NSW_NOT_FLOOD = frozenset({"Transitional Land", "Cultural Heritage Landscape Area"})
+
+# Score model v2 only (Bo, 2026-12-18); v1 keeps the table and default above.
+#   Area 1                           Forbes LEP 2013 cl 7.9 (Amendment 14 renamed
+#                                    "Area A"): high flood risk land where no
+#                                    dwelling may be built. "flood", the 1% AEP /
+#                                    FPA class, not floodway: the map is a
+#                                    subdivision control, not a hydraulic
+#                                    floodway, and every Area 1 point found also
+#                                    sits in a Flood Planning Area polygon.
+# Other categories (e.g. "Land Identified in Section 3.27") are unchanged.
+_NSW_CATEGORY_KIND_V2: dict[str, str] = {
+    "Area 1": "flood",
+}
+
 
 # --- reg-09: graded flood hazard (ARR/AIDR combined depth x velocity) -------
 # Council flood studies classify the 1% AEP floodplain into H1..H6 by combined
@@ -261,7 +284,12 @@ def _classify(source: str, props: dict) -> tuple[str, str] | None:
         return "flood", props.get("category") or "Brisbane 1% AEP flood (FAM)"
     if source == "nsw_hazard_flood":
         cat = (props.get("category") or "").strip()
-        kind = _NSW_CATEGORY_KIND.get(cat, "moderate")
+        if cat in _NSW_NOT_FLOOD:
+            return None  # not a flood control: visible, not score-bearing
+        if model_version.at_least("v2") and cat in _NSW_CATEGORY_KIND_V2:
+            kind = _NSW_CATEGORY_KIND_V2[cat]
+        else:
+            kind = _NSW_CATEGORY_KIND.get(cat, "moderate")
         return kind, cat or "NSW SEPP flood extent"
     return None
 

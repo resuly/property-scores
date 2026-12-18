@@ -1,5 +1,37 @@
 # 本对话改动说明
 
+## 2026-12-18 NSW 两类非洪水用地在 v1 也不再算洪水命中（v1、v2 都生效）
+
+- 接上一条：Transitional Land、Cultural Heritage Landscape Area 从 v2 专属改为两版都生效
+  （`_NSW_NOT_FLOOD`）。Forbes Area 1 仍只在 v2 写成 flood，v1 保持默认 moderate。
+- v1 改前改后（生产分片 12,300 个多边形逐个取点重放）：只有这两类的 42 个点变化，
+  从「moderate，命中 1 区」变为「无官方命中」；其余 12,258 个点输出逐字节相同。
+  按调查报告，现行 G-NAF 地址 4 个、地块代表点 6 个落在区内，Foundit 已查地块 0 个。
+- 测试：v1 golden 只重录了这两类相关的条目，其余条目与 7f4bdc4 生成的逐字节相同。
+- 上线前须 Bo 批准通知信；调查报告的读法是最贴近合同 8.4（当天 changelog、1 个工作日内书面通知），条款归属由 Bo 定。
+
+## 2026-12-18 NSW 州洪水图层：两类非洪水用地不再算洪水命中，Forbes Area 1 写明为 flood（仅 v2）
+
+### 问题
+
+`nsw_hazard_flood`（Planning Portal Flood Planning Map 第 230 层）里没列在 `_NSW_CATEGORY_KIND`
+的类别一律按 moderate 计分。其中 Transitional Land（SEPP Western Parkland City 2021 s 3.2，
+增长区过渡地，30 块）和 Cultural Heritage Landscape Area（SEPP Central River City 2021 s 3.32，
+Rouse Hill House 文化遗产景观区，12 块）根本不是洪水图，却被算成「有官方洪水命中」。
+Forbes LEP 2013 cl 7.9 的 Area 1（高风险洪水地）也是靠默认值落到 moderate。
+
+### 改法
+
+- 新增 `_NSW_CATEGORY_KIND_V2`，只在 `model_version.at_least("v2")` 时查：两类非洪水用地返回
+  None（不进 worst、不进 hit_zones、不加区数罚分），Area 1 为 `flood`（不升 floodway）。
+- 同一点有别的洪水图层时照那个图层计分；Area 1 点都同时落在 Flood Planning Area，分数不变。
+- v1（Foundit）不动：映射、默认值、文字都和改前一样。Section 3.27 等其他类别两版都不动。
+- 远端回退（`ENDPOINTS["NSW"]` 第 230 层，只在本地库不可用时走）仍只数要素个数、不分类别，
+  这次没改。
+- 测试：`tests/test_flood_nsw_nonflood_categories.py`，夹具取自生产分片真实行；
+  v1 与改前（7f4bdc4）生成的 `tests/fixtures/nsw_nonflood_v1_golden.json` 逐字节相同。
+- 部署：代码哈希进 stamp，两个实例下次重启都会换戳、缓存重算一次；v1 数值不变。
+
 ## 2026-12-17 图层清单丢失时改读 last-good，不再静默转远程（v1、v2 都生效）
 
 ### 问题

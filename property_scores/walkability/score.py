@@ -611,6 +611,32 @@ def _stream_status(rows: list, filename: str) -> str:
     return "unavailable"
 
 
+def _poi_order_key(pois_full: list):
+    """Total order for the merged (source id, row) stream.
+
+    Distance is rounded to whole metres first, the precision `options` and
+    `distance_m` are published at, then ties break on name, the source's place
+    in the merge order, category, longitude and latitude. Without that the
+    database's row order for equal distances decided which of two same-named
+    sites came first, and two requests for one address disagreed. The key only
+    orders rows: no distance or score is computed from it.
+    """
+    source_rank: dict[str, int] = {}
+    for source_id, _row in pois_full:
+        source_rank.setdefault(source_id, len(source_rank))
+
+    def _num(v):
+        return (v is None, v if v is not None else 0.0)
+
+    def key(item):
+        source_id, row = item
+        poi_cat, dist_m, plng, plat, pname = row[:5]
+        name = (pname or poi_cat or "")
+        return (round(dist_m), name.lower().strip(), name,
+                source_rank[source_id], poi_cat or "", _num(plng), _num(plat))
+    return key
+
+
 def walkability_score(lat: float, lng: float, radius_m: int = 1500,
                       *, source: str | None = None) -> dict:
     """Compute walkability score for a coordinate.
@@ -704,7 +730,15 @@ def walkability_score(lat: float, lng: float, radius_m: int = 1500,
     # The merged stream is several distance-sorted lists appended together
     # (Overture, GTFS, OSM ...). Options are filled in iteration order and
     # capped, so sort once or a far Overture park crowds out a 0 m OSM park.
-    items = (sorted(pois_full, key=lambda p: p[1][1]) if detailed
+    # The sort key is total, so two requests for one address list tied
+    # facilities in the same order (see _poi_order_key).
+    # v2 only: Foundit is pinned to v1, and re-ordering ties there changes
+    # which of several equidistant places a capped `options` list shows
+    # (tests/test_walkability_v1_frozen.py), so v1 keeps the distance-only sort.
+    _stable_ties = model_version.at_least("v2")
+    items = (sorted(pois_full, key=(_poi_order_key(pois_full) if _stable_ties
+                                    else lambda p: p[1][1]))
+             if detailed
              else [("custom_overture_places", (c, d, None, None, None))
                    for c, d in pois])
     seen_names: dict[str, set] = {}
@@ -722,7 +756,18 @@ def walkability_score(lat: float, lng: float, radius_m: int = 1500,
                 unique_facilities.add(
                     (facility, "trail") if source_id == "osm_named_trails"
                     else (facility, round(plng, 5), round(plat, 5)))
-            if matched not in nearest or dist_m < nearest[matched]:
+            # v2: `nearest` stays the raw minimum, so scores and distance_m
+            # do not move, while the named nearest facility is the first row
+            # in sort order, which is also options[0] (the order key rounds
+            # the distance). v1 keeps the strict raw-distance comparison.
+            if _stable_ties:
+                _new_nearest = matched not in nearest
+                if not _new_nearest and dist_m < nearest[matched]:
+                    nearest[matched] = dist_m
+            else:
+                _new_nearest = (matched not in nearest
+                                or dist_m < nearest[matched])
+            if _new_nearest:
                 nearest[matched] = dist_m
                 if plng is not None:
                     nearest_detail[matched] = {

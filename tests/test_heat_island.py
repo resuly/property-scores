@@ -417,6 +417,28 @@ def test_mosaic_manifest_is_the_only_vintage_truth(monkeypatch, tmp_path):
     assert out["stat"] == "median"
 
 
+def test_a_mosaic_swap_is_not_answered_from_the_old_mosaics_cache(
+        monkeypatch, tmp_path):
+    active = tmp_path / "current"
+    monkeypatch.setattr(hs, "_ACTIVE_MOSAIC_DIR", str(active))
+    _stub_inputs(monkeypatch)
+    temps = {"value": 35.0}
+    monkeypatch.setattr(hs, "_modis_lst", lambda lat, lng: {
+        "point_lst_c": temps["value"], "area_lst_c": 34.0,
+        "uhi_delta_c": 0.0, "night_lst_c": 15.0, "samples": 1})
+    assert hs.heat_island_score(*PARK)["modis_lst_c"] == 35.0
+
+    (tmp_path / "release").mkdir()
+    active.symlink_to(tmp_path / "release")
+    temps["value"] = 30.0
+    swapped = hs.heat_island_score(*PARK)
+    assert (swapped["modis_lst_c"], swapped.get("cached")) == (30.0, None)
+
+    active.unlink()
+    temps["value"] = 35.0
+    assert hs.heat_island_score(*PARK)["modis_lst_c"] == 35.0
+
+
 def test_per_tile_build_evidence_stays_out_of_the_score_payload(monkeypatch,
                                                                 tmp_path):
     import json

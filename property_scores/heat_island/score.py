@@ -586,7 +586,7 @@ def _score_from_components(temp_score: float, uhi_penalty: float,
 # Main scoring function
 # ---------------------------------------------------------------------------
 
-_cache: OrderedDict[tuple[float, float], tuple[dict, float]] = OrderedDict()
+_cache: OrderedDict[tuple, tuple[dict, float]] = OrderedDict()
 _CACHE_MAX = 2000
 _CACHE_TTL = 3600
 
@@ -630,7 +630,10 @@ def heat_island_score(lat: float, lng: float) -> dict:
     no UHI term. The local building-density and greenspace factors are always
     measured at the true address, on both paths.
     """
-    key = _cache_key(lat, lng)
+    # The active mosaic is part of the key: /version moves the moment the
+    # mosaic is swapped, and a result read from the previous one must not be
+    # handed out under the new stamp (DA Leads would keep it for 31 days).
+    key = (*_cache_key(lat, lng), _resolve_mosaic_paths()[2])
     now = _time.time()
     if key in _cache:
         cached, ts = _cache[key]

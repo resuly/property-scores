@@ -65,6 +65,16 @@ READ_ATTEMPTS = 6
 # Without these a stalled connection blocks the build for ever instead of
 # failing into the retry (seen 2026-12-22 on h30v12).
 GDAL_HTTP = {"GDAL_HTTP_TIMEOUT": "60", "GDAL_HTTP_CONNECTTIMEOUT": "15"}
+
+
+def _gdal_env(url):
+    """GDAL remembers a failed URL and answers retries from that memory;
+    switching its cache off for this host makes every retry a real request."""
+    m = re.match(r"https?://[^/]+/", url)
+    return {**GDAL_HTTP,
+            **({"CPL_VSIL_CURL_NON_CACHED": f"/vsicurl/{m[0]}"} if m else {})}
+
+
 VALID_DN_MIN = 7500   # MODIS LST 有效 DN 下限(< 此为 fill / 无效低值)
 SCALE = 0.02          # DN -> Kelvin
 NODATA = -9999.0
@@ -197,8 +207,8 @@ def read_lst_c(href):
         if attempt:
             time.sleep(min(2 ** attempt, 30))
         try:
-            with rasterio.Env(**GDAL_HTTP), \
-                    rasterio.open(sign(href, refresh=attempt > 1)) as ds:
+            url = sign(href, refresh=attempt > 1)
+            with rasterio.Env(**_gdal_env(url)), rasterio.open(url) as ds:
                 raw = ds.read(1)
                 meta = (ds.crs, ds.transform, ds.width, ds.height)
         except Exception as e:
@@ -348,6 +358,9 @@ def publish_release(stage_dir, release_id, activate=True):
         raise RuntimeError(
             f"refusing to replace non-symlink active path: {ACTIVE_LINK}")
 
+    # mkdtemp makes 0700; the service may run as another user, and an
+    # unreadable mosaic reads as "no coverage" for the whole country.
+    os.chmod(stage_dir, 0o755)
     os.replace(stage_dir, final_dir)
     if not activate:
         print(f"built {final_dir}, not activated (partial run)")

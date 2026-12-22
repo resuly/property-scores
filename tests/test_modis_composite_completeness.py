@@ -5,6 +5,7 @@ Melbourne and Adelaide used 21 of 26 composites and the Perth tile 13 of 26.
 """
 import json
 import shutil
+import subprocess
 import sys
 
 import numpy as np
@@ -131,12 +132,69 @@ def test_a_transient_read_failure_is_retried_not_dropped(world, monkeypatch):
     assert meta["tiles"]["h29v12"]["day_composites"] == 26
 
 
-def test_a_partial_test_run_is_not_activated(world, monkeypatch):
+@pytest.mark.parametrize("partial", [["--max-composites", "3"],
+                                     ["--tiles", "29,12"]])
+def test_a_partial_test_run_is_not_activated(world, monkeypatch, partial):
     tmp_path, _ = world
-    monkeypatch.setattr(sys, "argv",
-                        ["x", "--seasons", "2023", "--max-composites", "3"])
+    monkeypatch.setattr(sys, "argv", ["x", "--seasons", "2023", *partial])
     d.main()
     assert not _active(tmp_path).exists()
+
+
+def test_a_published_release_is_readable_by_other_users(world):
+    tmp_path, _ = world
+    d.main()
+    assert _active(tmp_path).resolve().stat().st_mode & 0o755 == 0o755
+
+
+_SERVER = """
+import http.server, pathlib, sys
+body = pathlib.Path(sys.argv[1]).read_bytes()
+up, status = pathlib.Path(sys.argv[2]), int(sys.argv[3])
+class H(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        if not up.exists():
+            return self.send_error(status)
+        self.send_response(200)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        if self.command == "GET":
+            self.wfile.write(body)
+    do_HEAD = do_GET
+    def log_message(self, *a): pass
+srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H)
+print(srv.server_port, flush=True)
+srv.serve_forever()
+"""
+
+
+@pytest.mark.parametrize("status", [403, 404, 429, 500, 503])
+def test_an_http_error_is_really_requested_again(monkeypatch, tmp_path, status):
+    """GDAL used to answer the retries from its own memory of the failure."""
+    _write_cog(tmp_path / "a.tif", _dn(30))
+    up = tmp_path / "up"
+    monkeypatch.setattr(d, "sign", lambda href, refresh=False: href)
+    # The server recovers while the first retry is waiting.
+    monkeypatch.setattr(d.time, "sleep", lambda s: up.touch())
+    # A separate process: rasterio holds the GIL while it waits for a reply.
+    srv = subprocess.Popen(
+        [sys.executable, "-c", _SERVER, str(tmp_path / "a.tif"), str(up), str(status)],
+        stdout=subprocess.PIPE, text=True)
+    try:
+        port = int(srv.stdout.readline())
+        arr, _ = d.read_lst_c(f"http://127.0.0.1:{port}/a.tif")
+    finally:
+        srv.kill()
+        srv.wait()
+    assert arr[0, 0] == pytest.approx(30, abs=0.02)
+
+
+def test_the_aggregate_is_the_median_and_ignores_fill(monkeypatch):
+    values = {"a": 10.0, "b": 11.0, "c": 30.0, "d": np.nan}
+    monkeypatch.setattr(d, "read_lst_c", lambda h: (
+        np.full((1, 1), values[h], dtype="float32"), "meta"))
+    out = d.agg_stack(list("abcd"), None, workers=1, stat="median")
+    assert float(np.asarray(out[0]).ravel()[0]) == 11.0
 
 
 def test_count_gate_names_the_short_tile():

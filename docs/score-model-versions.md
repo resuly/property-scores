@@ -35,6 +35,29 @@ The selected version is a score-stamp component (`/version` ->
   wrong-value fix, customer notice before release). They were v2 only first,
   see the 2026-12-18 v2 section. Forbes "Area 1" stays v2 only; in v1 it keeps
   the `moderate` default.
+- **State LiDAR answers kept on disk** (defect fix, customer notice on the
+  release day). Outside the baked 5 m grid, HAND comes from a live state
+  elevation service (NSW, QLD, VIC, TAS, WA) and falls back to DEM-H when the
+  service does not answer, so the same address could move between the two.
+  `flood/lidar_store.py` keeps the first real answer per scored coordinate in
+  `DATA_DIR/lidar_hand_store.sqlite`, with its source, service and date. Both
+  services share DATA_DIR, so v1 and v2 use the same row.
+  - An elevation is reused for 180 days, an explicit "nothing here" for 30.
+    After that the next request asks again. If that fails, or the service now
+    says "nothing here" for a point it once measured, the stored elevation stays.
+  - A failure is never stored. ArcGIS sends errors as HTTP 200 with an `error`
+    body; the old reader took that for "no contours" (VIC) or "not LiDAR" (QLD).
+  - A point first scored while the service is down still gets DEM-H until the
+    first successful read, so it can change once.
+  - QLD "is this a LiDAR capture" is asked per point, not per ~500 m cell, so
+    the answer no longer depends on which neighbour was scored first.
+  - Corrupt file, full disk, locks: see the module docstring. None fails a score.
+  - Changing `_hand_from_elev`, the ring or a service in `lidar.py` means
+    bumping `lidar_store._KEY_VERSION`, or old heights stay in use.
+  - Tests: `tests/test_lidar_store.py`. For a point with no stored answer, v1
+    payloads and request URLs equal `tests/fixtures/lidar_store/v1_golden.json`
+    (recorded from cd5c067, not re-recorded) byte for byte. The steps that
+    differ once an answer is stored are listed in the test.
 
 ## v2 changes (flood, 2026-11-05)
 
@@ -146,28 +169,6 @@ Tests: `tests/test_flood_nsw_nonflood_categories.py`, on real rows of the
 production shard. v1 must equal `tests/fixtures/nsw_nonflood_v1_golden.json`
 byte for byte (recorded from 7f4bdc4; the v1 change re-recorded only the two
 non-flood categories' entries).
-
-## v2 changes (state LiDAR answers kept on disk, 2026-12-22)
-
-Outside the baked 5 m grid, HAND comes from a live state elevation service
-(NSW, QLD, VIC, TAS, WA) and falls back to DEM-H when the service does not
-answer, so the same address could move between the two. In v2,
-`flood/lidar_store.py` keeps the first real answer per scored coordinate in
-`data/lidar_hand_store.sqlite`, with its source, service and date.
-
-- An elevation is reused for 180 days, an explicit "nothing here" for 30. After
-  that the next request asks again; if that fails, the stored answer stays.
-- A failure is never stored. ArcGIS sends errors as HTTP 200 with an `error`
-  body; v1 reads that as "no contours" (VIC) or "not LiDAR" (QLD).
-- A point first scored while the service is down still gets DEM-H until the
-  first successful read, so it can change once.
-- v1 is unchanged and still moves with the service. Changing it needs the
-  customer notice.
-- Changing `_hand_from_elev`, the ring or a service in `lidar.py` means bumping
-  `lidar_store._KEY_VERSION`, or v2 keeps heights made by the old rule.
-
-Tests: `tests/test_lidar_store.py`. v1 payloads and request URLs must equal
-`tests/fixtures/lidar_store/v1_golden.json`, recorded from cd5c067.
 
 ## Deploying
 

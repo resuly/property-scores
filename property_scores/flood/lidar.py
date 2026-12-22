@@ -24,17 +24,13 @@ shape as VIC). Confidence is interval-driven, so only genuine <=1.5 m (VIC
 metro LiDAR) reads as survey-grade 'high'; everything else is 'medium'.
 
 HAND samples a 300 m / 16-point ring, so ONE fetch per ~500 m cell (an
-exportImage window, or one contour envelope query) feeds the whole ring and is
-cached process-wide; the 17 samples reuse it and adjacent addresses share it.
-Everything degrades to None on timeout / failure / outside coverage, so the
-caller falls back to the local DEM-H 30 m instead of blocking. Fetches use a
-tight timeout (some services drop requests under load) and a failed cell is
-negatively cached for a short TTL.
+exportImage window, or one contour envelope query) feeds the whole ring.
 
-This reader forgets what it read when the process restarts and cannot tell "the
-service has no data here" from "the service failed". Score model v1 keeps it
-as is. v2 goes through `lidar_store`, which shares the endpoints and windows
-below but keeps each answer on disk.
+This module holds the services, the request windows and the two samplers.
+`lidar_store` does the reading: it tells "no data here" from "the service
+failed", and keeps each answer on disk. Fetches use a tight timeout (some
+services drop requests under load), and a failed cell is asked again only after
+a short TTL.
 """
 
 import json
@@ -42,7 +38,6 @@ import logging
 import math
 import re
 import threading
-import time
 import urllib.parse
 import urllib.request
 from collections import OrderedDict
@@ -93,9 +88,6 @@ _UA = "property-scores-flood/1.0 (+https://limontech.net)"
 # QLD mosaic items whose name marks SRTM fill rather than a LiDAR capture.
 _SRTM_RE = re.compile(r"srtm|_dem[_-]?h|1sec", re.I)
 
-_WIN_CACHE: "OrderedDict[tuple, tuple]" = OrderedDict()  # key -> (bytes|None, ts)
-_CAT_CACHE: "OrderedDict[tuple, bool]" = OrderedDict()   # key -> is_lidar
-_CTR_CACHE: "OrderedDict[tuple, tuple]" = OrderedDict()  # key -> (verts|None, ts)
 _LOCK = threading.Lock()
 
 
@@ -135,38 +127,6 @@ def _qld_identify_url(lat, lng) -> str:
         "maxItemCount": 5, "f": "json"})
 
 
-def _qld_is_lidar(lat, lng) -> bool:
-    """QLD only: is the point covered by a real LiDAR capture (not SRTM fill)?
-
-    The QldDem mosaic serves its highest-resolution item, so the point reads
-    from LiDAR whenever any non-SRTM capture covers it. One identify per ~500 m
-    cell, cached, tells us whether to trust the window as survey-grade.
-    """
-    key = _cell(lat, lng)
-    with _LOCK:
-        if key in _CAT_CACHE:
-            _CAT_CACHE.move_to_end(key)
-            return _CAT_CACHE[key]
-    url = _qld_identify_url(lat, lng)
-    raw = _http(url)
-    is_lidar = False
-    if raw:
-        try:
-            d = json.loads(raw)
-            v = d.get("value")
-            if v not in (None, "", "NoData"):
-                feats = ((d.get("catalogItems") or {}).get("features")) or []
-                names = []
-                for f in feats:
-                    a = f.get("attributes", {}) or {}
-                    names.append(str(a.get("Name") or a.get("name") or ""))
-                is_lidar = any(n and not _SRTM_RE.search(n) for n in names)
-        except Exception as e:
-            logger.debug("QLD catalog parse failed: %s", e)
-    _lru_put(_CAT_CACHE, key, is_lidar)
-    return is_lidar
-
-
 def _window_url(lat, lng, state) -> str:
     ci, cj = _cell(lat, lng)
     lat0, lat1 = ci * _CELL_DEG, (ci + 1) * _CELL_DEG
@@ -182,23 +142,6 @@ def _window_url(lat, lng, state) -> str:
         "size": f"{ncol},{nrow}", "format": "tiff", "pixelType": "F32",
         "noData": "-9999", "interpolation": "RSP_BilinearInterpolation",
         "f": "image"})
-
-
-def _window_bytes(lat, lng, state):
-    """One exportImage GeoTIFF window covering the point's ~500 m cell + ring
-    margin, at 5 m px. Cached per cell (positive forever, negative for a TTL)."""
-    key = (state,) + _cell(lat, lng)
-    now = time.time()
-    with _LOCK:
-        if key in _WIN_CACHE:
-            payload, ts = _WIN_CACHE[key]
-            if payload is not None or (now - ts) < _NEG_TTL:
-                _WIN_CACHE.move_to_end(key)
-                return payload
-    url = _window_url(lat, lng, state)
-    raw = _http(url)
-    _lru_put(_WIN_CACHE, key, (raw, now))
-    return raw
 
 
 class Window:
@@ -253,40 +196,6 @@ def _contour_url(lat, lng, state) -> str:
         "resultRecordCount": 2000, "f": "json"})
 
 
-def _contour_verts(lat, lng, state):
-    """Contour vertices [(lat, lng, alt), ...] in the point's cell + margin, from
-    the state's open iso-line service. Cached per cell (positive / negative TTL)."""
-    key = (state,) + _cell(lat, lng)
-    now = time.time()
-    with _LOCK:
-        if key in _CTR_CACHE:
-            payload, ts = _CTR_CACHE[key]
-            if payload is not None or (now - ts) < _NEG_TTL:
-                _CTR_CACHE.move_to_end(key)
-                return payload
-    field = _CONTOUR[state]["field"]
-    url = _contour_url(lat, lng, state)
-    raw = _http(url)
-    verts = None
-    if raw:
-        try:
-            d = json.loads(raw)
-            verts = []
-            for f in d.get("features", []):
-                a = (f.get("attributes") or {}).get(field)
-                if a is None:
-                    continue
-                a = float(a)
-                for path in (f.get("geometry") or {}).get("paths", []):
-                    for x, y in path:
-                        verts.append((y, x, a))
-        except Exception as e:
-            logger.debug("contour parse failed: %s", e)
-            verts = None
-    _lru_put(_CTR_CACHE, key, (verts, now))
-    return verts
-
-
 class ContourWindow:
     """VIC/TAS elevation from open contour iso-lines: IDW over the contour
     vertices in the cell gives a point value, the local drainage is just the
@@ -330,31 +239,3 @@ class ContourWindow:
 
     def close(self):
         self._v = None
-
-
-def open_window(lat, lng, state):
-    """A point+ring elevation window for the state, or None outside coverage /
-    on fetch failure / (QLD) SRTM fill / (contour) too coarse to beat DEM-H.
-
-    Duck-typed result exposes elev(lat,lng), close(), source, uncertain_thresh."""
-    if state in _RASTER:
-        if state == "QLD" and not _qld_is_lidar(lat, lng):
-            return None
-        raw = _window_bytes(lat, lng, state)
-        if not raw:
-            return None
-        try:
-            return Window(raw)
-        except Exception as e:
-            logger.debug("LiDAR window open failed: %s", e)
-            return None
-    if state in _CONTOUR:
-        verts = _contour_verts(lat, lng, state)
-        # Need enough vertices spanning >=2 contour levels to interpolate.
-        if not verts or len({v[2] for v in verts}) < 2 or len(verts) < 20:
-            return None
-        win = ContourWindow(verts)
-        if win.step is None or win.step > _CONTOUR_MAX_STEP:
-            return None  # too coarse (e.g. WA 10 m) — no gain over DEM-H
-        return win
-    return None

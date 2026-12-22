@@ -1,10 +1,10 @@
-"""Score model v2: remember the state LiDAR answer for each scored point.
+"""Remember the state LiDAR answer for each scored point, in both score models.
 
-`lidar.py` reads state elevation services live, and a point falls back to the
-30 m DEM-H whenever the service is slow or down. The same address then moved
-between two elevation sources from one request to the next (flood score 5 <-> 7,
-hand_m by up to 55 m). Here the first real answer is kept on disk, and later
-requests use it whether or not the service is up.
+`lidar.py` describes state elevation services that are read live, and a point
+falls back to the 30 m DEM-H whenever the service is slow or down. The same
+address then moved between two elevation sources from one request to the next
+(flood score 5 <-> 7, hand_m by up to 55 m). Here the first real answer is kept
+on disk, and later requests use it whether or not the service is up.
 
 Every remote read ends in exactly one of three outcomes:
 
@@ -16,31 +16,45 @@ Every remote read ends in exactly one of three outcomes:
 
 Refresh: a stored answer is used without a remote call until it is
 HAND_REFRESH_S / NO_DATA_REFRESH_S old. After that the next request asks again;
-a real answer replaces the row, a failure keeps the old one in use. To force a
-refresh, delete the row (or the file: it only holds re-readable answers).
+a new elevation replaces the row. A failure keeps the old one in use, and so
+does a no_data: a survey does not un-measure a point, while a half-working
+service does answer with an empty list. To force a refresh, delete the row (or the
+file: it only holds re-readable answers) and restart both services.
 
 The key is the scored coordinate at 5 decimals (about 1 m), not a lot id: HAND
 is a height at a point, so on a sloping lot one point's value is wrong for
-another. An address resolves to the same coordinate each time.
+another. An address resolves to the same coordinate each time. The key carries
+no model version: the v1 and v2 services share DATA_DIR, so both read one row.
 
-The file is a result_cache SQLite file, shared by the workers and kept across
-restarts. v1 never opens it.
+Storage faults never fail a score and never invent a value:
+
+  concurrent writers  SQLite locks. Each call opens its own connection, so no
+                      process holds a stale snapshot, a stuck transaction or a
+                      handle on a file that has been replaced.
+  corrupt file        moved to `<file>.corrupt` under a lock, and a new one is
+                      started. Answers this process has used are written
+                      back; the rest are read again on demand.
+  disk full, locked,  the answer is kept in this process and written on its
+  read-only           next use. Logged as an error.
 """
 from __future__ import annotations
 
+import fcntl
 import json
 import logging
+import os
+import sqlite3
 import time
 from collections import OrderedDict
 from datetime import datetime, timezone
 
-from property_scores.common import result_cache
 from property_scores.common.config import data_path
 from property_scores.flood import lidar
 
 logger = logging.getLogger(__name__)
 
 STORE_DB = str(data_path("lidar_hand_store.sqlite"))
+_BUSY_S = 2.0
 
 # Bump when _hand_from_elev, the ring or a service in lidar.py changes meaning:
 # stored heights were computed with the old rule.
@@ -50,9 +64,12 @@ _DAY = 86400.0
 HAND_REFRESH_S = 180 * _DAY    # terrain surveys are republished rarely
 NO_DATA_REFRESH_S = 30 * _DAY  # new captures do get added
 
-# One fetch per ~500 m cell feeds neighbouring points, as in lidar.py.
+# One fetch per ~500 m cell feeds neighbouring points.
 _READ_TTL = _DAY
 _READS: OrderedDict[tuple, tuple] = OrderedDict()  # key -> (payload, ts)
+
+# The last answers this process used, for when the disk has lost them.
+_MEM: OrderedDict[str, dict] = OrderedDict()
 
 
 class RemoteFailed(Exception):
@@ -147,7 +164,7 @@ def _load_verts(lat: float, lng: float, state: str) -> list:
 
 def _open(lat: float, lng: float, state: str):
     """A window, or None when the service answered that it has nothing usable.
-    Same acceptance rules as lidar.open_window; raises RemoteFailed."""
+    Raises RemoteFailed."""
     cell = (state,) + lidar._cell(lat, lng)
     if state in lidar._RASTER:
         # Asked per point, not per cell: a capture edge can cross a cell, and
@@ -183,12 +200,103 @@ def _service(state: str) -> str:
         else lidar._CONTOUR[state]["url"]
 
 
+def _replace_corrupt_file(reason: Exception) -> None:
+    with open(STORE_DB + ".lock", "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        try:
+            c = sqlite3.connect(STORE_DB, timeout=_BUSY_S)
+            try:
+                if c.execute("PRAGMA quick_check(1)").fetchone()[0] == "ok":
+                    return  # another process has already replaced it
+            finally:
+                c.close()
+        except sqlite3.OperationalError:
+            raise  # locked or unreadable is not proof of corruption
+        except sqlite3.DatabaseError:
+            pass
+        logger.error("LiDAR store is corrupt (%s): moved to %s.corrupt, "
+                     "starting a new one", reason, STORE_DB)
+        # A leftover rollback journal would be replayed into the new file.
+        if os.path.exists(STORE_DB + "-journal"):
+            os.replace(STORE_DB + "-journal", STORE_DB + ".corrupt-journal")
+        os.replace(STORE_DB, STORE_DB + ".corrupt")
+
+
+def _db(work):
+    """work(connection) in one transaction on a connection of its own."""
+    for last_try in (False, True):
+        try:
+            c = sqlite3.connect(STORE_DB, timeout=_BUSY_S)
+            try:
+                with c:
+                    c.execute(
+                        "CREATE TABLE IF NOT EXISTS answers (k TEXT PRIMARY KEY, "
+                        "status TEXT NOT NULL, v TEXT NOT NULL)")
+                    return work(c)
+            finally:
+                c.close()
+        except sqlite3.OperationalError:
+            raise
+        except sqlite3.DatabaseError as e:
+            if last_try:
+                raise
+            _replace_corrupt_file(e)
+
+
+def _select(c, key: str) -> dict | None:
+    got = c.execute("SELECT v FROM answers WHERE k = ?", (key,)).fetchone()
+    if got is None:
+        return None
+    try:
+        row = json.loads(got[0])
+        float(row["fetched_ts"])
+        if row["status"] == "hand":
+            float(row["hand"]["hand_m"])
+        elif row["hand"] is not None:
+            return None
+        return row
+    except (ValueError, KeyError, TypeError):
+        return None
+
+
+def _save(key: str, row: dict) -> dict:
+    """Write the row and return what is stored now. A no_data never overwrites
+    an elevation, whether an expired one or one another worker just wrote."""
+    def work(c):
+        c.execute(
+            "INSERT INTO answers (k, status, v) VALUES (?, ?, ?) "
+            "ON CONFLICT(k) DO UPDATE SET status = excluded.status, "
+            "v = excluded.v WHERE excluded.status = 'hand' "
+            "OR answers.status = 'no_data'", (key, row["status"], json.dumps(row)))
+        return _select(c, key)
+    try:
+        row = _db(work) or row
+    except (sqlite3.Error, OSError) as e:
+        logger.error("LiDAR store write failed, answer kept in memory: %s", e)
+    lidar._lru_put(_MEM, key, row)
+    return row
+
+
+def _stored(key: str) -> dict | None:
+    with lidar._LOCK:
+        kept = _MEM.get(key)
+    try:
+        row = _db(lambda c: _select(c, key))
+    except (sqlite3.Error, OSError) as e:
+        logger.error("LiDAR store read failed: %s", e)
+        return kept
+    if row is None:
+        return _save(key, kept) if kept else None
+    lidar._lru_put(_MEM, key, row)
+    return row
+
+
 def hand(lat: float, lng: float, state: str, hand_from_elev) -> dict | None:
     """HAND from the state's open LiDAR, or None to fall back to DEM-H."""
     if not lidar.covered(state):
         return None
     key = f"{_KEY_VERSION}:{state}:{lat:.5f},{lng:.5f}"
-    row = result_cache.get(STORE_DB, key, ttl=float("inf"))
+    row = _stored(key)
     if row is not None:
         limit = HAND_REFRESH_S if row["status"] == "hand" else NO_DATA_REFRESH_S
         if time.time() - row["fetched_ts"] < limit:
@@ -196,11 +304,13 @@ def hand(lat: float, lng: float, state: str, hand_from_elev) -> dict | None:
     try:
         h = _ask_remote(lat, lng, state, hand_from_elev)
     except Exception as e:  # RemoteFailed, or a bug: neither is "no data"
+        # Another worker may have got through while this one was waiting.
+        row = row or _stored(key)
         logger.warning("LiDAR read failed for %s, %s: %s", state,
                        "using stored answer" if row else "nothing stored", e)
         return row["hand"] if row else None
     now = time.time()
-    result_cache.put(STORE_DB, key, {
+    return _save(key, {
         "status": "no_data" if h is None else "hand",
         "hand": h,
         "source": h["source"] if h else None,
@@ -208,5 +318,4 @@ def hand(lat: float, lng: float, state: str, hand_from_elev) -> dict | None:
         "fetched_ts": now,
         "fetched_at": datetime.fromtimestamp(now, timezone.utc).isoformat(
             timespec="seconds"),
-    })
-    return h
+    })["hand"]

@@ -144,12 +144,13 @@ class _FakeWindow:
         self.closed = True
 
 
-def test_hand_local_prefers_lidar(monkeypatch):
+def test_hand_local_prefers_lidar(monkeypatch, tmp_path):
     win = _FakeWindow(-33.8, 151.0, 8.0, 6.0)
     monkeypatch.setattr(_score, "_hand_local_proxy", lambda la, ln: {"hand_m": 99})
-    import property_scores.flood.lidar as _lidar
-    monkeypatch.setattr(_lidar, "covered", lambda s: s in ("NSW", "QLD"))
-    monkeypatch.setattr(_lidar, "open_window", lambda la, ln, st: win)
+    from property_scores.flood import lidar_store as _store
+    monkeypatch.setattr(_store, "STORE_DB", str(tmp_path / "s.sqlite"))
+    monkeypatch.setattr(_store, "_MEM", type(_store._MEM)())
+    monkeypatch.setattr(_store, "_open", lambda la, ln, st: win)
     h = _hand_local(-33.8, 151.0, "NSW")
     assert h["source"] == "lidar_5m" and h["hand_m"] == 6.0
     assert win.closed is True  # window handle always released
@@ -175,11 +176,12 @@ def test_contour_window_idw_interpolates_between_levels():
     assert 13.0 < mid < 17.0
 
 
-def test_hand_local_falls_back_to_demh(monkeypatch):
+def test_hand_local_falls_back_to_demh(monkeypatch, tmp_path):
     # LiDAR unavailable (timeout / SRTM fill) -> DEM-H 30 m, medium confidence.
-    import property_scores.flood.lidar as _lidar
-    monkeypatch.setattr(_lidar, "covered", lambda s: s in ("NSW", "QLD"))
-    monkeypatch.setattr(_lidar, "open_window", lambda la, ln, st: None)
+    from property_scores.flood import lidar_store as _store
+    monkeypatch.setattr(_store, "STORE_DB", str(tmp_path / "s.sqlite"))
+    monkeypatch.setattr(_store, "_MEM", type(_store._MEM)())
+    monkeypatch.setattr(_store, "_open", lambda la, ln, st: None)
     from property_scores.common import terrain
     monkeypatch.setattr(terrain, "available", lambda: True)
     monkeypatch.setattr(terrain, "elevation", _bowl(-33.8, 151.0, 8.0, 6.0))

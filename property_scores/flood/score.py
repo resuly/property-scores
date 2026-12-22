@@ -594,27 +594,14 @@ def _hand_local(lat: float, lng: float, state: str | None = None) -> dict | None
     #    gap the baked VRT doesn't cover yet (e.g. captures after the 2015 mosaic).
     if state:
         try:
-            from property_scores.common import model_version
-            from property_scores.flood import lidar
-            if model_version.at_least("v2"):
-                # v2 keeps each remote answer on disk, so an outage cannot
-                # swap this point between LiDAR and DEM-H.
-                from property_scores.flood import lidar_store
-                h = lidar_store.hand(lat, lng, state, _hand_from_elev)
-                if h is not None:
-                    return h
-            elif lidar.covered(state):
-                win = lidar.open_window(lat, lng, state)
-                if win is not None:
-                    try:
-                        h = _hand_from_elev(lat, lng, win.elev,
-                                            win.source, win.uncertain_thresh)
-                    finally:
-                        win.close()
-                    if h is not None:
-                        return h
+            # Both score models: each remote answer is kept on disk, so an
+            # outage cannot swap this point between LiDAR and DEM-H.
+            from property_scores.flood import lidar_store
+            h = lidar_store.hand(lat, lng, state, _hand_from_elev)
+            if h is not None:
+                return h
         except Exception as e:
-            logger.debug("LiDAR HAND failed, falling back: %s", e)
+            logger.warning("LiDAR HAND failed, falling back: %s", e)
 
     # 2. Local DEM-H 30 m
     try:

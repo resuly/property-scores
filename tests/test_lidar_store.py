@@ -1,15 +1,19 @@
-"""State LiDAR answers are kept on disk in score model v2, and v1 is unchanged.
+"""State LiDAR answers are kept on disk, in score models v1 and v2 alike.
 
 Fixtures in fixtures/lidar_store are real response bodies fetched once on
 2026-12-22 through the URLs lidar.py builds (public city-centre points). The
 two *_error.json bodies are what ArcGIS sends for a failed request: HTTP 200.
-`v1_golden.json` was recorded by running this file against origin/master
-cd5c067, before the store existed: LIDAR_V1_RECORD=<path> pytest <this file>.
+
+`v1_golden.json` is the v1 output of origin/master cd5c067, before the store
+existed, and is not re-recorded: it says what v1 answers when a point has no
+stored answer. What the store changes is written out in
+test_only_the_outage_steps_differ_from_the_code_before_the_store.
 """
 from __future__ import annotations
 
 import gzip
 import json
+import multiprocessing
 import os
 import sqlite3
 from pathlib import Path
@@ -23,10 +27,7 @@ from property_scores.common import lidar_local, model_version, terrain
 from property_scores.flood import lidar, local_overlays, study_depth
 from property_scores.flood import score as fs
 
-try:
-    from property_scores.flood import lidar_store as store
-except ImportError:  # recording the golden on the code before the store
-    store = None
+from property_scores.flood import lidar_store as store
 
 FIX = Path(__file__).parent / "fixtures" / "lidar_store"
 GOLDEN = FIX / "v1_golden.json"
@@ -95,18 +96,15 @@ class Remote:
 
 def restart():
     """What a worker restart does: every in-memory cache is gone."""
-    for name in ("_WIN_CACHE", "_CAT_CACHE", "_CTR_CACHE"):
-        getattr(lidar, name).clear()
-    if store:
-        store._READS.clear()
+    store._READS.clear()
+    store._MEM.clear()
 
 
 @pytest.fixture
 def remote(monkeypatch, tmp_path):
     r = Remote()
     monkeypatch.setattr(lidar, "_http", r.http)
-    if store:
-        monkeypatch.setattr(store, "STORE_DB", str(tmp_path / "store.sqlite"))
+    monkeypatch.setattr(store, "STORE_DB", str(tmp_path / "store.sqlite"))
     restart()
     monkeypatch.setattr(lidar_local, "available", lambda: False)
     # DEM-H reads a sloped 30 m surface that disagrees with every LiDAR read.
@@ -125,9 +123,9 @@ def remote(monkeypatch, tmp_path):
     restart()
 
 
-@pytest.fixture
-def v2(monkeypatch, remote):
-    monkeypatch.setenv(model_version.ENV_VAR, "v2")
+@pytest.fixture(params=["v1", "v2"])
+def model(monkeypatch, remote, request):
+    monkeypatch.setenv(model_version.ENV_VAR, request.param)
     return remote
 
 
@@ -142,27 +140,36 @@ def _rows():
     if not os.path.exists(store.STORE_DB):
         return []
     with sqlite3.connect(store.STORE_DB) as c:
-        return [json.loads(v) for (v,) in c.execute("SELECT v FROM cache")]
+        return [json.loads(v) for (v,) in c.execute("SELECT v FROM answers")]
 
 
 def _age(days):
     """Make every stored answer `days` old."""
     with sqlite3.connect(store.STORE_DB) as c:
-        for k, v in c.execute("SELECT k, v FROM cache").fetchall():
+        for k, v in c.execute("SELECT k, v FROM answers").fetchall():
             row = json.loads(v)
             row["fetched_ts"] -= days * 86400
-            c.execute("UPDATE cache SET v = ? WHERE k = ?", (json.dumps(row), k))
+            c.execute("UPDATE answers SET v = ? WHERE k = ?", (json.dumps(row), k))
 
 
-# --- v1 ---------------------------------------------------------------------
+# --- v1 against the code before the store -----------------------------------
 
-def _v1_run(remote):
-    """Full v1 payloads, and the exact URLs asked, through up / down / errors."""
+GOLD = json.loads(GOLDEN.read_text())
+
+
+def _walk(remote, forget):
+    """The golden's steps: full payloads and the exact URLs asked. With
+    `forget`, a restart also empties the store, as if the point were new."""
     urls, inner = [], lidar._http
 
     def spy(url):
         urls.append(url)
         return inner(url)
+
+    def step_restart():
+        restart()
+        if forget and os.path.exists(store.STORE_DB):
+            os.remove(store.STORE_DB)
 
     lidar._http = spy
     out = {}
@@ -170,19 +177,19 @@ def _v1_run(remote):
         for name, p in POINTS.items():
             steps = {}
             remote.healthy()
-            restart()
+            step_restart()
             steps["up"] = _score(p)
             remote.down()
             steps["down_same_process"] = _score(p)
-            restart()
+            step_restart()
             steps["down_after_restart"] = _score(p)
             remote.all_answer(VIC_ERROR if name == "VIC" else NSW_ERROR)
-            restart()
+            step_restart()
             steps["error_body"] = _score(p)
             out[name] = steps
         remote.healthy()
         remote.body(lidar._RASTER["QLD"] + "/identify", QLD_SRTM)
-        restart()
+        step_restart()
         out["QLD"]["srtm"] = _score(QLD)
     finally:
         lidar._http = inner
@@ -191,24 +198,37 @@ def _v1_run(remote):
 
 
 @pytest.mark.parametrize("env", [None, "v1"])
-def test_v1_payload_and_requests_equal_the_code_before_the_store(
-        remote, monkeypatch, env):
+def test_a_point_never_seen_scores_as_before_the_store(remote, monkeypatch, env):
+    """Every field, its name and order, and every request, byte for byte."""
     if env is None:
         monkeypatch.delenv(model_version.ENV_VAR, raising=False)
     else:
         monkeypatch.setenv(model_version.ENV_VAR, env)
-    got = json.dumps(_v1_run(remote), indent=1)
-    if os.environ.get("LIDAR_V1_RECORD"):
-        Path(os.environ["LIDAR_V1_RECORD"]).write_text(got)
-        return
-    assert got == GOLDEN.read_text()
-    assert not os.path.exists(store.STORE_DB), "v1 must not open the store"
+    assert json.dumps(_walk(remote, forget=True), indent=1) == GOLDEN.read_text()
+
+
+def test_only_the_outage_steps_differ_from_the_code_before_the_store(
+        remote, monkeypatch):
+    monkeypatch.setenv(model_version.ENV_VAR, "v1")
+    got = _walk(remote, forget=False)
+    want = json.loads(GOLDEN.read_text())
+    for name in POINTS:
+        up = want[name]["up"]
+        # Service down after a restart: was DEM-H, now the answer already read.
+        want[name]["down_after_restart"] = up
+        # Error page sent as HTTP 200: same.
+        want[name]["error_body"] = up
+    # QLD catalogue stops naming a LiDAR capture for a point already read.
+    want["QLD"]["srtm"] = want["QLD"]["up"]
+    # One read per point, then nothing is asked again.
+    want["urls"] = list(dict.fromkeys(want["urls"]))
+    assert got == want
 
 
 def test_v1_golden_really_reads_lidar_and_really_flips():
     """Guards the golden itself: were every step dem_relief, a broken v1 LiDAR
     path would still match it."""
-    g = json.loads(GOLDEN.read_text())
+    g = GOLD
     want = {"NSW": "lidar_5m", "VIC": "lidar_contour_1m", "QLD": "lidar_5m"}
     for name, src in want.items():
         assert g[name]["up"]["hand"]["source"] == src
@@ -217,25 +237,25 @@ def test_v1_golden_really_reads_lidar_and_really_flips():
             g[name]["down_after_restart"]["hand"]["hand_m"]
 
 
-# --- v2 ---------------------------------------------------------------------
+# --- both models --------------------------------------------------------------------
 
 @pytest.mark.parametrize("name", list(POINTS))
-def test_v2_same_payload_after_the_service_goes_down(v2, name):
+def test_same_payload_after_the_service_goes_down(model, name):
     p = POINTS[name]
-    v2.healthy()
+    model.healthy()
     first = _score(p)
     assert first["hand"]["source"].startswith("lidar_")
     # The value kept is the one the live reader gives.
-    assert first["hand"] == json.loads(GOLDEN.read_text())[name]["up"]["hand"]
-    v2.down()
+    assert first["hand"] == GOLD[name]["up"]["hand"]
+    model.down()
     restart()
-    v2.calls = 0
+    model.calls = 0
     assert _score(p) == first
-    assert v2.calls == 0  # a fresh stored answer needs no request
+    assert model.calls == 0  # a fresh stored answer needs no request
 
 
-def test_v2_records_source_service_and_date(v2):
-    v2.healthy()
+def test_records_source_service_and_date(model):
+    model.healthy()
     _score(VIC)
     (row,) = _rows()
     assert row["status"] == "hand"
@@ -257,18 +277,18 @@ FAILURES = {
 
 
 @pytest.mark.parametrize("case", list(FAILURES))
-def test_v2_failure_is_not_stored_and_recovers(v2, monkeypatch, case):
+def test_failure_is_not_stored_and_recovers(model, monkeypatch, case):
     p, raw = FAILURES[case]
-    v2.all_answer(raw)
+    model.all_answer(raw)
     assert _score(p)["hand"]["source"] == "dem_relief"
     assert _rows() == []
     # Within the short memory of the failure the service is not hammered.
-    v2.calls = 0
+    model.calls = 0
     _score(p)
-    assert v2.calls == 0
+    assert model.calls == 0
     # After it, the next request gets and keeps the real answer.
     monkeypatch.setattr(lidar, "_NEG_TTL", 0.0)
-    v2.healthy()
+    model.healthy()
     assert _score(p)["hand"]["source"].startswith("lidar_")
     assert [r["status"] for r in _rows()] == ["hand"]
 
@@ -282,52 +302,212 @@ NO_DATA = {
 
 
 @pytest.mark.parametrize("case", list(NO_DATA))
-def test_v2_explicit_no_data_is_stored_and_rechecked_sooner(v2, case):
+def test_explicit_no_data_is_stored_and_rechecked_sooner(model, case):
     p, prefix, raw = NO_DATA[case]
-    v2.healthy()
-    v2.body(prefix, raw)
+    model.healthy()
+    model.body(prefix, raw)
     first = _score(p)
     assert first["hand"]["source"] == "dem_relief"
     assert [r["status"] for r in _rows()] == ["no_data"]
-    v2.healthy()
+    model.healthy()
     restart()
-    v2.calls = 0
-    assert _score(p) == first and v2.calls == 0
+    model.calls = 0
+    assert _score(p) == first and model.calls == 0
     _age(31)
     assert _score(p)["hand"]["source"].startswith("lidar_")
     assert [r["status"] for r in _rows()] == ["hand"]
 
 
-def test_v2_refresh_after_180_days(v2):
-    v2.healthy()
+def test_refresh_after_180_days(model):
+    model.healthy()
     first = _score(QLD)
-    v2.body(lidar._RASTER["QLD"] + "/exportImage",
+    model.body(lidar._RASTER["QLD"] + "/exportImage",
             _tif(QLD[1], QLD[2], lambda r, c: 10.0 + 0.2 * c))
     restart()
     _age(179)
     assert _score(QLD) == first
     # Due, but the service is down: the old answer stays, and stays due.
     _age(2)
-    v2.down()
+    model.down()
     restart()
     assert _score(QLD) == first
     # Due and the service answers: the new survey replaces it.
-    v2.healthy()
-    v2.body(lidar._RASTER["QLD"] + "/exportImage",
+    model.healthy()
+    model.body(lidar._RASTER["QLD"] + "/exportImage",
             _tif(QLD[1], QLD[2], lambda r, c: 10.0 + 0.2 * c))
     restart()
     assert _score(QLD)["hand"]["hand_m"] > first["hand"]["hand_m"]
 
 
-def test_v2_still_scores_when_the_store_cannot_be_opened(v2, monkeypatch, tmp_path):
+def test_still_scores_when_the_store_cannot_be_opened(model, monkeypatch, tmp_path):
     monkeypatch.setattr(store, "STORE_DB", str(tmp_path / "absent" / "x.sqlite"))
-    v2.healthy()
+    model.healthy()
     assert _score(NSW)["hand"]["source"] == "lidar_5m"
 
 
-def test_v2_baked_grid_still_comes_first(v2, monkeypatch):
+def test_baked_grid_still_comes_first(model, monkeypatch):
     monkeypatch.setattr(lidar_local, "available", lambda: True)
     monkeypatch.setattr(lidar_local, "elevation", lambda la, ln: 12.0)
-    v2.healthy()
+    model.healthy()
     assert _score(NSW)["hand"]["source"] == "lidar_5m_local"
-    assert v2.calls == 0 and _rows() == []
+    assert model.calls == 0 and _rows() == []
+
+
+# --- one store for two services ----------------------------------------------
+
+def test_v1_and_v2_use_the_same_stored_answer(remote, monkeypatch):
+    remote.healthy()
+    for first, second, p in (("v1", "v2", NSW), ("v2", "v1", VIC)):
+        remote.healthy()
+        monkeypatch.setenv(model_version.ENV_VAR, first)
+        a = _score(p)["hand"]
+        remote.down()
+        restart()
+        monkeypatch.setenv(model_version.ENV_VAR, second)
+        assert _score(p)["hand"] == a
+        assert a["source"].startswith("lidar_")
+    assert len(_rows()) == 2
+
+
+def _row(status="hand", hand_m=3.0, ts=None):
+    return {"status": status, "source": None, "service": "x",
+            "hand": {"hand_m": hand_m, "source": "lidar_5m"}
+            if status == "hand" else None,
+            "fetched_ts": 1.0 if ts is None else ts}
+
+
+def _writer(db, who, n, start):
+    store.STORE_DB = db
+    store._BUSY_S *= 15  # a loaded test machine must not run out of patience
+    start.wait()
+    for i in range(n):
+        store._save(f"{who}:{i}", _row(hand_m=i))
+        store._save("shared", _row(hand_m=7.0))
+        assert store._stored("shared")["hand"]["hand_m"] == 7.0
+
+
+def test_processes_writing_at_once_lose_nothing(remote):
+    ctx = multiprocessing.get_context("spawn")
+    start = ctx.Event()
+    ps = [ctx.Process(target=_writer, args=(store.STORE_DB, w, 60, start))
+          for w in range(4)]
+    for p in ps:
+        p.start()
+    start.set()
+    for p in ps:
+        p.join(120)
+    assert [p.exitcode for p in ps] == [0] * 4
+    assert len(_rows()) == 4 * 60 + 1
+
+
+def test_no_data_from_one_worker_does_not_replace_another_workers_elevation(remote):
+    store._save("k", _row())
+    assert store._save("k", _row("no_data"))["status"] == "hand"
+    assert [r["status"] for r in _rows()] == ["hand"]
+
+
+def test_a_worker_whose_read_fails_uses_what_another_stored_meanwhile(
+        model, monkeypatch):
+    model.healthy()
+    _score(NSW)
+    (row,), key = _rows(), f"h1:NSW:{NSW[1]:.5f},{NSW[2]:.5f}"
+    os.remove(store.STORE_DB)
+    restart()
+
+    def slow_failure(url):
+        store._save(key, row)
+        store._MEM.clear()  # and None: a timeout
+
+    monkeypatch.setattr(lidar, "_http", slow_failure)
+    assert _score(NSW)["hand"] == row["hand"]
+
+
+# --- expiry, corruption, full disk ---------------------------------------------
+
+def test_expired_elevation_survives_an_empty_answer(model):
+    """A half-working service answers with an empty list, not an error."""
+    model.healthy()
+    first = _score(VIC)
+    _age(400)
+    model.body(lidar._CONTOUR["VIC"]["url"], b'{"features": []}')
+    restart()
+    assert _score(VIC) == first
+    assert [r["status"] for r in _rows()] == ["hand"]
+
+
+def _garbage(path):
+    path.write_bytes(b"this is not a database" * 500)
+
+
+def _cut(path):
+    path.write_bytes(path.read_bytes()[:5000])
+
+
+def _scramble(path):
+    raw = bytearray(path.read_bytes())
+    raw[4096:] = b"\xa5" * (len(raw) - 4096)
+    path.write_bytes(bytes(raw))
+
+
+@pytest.mark.parametrize("damage", [_garbage, _cut, _scramble])
+def test_corrupt_file_is_replaced_and_used_answers_return(model, damage):
+    model.healthy()
+    first = _score(NSW)
+    path = Path(store.STORE_DB)
+    damage(path)
+    # Same process, service down: its own copy answers and is written back.
+    model.down()
+    assert _score(NSW) == first
+    assert [r["status"] for r in _rows()] == ["hand"]
+    assert Path(store.STORE_DB + ".corrupt").exists()
+    # New process, service up: read again and stored in the new file.
+    damage(path)
+    restart()
+    model.healthy()
+    assert _score(NSW) == first
+    assert [r["status"] for r in _rows()] == ["hand"]
+
+
+def test_a_locked_file_is_not_taken_for_a_corrupt_one(model, monkeypatch):
+    monkeypatch.setattr(store, "_BUSY_S", 0.05)
+    model.healthy()
+    first = _score(NSW)
+    with sqlite3.connect(store.STORE_DB, isolation_level=None) as c:
+        c.execute("BEGIN EXCLUSIVE")
+        model.down()
+        assert _score(NSW) == first
+        c.execute("ROLLBACK")
+    assert not Path(store.STORE_DB + ".corrupt").exists()
+    assert len(_rows()) == 1
+
+
+def test_unreadable_row_is_read_again(model):
+    model.healthy()
+    first = _score(NSW)
+    for bad in ("{", "[]", '{"status": "hand", "hand": null, "fetched_ts": 9e12}'):
+        with sqlite3.connect(store.STORE_DB) as c:
+            c.execute("UPDATE answers SET v = ?", (bad,))
+        restart()
+        assert _score(NSW) == first
+        assert _rows()[0]["hand"] == first["hand"]
+
+
+def test_full_disk_keeps_the_answer_and_writes_it_later(model, monkeypatch):
+    real = sqlite3.connect
+    monkeypatch.setattr(store, "_BUSY_S", 0.05)
+
+    def full(*a, **k):
+        c = real(*a, **k)
+        c.execute("PRAGMA max_page_count = 1")  # SQLITE_FULL from SQLite itself
+        return c
+
+    monkeypatch.setattr(store.sqlite3, "connect", full)
+    model.healthy()
+    first = _score(NSW)
+    assert first["hand"]["source"] == "lidar_5m"
+    model.down()
+    store._READS.clear()
+    assert _score(NSW) == first
+    monkeypatch.setattr(store.sqlite3, "connect", real)
+    assert _score(NSW) == first
+    assert [r["status"] for r in _rows()] == ["hand"]

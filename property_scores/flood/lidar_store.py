@@ -73,6 +73,9 @@ NO_DATA_FIRST_S = _DAY
 NO_DATA_CONFIRMED = 3          # reads, each a refresh apart, that all found nothing
 NO_DATA_REFRESH_S = 30 * _DAY  # new captures do get added
 
+# Pages of one contour query. The densest cell seen needs 2.
+_MAX_PAGES = 20
+
 # One fetch per ~500 m cell feeds neighbouring points.
 _READ_TTL = _DAY
 _READS: OrderedDict[tuple, tuple] = OrderedDict()  # key -> (payload, ts)
@@ -159,11 +162,27 @@ def _load_window(lat: float, lng: float, state: str) -> bytes:
 
 
 def _load_verts(lat: float, lng: float, state: str) -> list:
-    d = _fetch_json(lidar._contour_url(lat, lng, state))
+    """Every contour in the cell. The service cuts a long list off and says so
+    in `exceededTransferLimit`; a list with a missing part is not an answer."""
+    url = lidar._contour_url(lat, lng, state)
     field = lidar._CONTOUR[state]["field"]
+    features = []
+    for _ in range(_MAX_PAGES):
+        d = _fetch_json(f"{url}&resultOffset={len(features)}" if features
+                        else url)
+        page = d.get("features")
+        if not isinstance(page, list):
+            raise RemoteFailed("contour answer has no feature list")
+        features += page
+        if not d.get("exceededTransferLimit"):
+            break
+        if not page:
+            raise RemoteFailed("service says there is more but sends nothing")
+    else:
+        raise RemoteFailed(f"contours not complete after {_MAX_PAGES} pages")
     try:
         return [(y, x, float(f["attributes"][field]))
-                for f in d["features"]
+                for f in features
                 if (f.get("attributes") or {}).get(field) is not None
                 for path in (f.get("geometry") or {}).get("paths", [])
                 for x, y in path]

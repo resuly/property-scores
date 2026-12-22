@@ -372,6 +372,81 @@ def test_workers_asking_at_the_same_moment_count_as_one_no_data(model, monkeypat
 
 # --- what a stored value stands for --------------------------------------------
 
+def _contours(alts, more=None):
+    d = {"features": [
+        {"attributes": {"altitude": a},
+         "geometry": {"paths": [[[VIC[2] + dx / 1e4, VIC[1] + (a - 20) / 1e4]
+                                 for dx in range(-5, 6)]]}} for a in alts]}
+    if more is not None:
+        d["exceededTransferLimit"] = more
+    return json.dumps(d).encode()
+
+
+def _pages(monkeypatch, *pages):
+    """Answers by resultOffset, one feature list after the other."""
+    asked = []
+
+    def http(url):
+        offset = int(url.partition("&resultOffset=")[2] or 0)
+        asked.append(offset)
+        at = 0
+        for raw in pages:
+            if at == offset:
+                return raw
+            at += len(json.loads(raw)["features"]) if raw else 0
+        raise AssertionError(f"offset {offset} is not a page start")
+
+    monkeypatch.setattr(lidar, "_http", http)
+    return asked
+
+
+def test_a_cut_off_contour_list_is_read_to_the_end(model, monkeypatch):
+    # The low ground, and so the drainage level, is only on the last page.
+    asked = _pages(monkeypatch, _contours([20, 21, 22], True),
+                   _contours([19, 18], True), _contours([17, 16, 15], False))
+    got = _score(VIC)["hand"]
+    assert asked == [0, 3, 5]
+    whole = lidar.ContourWindow(json_verts([20, 21, 22, 19, 18, 17, 16, 15]))
+    want = fs._hand_from_elev(VIC[1], VIC[2], whole.elev, whole.source,
+                              whole.uncertain_thresh)
+    assert got == want
+    first_page = lidar.ContourWindow(json_verts([20, 21, 22]))
+    assert got["hand_m"] != fs._hand_from_elev(
+        VIC[1], VIC[2], first_page.elev, first_page.source,
+        first_page.uncertain_thresh)["hand_m"]
+
+
+def json_verts(alts):
+    return [(y, x, float(f["attributes"]["altitude"]))
+            for f in json.loads(_contours(alts))["features"]
+            for path in f["geometry"]["paths"] for x, y in path]
+
+
+@pytest.mark.parametrize("last", [None, VIC_ERROR, b'{"features": [], '
+                                  b'"exceededTransferLimit": true}'])
+def test_part_of_a_contour_list_is_not_an_answer(model, monkeypatch, last):
+    if last is not None and b"features" not in last:
+        inner = {0: _contours([20, 21, 22], True), 3: last}
+        monkeypatch.setattr(lidar, "_http", lambda url: inner[
+            int(url.partition("&resultOffset=")[2] or 0)])
+    else:
+        _pages(monkeypatch, _contours([20, 21, 22], True), last)
+    assert _score(VIC)["hand"]["source"] == "dem_relief"
+    assert _rows() == []
+
+
+def test_a_service_that_never_stops_paging_is_given_up_on(model, monkeypatch):
+    calls = []
+
+    def http(url):
+        calls.append(url)
+        return _contours([20, 21, 22], True)
+
+    monkeypatch.setattr(lidar, "_http", http)
+    assert _score(VIC)["hand"]["source"] == "dem_relief"
+    assert len(calls) == store._MAX_PAGES and _rows() == []
+
+
 def test_points_ten_metres_apart_keep_their_own_values(model):
     """Same cell, one shared window, two heights and two rows."""
     a, b = QLD, (QLD[0], QLD[1], QLD[2] + 0.0001)

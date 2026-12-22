@@ -46,6 +46,8 @@ The selected version is a score-stamp component (`/version` ->
     for 1 day, and for 30 days once three reads agree. After that the next
     request asks again. If that fails, or the service now says "nothing here"
     for a point it once measured, the stored elevation stays.
+  - Contours are read to the last page before they are kept. The old reader
+    took the first 2,000 and ignored `exceededTransferLimit` (seen in VIC).
   - To clear a wrong value: stop BOTH services, delete the row, start both.
     Restarting one at a time does not work: a process that has used the value
     writes it back. Or UPDATE the row's `v` with the right value, no restart.

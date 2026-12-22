@@ -106,6 +106,11 @@ def _resolve_mosaic_paths() -> tuple[str, str, str]:
     return _DAY_VRT, _NIGHT_VRT, _MOSAIC_METADATA
 
 
+# Per-tile build evidence stays in the manifest file (and the artefact stamp);
+# it is not part of the score payload, which the paid API passes through.
+_MOSAIC_AUDIT_KEYS = frozenset({"tiles", "periods"})
+
+
 def _mosaic_vintage(metadata_path: str | None = None) -> dict:
     """Machine-readable vintage, never inferred from a file mtime.
 
@@ -155,7 +160,9 @@ def _mosaic_vintage(metadata_path: str | None = None) -> dict:
                 raise ValueError("incomplete manifest")
             if raw["release_id"] != os.path.basename(release_dir):
                 raise ValueError("manifest release does not match active directory")
-            out = {"status": "verified", **raw}
+            out = {"status": "verified", **{
+                key: value for key, value in raw.items()
+                if key not in _MOSAIC_AUDIT_KEYS}}
         except (OSError, ValueError, TypeError, json.JSONDecodeError):
             out = {
                 "status": "unverified",

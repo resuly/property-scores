@@ -1,7 +1,10 @@
 """下载澳洲夏季 MODIS 11A2 LST(Day+Night)建本地 mosaic, 供 heat_island 本地采样。
 
 对每个覆盖澳洲的 MODIS sinusoidal tile, 取多个夏季 8-day composite 的
-LST_Day_1km / LST_Night_1km, mask 无效像元, 跨 composite 求均值转 °C。
+LST_Day_1km / LST_Night_1km, mask 无效像元, 跨 composite 求中位数转 °C。
+期数不全不出图: 目录缺期、或某期重试后仍读不下来, 整次构建报错停下, 不发布;
+每块 tile 用了几期写进 manifest 的 tiles 字段。(2026-07-02 的首版读失败只打印
+一行就跳过, 墨尔本/阿德莱德那块只用了 26 期里的 21 期, 珀斯只用了 13 期。)
 每次刷新都在独立 generation 目录构建完整 day/night tiles、VRT 与 manifest，
 验证后只原子切换 data/global/modis_lst_current 这一个 symlink。
 
@@ -17,24 +20,29 @@ sample() 会自动把 lat/lng 重投影到栅格的 sinusoidal CRS, 所以无需
 """
 import argparse
 import calendar
+import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import tempfile
+import threading
 import time
 import uuid
 import warnings
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
+from urllib.parse import urlsplit
 
 import numpy as np
 import rasterio
 import requests
 
 PC_STAC = "https://planetarycomputer.microsoft.com/api/stac/v1"
-PC_SIGN = "https://planetarycomputer.microsoft.com/api/sas/v1/sign"
+COLLECTION = "modis-11A2-061"
+PC_TOKEN = "https://planetarycomputer.microsoft.com/api/sas/v1/token"
 RELEASES_DIR = "data/global/modis_lst_releases"
 ACTIVE_LINK = "data/global/modis_lst_current"
 TILES_DIRNAME = "tiles"
@@ -42,13 +50,37 @@ DAY_VRT_NAME = "modis_lst_day.vrt"
 NIGHT_VRT_NAME = "modis_lst_night.vrt"
 METADATA_NAME = "modis_lst_metadata.json"
 AU_BBOX = [112, -44, 154, -9]
+# The 24 sinusoidal tiles the production mosaic covers. STAC's bbox test also
+# returns the odd sub-Antarctic tile (h23v15 in 2024-25, Aqua only); those are
+# ignored, while a missing member of this set stops the build.
+AU_TILES = frozenset(
+    [(27, 11), (27, 12)]
+    + [(28, v) for v in (10, 11, 12, 13)]
+    + [(29, v) for v in (9, 10, 11, 12, 13)]
+    + [(30, v) for v in (9, 10, 11, 12)]
+    + [(31, v) for v in (9, 10, 11, 12)]
+    + [(32, v) for v in (9, 10, 11)]
+    + [(33, v) for v in (9, 10)])
+READ_ATTEMPTS = 6
+# Without these a stalled connection blocks the build for ever instead of
+# failing into the retry (seen 2026-12-22 on h30v12).
+GDAL_HTTP = {"GDAL_HTTP_TIMEOUT": "60", "GDAL_HTTP_CONNECTTIMEOUT": "15"}
 VALID_DN_MIN = 7500   # MODIS LST 有效 DN 下限(< 此为 fill / 无效低值)
 SCALE = 0.02          # DN -> Kelvin
 NODATA = -9999.0
 
+# Sea pixels have no reading in any composite. Module level, because
+# warnings.catch_warnings is not safe across the tile threads.
+warnings.filterwarnings("ignore", "All-NaN slice|Mean of empty slice", RuntimeWarning)
+
 SESSION = requests.Session()
 SESSION.headers.update({"User-Agent": "limon-heat-local/1.0"})
-_sign_cache: dict[str, tuple[str, float]] = {}
+_token_lock = threading.Lock()
+_tokens: dict[str, tuple[str, float]] = {}  # "account/container" -> (SAS, time)
+
+
+class IncompleteCompositesError(RuntimeError):
+    """A tile would have been aggregated from fewer composites than it should."""
 
 
 def season_datetime_range(year: int) -> str:
@@ -57,12 +89,59 @@ def season_datetime_range(year: int) -> str:
     return f"{year}-12-01/{year + 1}-02-{february_last_day:02d}"
 
 
+def period_key(item_id: str) -> str:
+    """'MOD11A2.A2023329.h29v12.061.…' -> 'MOD11A2.A2023329'."""
+    return ".".join(item_id.split(".")[:2])
+
+
+def expected_periods(seasons) -> set[str]:
+    """Every Terra and Aqua 8-day composite that overlaps the given summers.
+
+    Composites start on day-of-year 1, 9, ... 361. Worked out from the calendar
+    rather than from what the catalogue returned, so a composite the catalogue
+    drops for every tile at once is still noticed. 26 per summer.
+    """
+    out = set()
+    for year in seasons:
+        start = date(year, 12, 1)
+        end = date(year + 1, 2, calendar.monthrange(year + 1, 2)[1])
+        for y in (year, year + 1):
+            for doy in range(1, 362, 8):
+                first = date(y, 1, 1) + timedelta(days=doy - 1)
+                last = min(first + timedelta(days=7), date(y, 12, 31))
+                if first <= end and last >= start:
+                    out |= {f"{p}.A{y}{doy:03d}" for p in ("MOD11A2", "MYD11A2")}
+    return out
+
+
+def select_composites(items, periods, tag):
+    """One item per expected period, in period order; raise if any is absent."""
+    by_period = {}
+    for it in sorted(items, key=lambda i: i["id"]):  # reprocessed: newest wins
+        by_period[period_key(it["id"])] = it
+    missing = sorted(set(periods) - set(by_period))
+    if missing:
+        raise IncompleteCompositesError(
+            f"{tag}: catalogue has {len(periods) - len(missing)} of "
+            f"{len(periods)} composites, missing {missing}")
+    return [by_period[p] for p in sorted(periods)]
+
+
+def asset_hrefs(items, asset, tag):
+    """Href of `asset` for every item; an item without it is a missing period."""
+    missing = [period_key(it["id"]) for it in items
+               if not it.get("assets", {}).get(asset, {}).get("href")]
+    if missing:
+        raise IncompleteCompositesError(f"{tag}: no {asset} asset for {missing}")
+    return [it["assets"][asset]["href"] for it in items]
+
+
 def stac_search_all(seasons):
     """搜索所有夏季 composite(POST 分页), 按 (h,v) tile 分组返回。"""
     by_tile = defaultdict(list)
     for yr in seasons:
         dt = season_datetime_range(yr)
-        body = {"collections": ["modis-11A2-061"], "bbox": AU_BBOX,
+        body = {"collections": [COLLECTION], "bbox": AU_BBOX,
                 "datetime": dt, "limit": 500}
         url = f"{PC_STAC}/search"
         page = 0
@@ -87,42 +166,52 @@ def stac_search_all(seasons):
     return by_tile
 
 
-def sign(href):
-    """PC SAS 签名(带缓存 + 重试)。"""
-    now = time.time()
-    if href in _sign_cache:
-        u, ts = _sign_cache[href]
-        if now - ts < 3000:
-            return u
-    for attempt in range(4):
-        try:
-            r = SESSION.get(PC_SIGN, params={"href": href}, timeout=20)
-            if r.ok:
-                u = r.json().get("href")
-                _sign_cache[href] = (u, now)
-                return u
-        except requests.RequestException:
-            pass
-        time.sleep(2 ** attempt)
-    return None
+def sign(href, *, refresh=False):
+    """Append the storage container's SAS token (shared, renewed at 30 min).
+
+    One token covers every file in the container. Signing hrefs one at a time
+    meant 1,248 calls for a single summer, and a refused call silently dropped
+    that composite. The per-collection token endpoint is not usable here: it
+    signs a different container and the reads come back 403 (2026-12-22).
+    """
+    parts = urlsplit(href)
+    store = f"{parts.netloc.split('.')[0]}/{parts.path.split('/')[1]}"
+    with _token_lock:
+        token, at = _tokens.get(store, ("", 0.0))
+        if not token or time.time() - at > (60 if refresh else 1800):
+            r = SESSION.get(f"{PC_TOKEN}/{store}", timeout=20)
+            r.raise_for_status()
+            token = r.json()["token"]
+            _tokens[store] = (token, time.time())
+        return f"{href}?{token}"
 
 
 def read_lst_c(href):
-    """signed COG -> °C float32 array(无效为 nan)及 meta(crs, transform, w, h)。"""
-    signed = sign(href)
-    if not signed:
-        return None, None
-    try:
-        with rasterio.open(signed) as ds:
-            raw = ds.read(1)
-            arr = raw.astype("float32")
-            arr[raw < VALID_DN_MIN] = np.nan
-            arr = arr * SCALE - 273.15
-            meta = (ds.crs, ds.transform, ds.width, ds.height)
-        return arr, meta
-    except Exception as e:
-        print(f"    read fail: {str(e)[:60]}")
-        return None, None
+    """COG -> °C float32 array(无效为 nan)及 meta(crs, transform, w, h)。
+
+    签名或读取失败会退避重试; 用完次数就抛错, 绝不返回空值让调用方跳过该期。
+    """
+    name = href.rsplit("/", 1)[-1]
+    last = ""
+    for attempt in range(READ_ATTEMPTS):
+        if attempt:
+            time.sleep(min(2 ** attempt, 30))
+        try:
+            with rasterio.Env(**GDAL_HTTP), \
+                    rasterio.open(sign(href, refresh=attempt > 1)) as ds:
+                raw = ds.read(1)
+                meta = (ds.crs, ds.transform, ds.width, ds.height)
+        except Exception as e:
+            # Drop the query string: rasterio quotes the signed URL in errors.
+            last = re.sub(r"\?\S+", "", str(e))[:120]
+            print(f"    read fail {name} ({attempt + 1}/{READ_ATTEMPTS}): {last}",
+                  flush=True)
+            continue
+        arr = raw.astype("float32")
+        arr[raw < VALID_DN_MIN] = np.nan
+        return arr * SCALE - 273.15, meta
+    raise IncompleteCompositesError(
+        f"{name}: unreadable after {READ_ATTEMPTS} attempts ({last})")
 
 
 def agg_stack(hrefs, max_comp, workers=8, stat="median"):
@@ -135,25 +224,21 @@ def agg_stack(hrefs, max_comp, workers=8, stat="median"):
     stat="mean": 逐像元均值(旧行为)。
 
     并行拉取: 每期是独立 sign + 远程 COG open + read(纯网络 IO); ThreadPoolExecutor
-    开 workers 路, 单 tile 从 ~250s 压到 ~50s。ex.map 保序返回, meta 取首个有效期。
+    开 workers 路, 单 tile 从 ~250s 压到 ~50s。
+
+    返回 (array, meta, 实际用了几期)。任何一期读不下来, read_lst_c 抛错, 这里不接。
     """
     use = hrefs[:max_comp] if max_comp else hrefs
-    stack = []
-    meta = None
     with ThreadPoolExecutor(max_workers=workers) as ex:
-        for arr, m in ex.map(read_lst_c, use):
-            if arr is None:
-                continue
-            if meta is None:
-                meta = m
-            stack.append(arr)
-    if not stack or meta is None:
-        return None, None
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore", category=RuntimeWarning)  # 全 nan 列
-        agg = np.nanmedian(stack, axis=0) if stat == "median" else np.nanmean(stack, axis=0)
+        got = list(ex.map(read_lst_c, use))
+    stack = [arr for arr, _ in got]
+    grids = {m[1:] for _, m in got}
+    if len(grids) != 1:
+        raise RuntimeError(f"composites do not share one grid: {grids}")
+    meta = got[0][1]
+    agg = np.nanmedian(stack, axis=0) if stat == "median" else np.nanmean(stack, axis=0)
     agg = np.where(np.isnan(agg), NODATA, agg).astype("float32")
-    return agg, meta
+    return agg, meta, len(stack)
 
 
 def write_tile(path, arr, meta):
@@ -189,11 +274,16 @@ def default_seasons(today=None):
     return [last_start - 2, last_start - 1, last_start]
 
 
+def sha256_file(path):
+    with open(path, "rb") as handle:
+        return hashlib.sha256(handle.read()).hexdigest()
+
+
 def write_metadata(path, *, release_id, seasons, stat, tile_count,
-                   composite_count):
+                   composite_count, periods, tiles):
     """Publish vintage only after both VRTs completed, using atomic replace."""
     payload = {
-        "collection": "modis-11A2-061",
+        "collection": COLLECTION,
         "seasons": seasons,
         "period_start": f"{min(seasons)}-12-01",
         "period_end": (
@@ -203,6 +293,10 @@ def write_metadata(path, *, release_id, seasons, stat, tile_count,
         "native_grid_step_m": 926.625,
         "tile_count": tile_count,
         "composite_count": composite_count,
+        "expected_composites_per_tile": len(periods),
+        "periods": sorted(periods),
+        # Per tile: composites actually aggregated, and the file hashes.
+        "tiles": tiles,
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "release_id": release_id,
     }
@@ -214,6 +308,18 @@ def write_metadata(path, *, release_id, seasons, stat, tile_count,
         os.fsync(handle.fileno())
     os.replace(tmp, path)
     print(f"wrote {path}")
+
+
+def validate_composite_counts(tiles, expected):
+    """Every tile, day and night, must have used every expected composite."""
+    short = {tag: (t["day_composites"], t["night_composites"])
+             for tag, t in sorted(tiles.items())
+             if t["day_composites"] != expected
+             or t["night_composites"] != expected}
+    if not tiles or short:
+        raise IncompleteCompositesError(
+            f"expected {expected} composites per tile, short: {short}; "
+            "active generation was not changed")
 
 
 def validate_tile_sets(expected_tags, day_tags, night_tags):
@@ -228,8 +334,12 @@ def validate_tile_sets(expected_tags, day_tags, night_tags):
             f"night={sorted(night)})")
 
 
-def publish_release(stage_dir, release_id):
-    """Rename a verified generation, then atomically switch one symlink."""
+def publish_release(stage_dir, release_id, activate=True):
+    """Rename a verified generation, then atomically switch one symlink.
+
+    activate=False keeps the generation on disk without serving it (test runs
+    that cover only some tiles or composites).
+    """
     os.makedirs(RELEASES_DIR, exist_ok=True)
     final_dir = os.path.join(RELEASES_DIR, release_id)
     if os.path.exists(final_dir):
@@ -239,6 +349,9 @@ def publish_release(stage_dir, release_id):
             f"refusing to replace non-symlink active path: {ACTIVE_LINK}")
 
     os.replace(stage_dir, final_dir)
+    if not activate:
+        print(f"built {final_dir}, not activated (partial run)")
+        return final_dir
     active_parent = os.path.dirname(ACTIVE_LINK) or "."
     os.makedirs(active_parent, exist_ok=True)
     temp_link = (
@@ -260,9 +373,11 @@ def build_parser():
                     help=("逗号分隔的南半球夏季起始年;"
                           "默认自动取最近三个完整夏季"))
     ap.add_argument("--tiles", default="",
-                    help="限定 tile, 如 '29,12' 或 '29,12;30,11'(测试用)")
+                    help="限定 tile, 如 '29,12' 或 '29,12;30,11'(测试用, 不会启用)")
     ap.add_argument("--max-composites", type=int, default=0,
-                    help="每 tile 最多用几期 composite(0=全部)")
+                    help="每 tile 最多用几期 composite(0=全部; 测试用, 不会启用)")
+    ap.add_argument("--tile-workers", type=int, default=2,
+                    help="同时处理几块 tile(每块约占 1GB 内存)")
     ap.add_argument("--stat", choices=["median", "mean"], default="median",
                     help="逐像元聚合方式(默认 median, 抗热带云污染)")
     ap.add_argument("--dry-run", action="store_true", help="只搜索统计不下载")
@@ -284,57 +399,65 @@ def main():
     by_tile = stac_search_all(seasons)
     print(f"覆盖 {len(by_tile)} 个 tile, 共 {sum(len(v) for v in by_tile.values())} composites")
 
-    if only:
-        by_tile = {k: v for k, v in by_tile.items() if k in only}
-        print(f"限定 {sorted(by_tile.keys())}")
+    wanted = only or AU_TILES
+    ignored = sorted(set(by_tile) - wanted)
+    if ignored:
+        print(f"忽略范围外的 tile: {ignored}")
+    periods = expected_periods(seasons)
+    by_tile = {k: select_composites(by_tile.get(k, []), periods,
+                                    f"h{k[0]:02d}v{k[1]:02d}")
+               for k in sorted(wanted)}
 
     if args.dry_run:
-        for (h, v), its in sorted(by_tile.items()):
-            print(f"  h{h:02d}v{v:02d}: {len(its)} composites")
+        for (h, v), its in by_tile.items():
+            print(f"  h{h:02d}v{v:02d}: {len(its)}/{len(periods)} composites")
         return
+
+    # The VRT step comes last; find out now, not after downloading everything.
+    subprocess.run(["gdalbuildvrt", "--version"], check=True, capture_output=True)
 
     os.makedirs(RELEASES_DIR, exist_ok=True)
     stage_dir = tempfile.mkdtemp(prefix=".staging-", dir=RELEASES_DIR)
     tiles_dir = os.path.join(stage_dir, TILES_DIRNAME)
     os.makedirs(tiles_dir)
-    day_tiles: dict[str, str] = {}
-    night_tiles: dict[str, str] = {}
     t0 = time.time()
     release_id = (
         f"summer-{'-'.join(str(year) for year in seasons)}-{args.stat}-"
         f"{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}-"
         f"{uuid.uuid4().hex[:8]}")
     try:
-        for i, ((h, v), its) in enumerate(sorted(by_tile.items()), 1):
-            tag = f"h{h:02d}v{v:02d}"
-            day_rel = f"{TILES_DIRNAME}/modis_day_{tag}.tif"
-            night_rel = f"{TILES_DIRNAME}/modis_night_{tag}.tif"
+        def build_tile(key):
+            its = by_tile[key]
+            tag = f"h{key[0]:02d}v{key[1]:02d}"
+            info = {}
+            for period in ("day", "night"):
+                hrefs = asset_hrefs(its, f"LST_{period.title()}_1km", tag)
+                arr, meta, used = agg_stack(
+                    hrefs, args.max_composites, stat=args.stat)
+                rel = f"{TILES_DIRNAME}/modis_{period}_{tag}.tif"
+                write_tile(os.path.join(stage_dir, rel), arr, meta)
+                info[f"{period}_composites"] = used
+                info[f"{period}_sha256"] = sha256_file(
+                    os.path.join(stage_dir, rel))
+            print(f"  {tag} done: day {info['day_composites']}/{len(periods)}, "
+                  f"night {info['night_composites']}/{len(periods)} "
+                  f"({time.time() - t0:.0f}s)", flush=True)
+            return tag, info
 
-            day_hrefs = [it["assets"]["LST_Day_1km"]["href"] for it in its
-                         if it.get("assets", {}).get("LST_Day_1km")]
-            night_hrefs = [it["assets"]["LST_Night_1km"]["href"] for it in its
-                           if it.get("assets", {}).get("LST_Night_1km")]
-
-            day_arr, meta = agg_stack(
-                day_hrefs, args.max_composites, stat=args.stat)
-            night_arr, nmeta = agg_stack(
-                night_hrefs, args.max_composites, stat=args.stat)
-            if day_arr is not None and night_arr is not None:
-                write_tile(os.path.join(stage_dir, day_rel), day_arr, meta)
-                write_tile(os.path.join(stage_dir, night_rel), night_arr, nmeta)
-                day_tiles[tag] = day_rel
-                night_tiles[tag] = night_rel
-            else:
-                print(f"  [{i}/{len(by_tile)}] {tag} incomplete", flush=True)
-
-            print(
-                f"  [{i}/{len(by_tile)}] {tag} done "
-                f"({time.time() - t0:.0f}s)", flush=True)
+        ex = ThreadPoolExecutor(max_workers=max(1, args.tile_workers))
+        try:
+            tiles = dict(ex.map(build_tile, by_tile))
+        finally:
+            # First failure stops the build: do not start the queued tiles.
+            ex.shutdown(wait=True, cancel_futures=True)
+        day_tiles = {t: f"{TILES_DIRNAME}/modis_day_{t}.tif" for t in tiles}
+        night_tiles = {t: f"{TILES_DIRNAME}/modis_night_{t}.tif" for t in tiles}
 
         expected_tags = {
             f"h{h:02d}v{v:02d}" for h, v in by_tile
         }
         validate_tile_sets(expected_tags, day_tiles, night_tiles)
+        validate_composite_counts(tiles, args.max_composites or len(periods))
         day_ok = build_vrt(
             DAY_VRT_NAME, sorted(day_tiles.values()), cwd=stage_dir)
         night_ok = build_vrt(
@@ -348,9 +471,12 @@ def main():
             seasons=seasons,
             stat=args.stat,
             tile_count=len(day_tiles),
-            composite_count=sum(len(items) for items in by_tile.values()),
+            composite_count=sum(t["day_composites"] for t in tiles.values()),
+            periods=periods,
+            tiles=tiles,
         )
-        publish_release(stage_dir, release_id)
+        publish_release(stage_dir, release_id,
+                        activate=not (only or args.max_composites))
         stage_dir = None
         print(f"\n完成, 总耗时 {time.time() - t0:.0f}s")
     finally:

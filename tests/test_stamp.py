@@ -504,3 +504,28 @@ def test_poi_location_sidecar_does_not_touch_the_v1_stamp(monkeypatch, tmp_path)
     monkeypatch.setattr(config, "DATA_DIR", tmp_path)
     monkeypatch.setenv(model_version.ENV_VAR, "v1")
     assert "poi_misplaced_sidecar" not in dict(stamp._artefact_paths())
+
+
+def test_swapping_the_heat_mosaic_moves_the_stamp(monkeypatch, tmp_path):
+    """The mosaic is published by repointing one symlink. Without this term a
+    swap changed heat scores while DA Leads kept serving cached ones."""
+    from property_scores.heat_island import score as heat
+
+    active = tmp_path / "current"
+    monkeypatch.setattr(heat, "_ACTIVE_MOSAIC_DIR", str(active))
+    legacy = stamp._artefact_tokens()["heat_mosaic_manifest"]
+    assert legacy == "absent"
+
+    seen = {legacy}
+    for name in ("a", "b"):
+        release = tmp_path / name
+        release.mkdir()
+        (release / "modis_lst_metadata.json").write_text(
+            '{"release_id": "%s"}' % name)
+        active.unlink(missing_ok=True)
+        active.symlink_to(release)
+        seen.add(stamp._artefact_tokens()["heat_mosaic_manifest"])
+    assert len(seen) == 3
+
+    active.unlink()  # rollback to the unmanifested mosaic
+    assert stamp._artefact_tokens()["heat_mosaic_manifest"] == legacy

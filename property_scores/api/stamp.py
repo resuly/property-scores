@@ -163,7 +163,7 @@ def repo_head() -> str:
 # paths changed), which is the common shape of a mosaic change, and mtime alone
 # would have missed a rebuild that happened to produce the same size.
 _CONTENT_HASHED_ARTEFACTS = {"noise_registry", "noise_calibration",
-                             "worldcover_vrt"}
+                             "worldcover_vrt", "heat_mosaic_manifest"}
 _CONTENT_HASH_MAX_BYTES = 2_000_000
 
 
@@ -191,6 +191,15 @@ def _artefact_paths() -> list[tuple[str, Path]]:
         paths.append(("worldcover_vrt", Path(_LC_VRT)))
     except Exception:
         logger.exception("land-cover artefact unavailable for the score stamp")
+    # The heat mosaic is published as a new directory with its own manifest
+    # (scripts/download_modis_lst.py), so hashing the active manifest catches
+    # every swap and rollback. "absent" = the unmanifested 2026-07 mosaic.
+    try:
+        from property_scores.heat_island.score import _ACTIVE_MOSAIC_DIR
+        paths.append(("heat_mosaic_manifest",
+                      Path(_ACTIVE_MOSAIC_DIR) / "modis_lst_metadata.json"))
+    except Exception:
+        logger.exception("heat mosaic unavailable for the score stamp")
     # VIC Sands attribution depends on the shared cadastre snapshot. A parcel
     # DB swap can move a historical activity onto/off the queried lot without
     # changing score code, so downstream parcel caches must see a new stamp.

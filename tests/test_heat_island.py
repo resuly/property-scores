@@ -21,7 +21,9 @@ def test_score_uses_the_same_two_decimal_local_factors_it_publishes():
 
 
 @pytest.fixture(autouse=True)
-def _clear_caches():
+def _clear_caches(monkeypatch, tmp_path):
+    # A checkout that has an active mosaic release must not change the stubs.
+    monkeypatch.setattr(hs, "_ACTIVE_MOSAIC_DIR", str(tmp_path / "no-release"))
     hs._cache.clear()
     yield
     hs._cache.clear()
@@ -413,6 +415,33 @@ def test_mosaic_manifest_is_the_only_vintage_truth(monkeypatch, tmp_path):
     assert out["status"] == "verified"
     assert out["seasons"] == [2023, 2024, 2025]
     assert out["stat"] == "median"
+
+
+def test_per_tile_build_evidence_stays_out_of_the_score_payload(monkeypatch,
+                                                                tmp_path):
+    import json
+    releases = tmp_path / "releases"
+    release = releases / "summer-2023-median-test"
+    release.mkdir(parents=True)
+    active = tmp_path / "current"
+    active.symlink_to(release)
+    (release / "modis_lst_metadata.json").write_text(json.dumps({
+        "collection": "modis-11A2-061", "seasons": [2023], "stat": "median",
+        "generated_at": "2026-12-22T00:00:00+00:00",
+        "release_id": "summer-2023-median-test", "tile_count": 1,
+        "expected_composites_per_tile": 26,
+        "periods": ["2023-12-03"],
+        "tiles": {"h29v12": {"day": {"composites": 26, "sha256": "ab"}}},
+    }), encoding="utf-8")
+    monkeypatch.setattr(hs, "_ACTIVE_MOSAIC_DIR", str(active))
+    monkeypatch.setattr(hs, "_MOSAIC_RELEASES_DIR", str(releases))
+    monkeypatch.setattr(hs, "_mosaic_metadata_cache", None)
+
+    out = hs._mosaic_vintage()
+
+    assert out["status"] == "verified"
+    assert out["expected_composites_per_tile"] == 26
+    assert "tiles" not in out and "periods" not in out
 
 
 def test_legacy_top_level_manifest_cannot_claim_verified_vintage(monkeypatch,

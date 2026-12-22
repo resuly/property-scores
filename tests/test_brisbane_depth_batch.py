@@ -130,8 +130,8 @@ def test_stamp_and_depth_follow_the_manifest_the_process_loaded(tmp_path, monkey
 
     def entry(key, value):
         _tif(tmp_path / f"{key}.tif", value)
-        return {"key": key, "cog": str(tmp_path / f"{key}.tif"), "aep": "1% AEP",
-                "source": key, "licence": "CC BY 4.0",
+        return {"key": key, "cog": str(tmp_path / f"{key}.tif"), "aep": f"aep-{key}",
+                "source": key, "licence": f"licence-{key}",
                 "bounds": [153.0, -27.04, 153.04, -27.0]}
 
     m = tmp_path / "manifest.json"
@@ -142,7 +142,8 @@ def test_stamp_and_depth_follow_the_manifest_the_process_loaded(tmp_path, monkey
         importlib.reload(study_depth)
         # overlapping grids: the deepest wins wherever it sits, with its own source
         got = study_depth.depth_at(-27.02, 153.02)
-        assert (got["depth_m"], got["source"]) == (1.2, "deep")
+        assert got == {"depth_m": 1.2, "aep": "aep-deep", "source": "deep",
+                       "licence": "licence-deep"}
         assert study_depth.depth_at(-27.02, 153.5) is None
         before = stamp.model_stamp()
 

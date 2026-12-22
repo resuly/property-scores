@@ -97,11 +97,46 @@ def test_clip_drops_water_far_outside_the_footprint(tmp_path):
     assert kept == [True] * 5 + [False] * 5  # 3 footprint cells + 2 cells of slack
 
 
-def test_replacing_the_depth_manifest_moves_the_score_stamp(tmp_path, monkeypatch):
+def _tif(path, value):
+    import numpy as np
+    import rasterio
+    from rasterio.transform import from_origin
+    with rasterio.open(path, "w", driver="GTiff", width=4, height=4, count=1,
+                       dtype="float32", crs="EPSG:4326", nodata=-9999,
+                       transform=from_origin(153.0, -27.0, 0.01, 0.01)) as d:
+        d.write(np.full((4, 4), value, "float32"), 1)
+
+
+def test_stamp_and_depth_follow_the_manifest_the_process_loaded(tmp_path, monkeypatch):
+    import importlib
+    import json
     from property_scores.api import stamp
+    from property_scores.flood import study_depth
+
+    def entry(key, value):
+        _tif(tmp_path / f"{key}.tif", value)
+        return {"key": key, "cog": str(tmp_path / f"{key}.tif"), "aep": "1% AEP",
+                "source": key, "licence": "CC BY 4.0",
+                "bounds": [153.0, -27.04, 153.04, -27.0]}
+
     m = tmp_path / "manifest.json"
+    m.write_text(json.dumps([entry("dry", 0.01), entry("wet", 0.4)]))
     monkeypatch.setenv("STUDY_DEPTH_MANIFEST", str(m))
-    m.write_text("[]")
-    before = stamp.model_stamp()
-    m.write_text('[{"key": "new"}]')
-    assert stamp.model_stamp() != before
+    try:
+        importlib.reload(study_depth)
+        # read from the manifest; a dry first grid falls through to the next one
+        assert study_depth.depth_at(-27.02, 153.02)["depth_m"] == 0.4
+        assert study_depth.depth_at(-27.02, 153.5) is None
+        before = stamp.model_stamp()
+
+        m.write_text(json.dumps([entry("new", 0.9)]))
+        # not restarted: still the old depth, so still the old stamp
+        assert study_depth.depth_at(-27.02, 153.02)["depth_m"] == 0.4
+        assert stamp.model_stamp() == before
+
+        importlib.reload(study_depth)
+        assert study_depth.depth_at(-27.02, 153.02)["depth_m"] == 0.9
+        assert stamp.model_stamp() != before
+    finally:
+        monkeypatch.undo()
+        importlib.reload(study_depth)

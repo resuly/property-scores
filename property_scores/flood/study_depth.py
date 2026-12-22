@@ -46,10 +46,16 @@ _BUILTIN = [
 
 
 def manifest_path() -> str:
-    """Also read by api/stamp.py: replacing the depth library must move the
-    score model stamp, or callers keep serving cached depths."""
     return os.environ.get("STUDY_DEPTH_MANIFEST",
                           "/data/flood/study_depth/manifest.json")
+
+
+def _manifest_token() -> str:
+    try:
+        st = os.stat(manifest_path())
+    except OSError:
+        return "absent"
+    return f"{st.st_size}:{int(st.st_mtime)}"
 
 
 def _load_registry():
@@ -67,6 +73,11 @@ def _load_registry():
     return reg
 
 
+# What api/stamp.py reports for the depth library: the manifest THIS PROCESS
+# loaded, taken just before loading it. Reading the file again per request would
+# stamp old-registry depths as new between a manifest swap and the restart, and
+# callers would keep them for their whole cache TTL.
+LOADED_MANIFEST_TOKEN = _manifest_token()
 _REGISTRY = _load_registry()
 
 _NODATA_FLOOR = -1000.0   # reprojected NoData sentinel (~ -9999) sits well below this

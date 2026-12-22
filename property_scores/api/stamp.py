@@ -191,13 +191,6 @@ def _artefact_paths() -> list[tuple[str, Path]]:
         paths.append(("worldcover_vrt", Path(_LC_VRT)))
     except Exception:
         logger.exception("land-cover artefact unavailable for the score stamp")
-    # Flood depth grids are listed in this manifest; any change to the library
-    # rewrites it. size+mtime, so re-writing it also flushes after a COG swap.
-    try:
-        from property_scores.flood import study_depth
-        paths.append(("study_depth_manifest", Path(study_depth.manifest_path())))
-    except Exception:
-        logger.exception("study depth manifest unavailable for the score stamp")
     # VIC Sands attribution depends on the shared cadastre snapshot. A parcel
     # DB swap can move a historical activity onto/off the queried lot without
     # changing score code, so downstream parcel caches must see a new stamp.
@@ -266,6 +259,14 @@ def components() -> dict[str, str]:
         logger.exception("noise model id unavailable for the score stamp")
         parts["noise_model"] = "unavailable"
     parts.update(_artefact_tokens())
+    # Flood depth grids: the manifest as loaded at startup, not as on disk now,
+    # because the registry is read once. Any change to the library rewrites it.
+    try:
+        from property_scores.flood import study_depth
+        parts["study_depth_manifest"] = study_depth.LOADED_MANIFEST_TOKEN
+    except Exception:
+        logger.exception("study depth manifest unavailable for the score stamp")
+        parts["study_depth_manifest"] = "unavailable"
     # The flood and bushfire overlay library. A per-source shard rebuild
     # rewrites one shard and the manifest, and touches nothing else this
     # function looks at, so without this term a rebuilt flood layer left every

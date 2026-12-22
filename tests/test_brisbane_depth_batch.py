@@ -107,6 +107,21 @@ def _tif(path, value):
         d.write(np.full((4, 4), value, "float32"), 1)
 
 
+def test_nodata_and_dry_grids_give_no_depth(tmp_path, monkeypatch):
+    from property_scores.flood import study_depth
+    grids = []
+    for key, value in [("nodata", -9999), ("dry", 0.04), ("nan", float("nan"))]:
+        _tif(tmp_path / f"{key}.tif", value)
+        grids.append({"key": key, "cog": str(tmp_path / f"{key}.tif"), "aep": "1% AEP",
+                      "source": key, "licence": "x",
+                      "bounds": [153.0, -27.04, 153.04, -27.0]})
+    monkeypatch.setattr(study_depth, "_REGISTRY", grids)
+    assert study_depth.depth_at(-27.02, 153.02) is None
+    _tif(tmp_path / "edge.tif", 0.05)
+    grids.append({**grids[0], "cog": str(tmp_path / "edge.tif"), "source": "edge"})
+    assert study_depth.depth_at(-27.02, 153.02)["depth_m"] == 0.05
+
+
 def test_stamp_and_depth_follow_the_manifest_the_process_loaded(tmp_path, monkeypatch):
     import importlib
     import json
@@ -120,18 +135,20 @@ def test_stamp_and_depth_follow_the_manifest_the_process_loaded(tmp_path, monkey
                 "bounds": [153.0, -27.04, 153.04, -27.0]}
 
     m = tmp_path / "manifest.json"
-    m.write_text(json.dumps([entry("dry", 0.01), entry("wet", 0.4)]))
+    m.write_text(json.dumps([entry("dry", 0.01), entry("wet", 0.4),
+                             entry("deep", 1.2), entry("mid", 0.7)]))
     monkeypatch.setenv("STUDY_DEPTH_MANIFEST", str(m))
     try:
         importlib.reload(study_depth)
-        # read from the manifest; a dry first grid falls through to the next one
-        assert study_depth.depth_at(-27.02, 153.02)["depth_m"] == 0.4
+        # overlapping grids: the deepest wins wherever it sits, with its own source
+        got = study_depth.depth_at(-27.02, 153.02)
+        assert (got["depth_m"], got["source"]) == (1.2, "deep")
         assert study_depth.depth_at(-27.02, 153.5) is None
         before = stamp.model_stamp()
 
         m.write_text(json.dumps([entry("new", 0.9)]))
         # not restarted: still the old depth, so still the old stamp
-        assert study_depth.depth_at(-27.02, 153.02)["depth_m"] == 0.4
+        assert study_depth.depth_at(-27.02, 153.02)["depth_m"] == 1.2
         assert stamp.model_stamp() == before
 
         importlib.reload(study_depth)

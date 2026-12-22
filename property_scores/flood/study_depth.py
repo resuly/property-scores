@@ -7,8 +7,9 @@ the field NFID licenses to insurers. Source rasters are councils' own processed
 hydraulic results (e.g. Central Coast Northern Lakes FRMS&P, CC BY 4.0), reprojected
 to EPSG:4326 depth-in-metres COGs.
 
-Design: a small registry of {bbox -> depth COG + provenance}; sample the first COG
-whose bbox contains the point. Dormant when no COG is configured/reachable, so the
+Design: a small registry of {bbox -> depth COG + provenance}; sample every COG
+whose bbox contains the point and report the deepest (creek and overland flow
+grids of one council overlap, and the shallower one understates the property). Dormant when no COG is configured/reachable, so the
 score is unchanged until depth grids are deployed (same safe-code / gated-data split
 as the graded-hazard work). Production would carry many councils; this ships the one
 CC-BY-open council proven in reg-09.
@@ -80,7 +81,6 @@ def _load_registry():
 LOADED_MANIFEST_TOKEN = _manifest_token()
 _REGISTRY = _load_registry()
 
-_NODATA_FLOOR = -1000.0   # reprojected NoData sentinel (~ -9999) sits well below this
 _MIN_DEPTH_M = 0.05       # below this = effectively dry / model noise, not a flood hit
 
 _ds_cache: dict[str, object] = {}
@@ -106,7 +106,8 @@ def _open(path: str):
 
 def depth_at(lat: float, lng: float) -> dict | None:
     """Modelled flood depth (m) at a point, or None if outside every study grid
-    / dry. Returns {depth_m, aep, source, licence}."""
+    / dry. Returns {depth_m, aep, source, licence} of the deepest covering grid."""
+    best, best_val = None, 0.0
     for entry in _REGISTRY:
         xmin, ymin, xmax, ymax = entry["bounds"]
         if not (xmin <= lng <= xmax and ymin <= lat <= ymax):
@@ -122,12 +123,14 @@ def depth_at(lat: float, lng: float) -> dict | None:
                 val = float(next(ds.sample([(lng, lat)]))[0])
         except (StopIteration, ValueError, Exception):
             continue
-        if val < _NODATA_FLOOR or val < _MIN_DEPTH_M:
-            continue  # NoData / dry / below the study extent
-        return {
-            "depth_m": round(val, 2),
-            "aep": entry["aep"],
-            "source": entry["source"],
-            "licence": entry["licence"],
-        }
-    return None
+        # NoData (-9999) and dry cells fail this; so does NaN
+        if val >= _MIN_DEPTH_M and val > best_val:
+            best, best_val = entry, val
+    if best is None:
+        return None
+    return {
+        "depth_m": round(best_val, 2),
+        "aep": best["aep"],
+        "source": best["source"],
+        "licence": best["licence"],
+    }

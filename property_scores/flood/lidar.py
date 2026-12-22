@@ -30,6 +30,11 @@ Everything degrades to None on timeout / failure / outside coverage, so the
 caller falls back to the local DEM-H 30 m instead of blocking. Fetches use a
 tight timeout (some services drop requests under load) and a failed cell is
 negatively cached for a short TTL.
+
+This reader forgets what it read when the process restarts and cannot tell "the
+service has no data here" from "the service failed". Score model v1 keeps it
+as is. v2 goes through `lidar_store`, which shares the endpoints and windows
+below but keeps each answer on disk.
 """
 
 import json
@@ -122,6 +127,14 @@ def _http(url):
     return None
 
 
+def _qld_identify_url(lat, lng) -> str:
+    geom = json.dumps({"x": lng, "y": lat, "spatialReference": {"wkid": 4326}})
+    return _RASTER["QLD"] + "/identify?" + urllib.parse.urlencode({
+        "geometry": geom, "geometryType": "esriGeometryPoint", "inSR": 4326,
+        "returnGeometry": "false", "returnCatalogItems": "true",
+        "maxItemCount": 5, "f": "json"})
+
+
 def _qld_is_lidar(lat, lng) -> bool:
     """QLD only: is the point covered by a real LiDAR capture (not SRTM fill)?
 
@@ -134,11 +147,7 @@ def _qld_is_lidar(lat, lng) -> bool:
         if key in _CAT_CACHE:
             _CAT_CACHE.move_to_end(key)
             return _CAT_CACHE[key]
-    geom = json.dumps({"x": lng, "y": lat, "spatialReference": {"wkid": 4326}})
-    url = _RASTER["QLD"] + "/identify?" + urllib.parse.urlencode({
-        "geometry": geom, "geometryType": "esriGeometryPoint", "inSR": 4326,
-        "returnGeometry": "false", "returnCatalogItems": "true",
-        "maxItemCount": 5, "f": "json"})
+    url = _qld_identify_url(lat, lng)
     raw = _http(url)
     is_lidar = False
     if raw:
@@ -158,6 +167,23 @@ def _qld_is_lidar(lat, lng) -> bool:
     return is_lidar
 
 
+def _window_url(lat, lng, state) -> str:
+    ci, cj = _cell(lat, lng)
+    lat0, lat1 = ci * _CELL_DEG, (ci + 1) * _CELL_DEG
+    lng0, lng1 = cj * _CELL_DEG, (cj + 1) * _CELL_DEG
+    coslat = max(math.cos(math.radians(lat)), 0.2)
+    mlat = _RING_MARGIN_M / 111_320.0
+    mlng = _RING_MARGIN_M / (111_320.0 * coslat)
+    xmin, ymin, xmax, ymax = lng0 - mlng, lat0 - mlat, lng1 + mlng, lat1 + mlat
+    ncol = max(16, int((xmax - xmin) * 111_320.0 * coslat / _PX_M))
+    nrow = max(16, int((ymax - ymin) * 111_320.0 / _PX_M))
+    return _RASTER[state] + "/exportImage?" + urllib.parse.urlencode({
+        "bbox": f"{xmin},{ymin},{xmax},{ymax}", "bboxSR": 4326, "imageSR": 4326,
+        "size": f"{ncol},{nrow}", "format": "tiff", "pixelType": "F32",
+        "noData": "-9999", "interpolation": "RSP_BilinearInterpolation",
+        "f": "image"})
+
+
 def _window_bytes(lat, lng, state):
     """One exportImage GeoTIFF window covering the point's ~500 m cell + ring
     margin, at 5 m px. Cached per cell (positive forever, negative for a TTL)."""
@@ -169,20 +195,7 @@ def _window_bytes(lat, lng, state):
             if payload is not None or (now - ts) < _NEG_TTL:
                 _WIN_CACHE.move_to_end(key)
                 return payload
-    ci, cj = _cell(lat, lng)
-    lat0, lat1 = ci * _CELL_DEG, (ci + 1) * _CELL_DEG
-    lng0, lng1 = cj * _CELL_DEG, (cj + 1) * _CELL_DEG
-    coslat = max(math.cos(math.radians(lat)), 0.2)
-    mlat = _RING_MARGIN_M / 111_320.0
-    mlng = _RING_MARGIN_M / (111_320.0 * coslat)
-    xmin, ymin, xmax, ymax = lng0 - mlng, lat0 - mlat, lng1 + mlng, lat1 + mlat
-    ncol = max(16, int((xmax - xmin) * 111_320.0 * coslat / _PX_M))
-    nrow = max(16, int((ymax - ymin) * 111_320.0 / _PX_M))
-    url = _RASTER[state] + "/exportImage?" + urllib.parse.urlencode({
-        "bbox": f"{xmin},{ymin},{xmax},{ymax}", "bboxSR": 4326, "imageSR": 4326,
-        "size": f"{ncol},{nrow}", "format": "tiff", "pixelType": "F32",
-        "noData": "-9999", "interpolation": "RSP_BilinearInterpolation",
-        "f": "image"})
+    url = _window_url(lat, lng, state)
     raw = _http(url)
     _lru_put(_WIN_CACHE, key, (raw, now))
     return raw
@@ -223,6 +236,23 @@ class Window:
             self._mf.close()
 
 
+def _contour_url(lat, lng, state) -> str:
+    ci, cj = _cell(lat, lng)
+    lat0, lat1 = ci * _CELL_DEG, (ci + 1) * _CELL_DEG
+    lng0, lng1 = cj * _CELL_DEG, (cj + 1) * _CELL_DEG
+    coslat = max(math.cos(math.radians(lat)), 0.2)
+    mlat = _RING_MARGIN_M / 111_320.0
+    mlng = _RING_MARGIN_M / (111_320.0 * coslat)
+    cfg = _CONTOUR[state]
+    field = cfg["field"]
+    env = f"{lng0 - mlng},{lat0 - mlat},{lng1 + mlng},{lat1 + mlat}"
+    return cfg["url"] + "?" + urllib.parse.urlencode({
+        "where": "1=1", "geometry": env, "geometryType": "esriGeometryEnvelope",
+        "inSR": 4326, "outSR": 4326, "spatialRel": "esriSpatialRelIntersects",
+        "outFields": field, "returnGeometry": "true",
+        "resultRecordCount": 2000, "f": "json"})
+
+
 def _contour_verts(lat, lng, state):
     """Contour vertices [(lat, lng, alt), ...] in the point's cell + margin, from
     the state's open iso-line service. Cached per cell (positive / negative TTL)."""
@@ -234,20 +264,8 @@ def _contour_verts(lat, lng, state):
             if payload is not None or (now - ts) < _NEG_TTL:
                 _CTR_CACHE.move_to_end(key)
                 return payload
-    ci, cj = _cell(lat, lng)
-    lat0, lat1 = ci * _CELL_DEG, (ci + 1) * _CELL_DEG
-    lng0, lng1 = cj * _CELL_DEG, (cj + 1) * _CELL_DEG
-    coslat = max(math.cos(math.radians(lat)), 0.2)
-    mlat = _RING_MARGIN_M / 111_320.0
-    mlng = _RING_MARGIN_M / (111_320.0 * coslat)
-    cfg = _CONTOUR[state]
-    field = cfg["field"]
-    env = f"{lng0 - mlng},{lat0 - mlat},{lng1 + mlng},{lat1 + mlat}"
-    url = cfg["url"] + "?" + urllib.parse.urlencode({
-        "where": "1=1", "geometry": env, "geometryType": "esriGeometryEnvelope",
-        "inSR": 4326, "outSR": 4326, "spatialRel": "esriSpatialRelIntersects",
-        "outFields": field, "returnGeometry": "true",
-        "resultRecordCount": 2000, "f": "json"})
+    field = _CONTOUR[state]["field"]
+    url = _contour_url(lat, lng, state)
     raw = _http(url)
     verts = None
     if raw:

@@ -1,0 +1,372 @@
+{
+ "NSW": {
+  "up": {
+   "score": 6,
+   "label": "Very High Risk",
+   "disclaimer": "Estimate based on open data. Not a substitute for professional flood assessment or insurance evaluation.",
+   "flood_zones": [],
+   "state": "NSW",
+   "zone_count": 0,
+   "water_proximity": {
+    "max_occurrence_pct": 60,
+    "wet_cells": 5,
+    "flood_cells": 5,
+    "total_cells": 100,
+    "nearest_water_m": 40,
+    "mean_occurrence_pct": 36
+   },
+   "hand": {
+    "hand_m": 0.1,
+    "point_elev_m": 7.3,
+    "drainage_elev_m": 7.3,
+    "relief_m": 10.3,
+    "uncertain": false,
+    "source": "lidar_5m"
+   },
+   "elevation_confidence": "high",
+   "official_layer": "checked_no_hit",
+   "overlay_basis": "local_library"
+  },
+  "down_same_process": {
+   "score": 6,
+   "label": "Very High Risk",
+   "disclaimer": "Estimate based on open data. Not a substitute for professional flood assessment or insurance evaluation.",
+   "flood_zones": [],
+   "state": "NSW",
+   "zone_count": 0,
+   "water_proximity": {
+    "max_occurrence_pct": 60,
+    "wet_cells": 5,
+    "flood_cells": 5,
+    "total_cells": 100,
+    "nearest_water_m": 40,
+    "mean_occurrence_pct": 36
+   },
+   "hand": {
+    "hand_m": 0.1,
+    "point_elev_m": 7.3,
+    "drainage_elev_m": 7.3,
+    "relief_m": 10.3,
+    "uncertain": false,
+    "source": "lidar_5m"
+   },
+   "elevation_confidence": "high",
+   "official_layer": "checked_no_hit",
+   "overlay_basis": "local_library"
+  },
+  "down_after_restart": {
+   "score": 25,
+   "label": "High Risk",
+   "disclaimer": "Estimate based on open data. Not a substitute for professional flood assessment or insurance evaluation.",
+   "flood_zones": [],
+   "state": "NSW",
+   "zone_count": 0,
+   "water_proximity": {
+    "max_occurrence_pct": 60,
+    "wet_cells": 5,
+    "flood_cells": 5,
+    "total_cells": 100,
+    "nearest_water_m": 40,
+    "mean_occurrence_pct": 36
+   },
+   "hand": {
+    "hand_m": 8.1,
+    "point_elev_m": 19755.1,
+    "drainage_elev_m": 19747.0,
+    "relief_m": 16.2,
+    "uncertain": false,
+    "source": "dem_relief"
+   },
+   "elevation_confidence": "medium",
+   "official_layer": "checked_no_hit",
+   "overlay_basis": "local_library"
+  },
+  "error_body": {
+   "score": 25,
+   "label": "High Risk",
+   "disclaimer": "Estimate based on open data. Not a substitute for professional flood assessment or insurance evaluation.",
+   "flood_zones": [],
+   "state": "NSW",
+   "zone_count": 0,
+   "water_proximity": {
+    "max_occurrence_pct": 60,
+    "wet_cells": 5,
+    "flood_cells": 5,
+    "total_cells": 100,
+    "nearest_water_m": 40,
+    "mean_occurrence_pct": 36
+   },
+   "hand": {
+    "hand_m": 8.1,
+    "point_elev_m": 19755.1,
+    "drainage_elev_m": 19747.0,
+    "relief_m": 16.2,
+    "uncertain": false,
+    "source": "dem_relief"
+   },
+   "elevation_confidence": "medium",
+   "official_layer": "checked_no_hit",
+   "overlay_basis": "local_library"
+  }
+ },
+ "VIC": {
+  "up": {
+   "score": 25,
+   "label": "High Risk",
+   "disclaimer": "Estimate based on open data. Not a substitute for professional flood assessment or insurance evaluation.",
+   "flood_zones": [],
+   "state": "VIC",
+   "zone_count": 0,
+   "water_proximity": {
+    "max_occurrence_pct": 60,
+    "wet_cells": 5,
+    "flood_cells": 5,
+    "total_cells": 100,
+    "nearest_water_m": 40,
+    "mean_occurrence_pct": 36
+   },
+   "hand": {
+    "hand_m": 3.4,
+    "point_elev_m": 10.0,
+    "drainage_elev_m": 6.6,
+    "relief_m": 18.4,
+    "uncertain": false,
+    "source": "lidar_contour_1m"
+   },
+   "elevation_confidence": "high",
+   "official_layer": "checked_no_hit",
+   "overlay_basis": "local_library"
+  },
+  "down_same_process": {
+   "score": 25,
+   "label": "High Risk",
+   "disclaimer": "Estimate based on open data. Not a substitute for professional flood assessment or insurance evaluation.",
+   "flood_zones": [],
+   "state": "VIC",
+   "zone_count": 0,
+   "water_proximity": {
+    "max_occurrence_pct": 60,
+    "wet_cells": 5,
+    "flood_cells": 5,
+    "total_cells": 100,
+    "nearest_water_m": 40,
+    "mean_occurrence_pct": 36
+   },
+   "hand": {
+    "hand_m": 3.4,
+    "point_elev_m": 10.0,
+    "drainage_elev_m": 6.6,
+    "relief_m": 18.4,
+    "uncertain": false,
+    "source": "lidar_contour_1m"
+   },
+   "elevation_confidence": "high",
+   "official_layer": "checked_no_hit",
+   "overlay_basis": "local_library"
+  },
+  "down_after_restart": {
+   "score": 25,
+   "label": "High Risk",
+   "disclaimer": "Estimate based on open data. Not a substitute for professional flood assessment or insurance evaluation.",
+   "flood_zones": [],
+   "state": "VIC",
+   "zone_count": 0,
+   "water_proximity": {
+    "max_occurrence_pct": 60,
+    "wet_cells": 5,
+    "flood_cells": 5,
+    "total_cells": 100,
+    "nearest_water_m": 40,
+    "mean_occurrence_pct": 36
+   },
+   "hand": {
+    "hand_m": 8.1,
+    "point_elev_m": 7155.5,
+    "drainage_elev_m": 7147.4,
+    "relief_m": 16.2,
+    "uncertain": false,
+    "source": "dem_relief"
+   },
+   "elevation_confidence": "medium",
+   "official_layer": "checked_no_hit",
+   "overlay_basis": "local_library"
+  },
+  "error_body": {
+   "score": 25,
+   "label": "High Risk",
+   "disclaimer": "Estimate based on open data. Not a substitute for professional flood assessment or insurance evaluation.",
+   "flood_zones": [],
+   "state": "VIC",
+   "zone_count": 0,
+   "water_proximity": {
+    "max_occurrence_pct": 60,
+    "wet_cells": 5,
+    "flood_cells": 5,
+    "total_cells": 100,
+    "nearest_water_m": 40,
+    "mean_occurrence_pct": 36
+   },
+   "hand": {
+    "hand_m": 8.1,
+    "point_elev_m": 7155.5,
+    "drainage_elev_m": 7147.4,
+    "relief_m": 16.2,
+    "uncertain": false,
+    "source": "dem_relief"
+   },
+   "elevation_confidence": "medium",
+   "official_layer": "checked_no_hit",
+   "overlay_basis": "local_library"
+  }
+ },
+ "QLD": {
+  "up": {
+   "score": 20,
+   "label": "High Risk",
+   "disclaimer": "Estimate based on open data. Not a substitute for professional flood assessment or insurance evaluation.",
+   "flood_zones": [],
+   "state": "QLD",
+   "zone_count": 0,
+   "water_proximity": {
+    "max_occurrence_pct": 60,
+    "wet_cells": 5,
+    "flood_cells": 5,
+    "total_cells": 100,
+    "nearest_water_m": 40,
+    "mean_occurrence_pct": 36
+   },
+   "hand": {
+    "hand_m": 1.5,
+    "point_elev_m": 12.4,
+    "drainage_elev_m": 10.9,
+    "relief_m": 3.1,
+    "uncertain": false,
+    "source": "lidar_5m"
+   },
+   "elevation_confidence": "high",
+   "official_layer": "checked_no_hit",
+   "overlay_basis": "local_library"
+  },
+  "down_same_process": {
+   "score": 20,
+   "label": "High Risk",
+   "disclaimer": "Estimate based on open data. Not a substitute for professional flood assessment or insurance evaluation.",
+   "flood_zones": [],
+   "state": "QLD",
+   "zone_count": 0,
+   "water_proximity": {
+    "max_occurrence_pct": 60,
+    "wet_cells": 5,
+    "flood_cells": 5,
+    "total_cells": 100,
+    "nearest_water_m": 40,
+    "mean_occurrence_pct": 36
+   },
+   "hand": {
+    "hand_m": 1.5,
+    "point_elev_m": 12.4,
+    "drainage_elev_m": 10.9,
+    "relief_m": 3.1,
+    "uncertain": false,
+    "source": "lidar_5m"
+   },
+   "elevation_confidence": "high",
+   "official_layer": "checked_no_hit",
+   "overlay_basis": "local_library"
+  },
+  "down_after_restart": {
+   "score": 25,
+   "label": "High Risk",
+   "disclaimer": "Estimate based on open data. Not a substitute for professional flood assessment or insurance evaluation.",
+   "flood_zones": [],
+   "state": "QLD",
+   "zone_count": 0,
+   "water_proximity": {
+    "max_occurrence_pct": 60,
+    "wet_cells": 5,
+    "flood_cells": 5,
+    "total_cells": 100,
+    "nearest_water_m": 40,
+    "mean_occurrence_pct": 36
+   },
+   "hand": {
+    "hand_m": 8.1,
+    "point_elev_m": 38995.3,
+    "drainage_elev_m": 38987.3,
+    "relief_m": 16.2,
+    "uncertain": false,
+    "source": "dem_relief"
+   },
+   "elevation_confidence": "medium",
+   "official_layer": "checked_no_hit",
+   "overlay_basis": "local_library"
+  },
+  "error_body": {
+   "score": 25,
+   "label": "High Risk",
+   "disclaimer": "Estimate based on open data. Not a substitute for professional flood assessment or insurance evaluation.",
+   "flood_zones": [],
+   "state": "QLD",
+   "zone_count": 0,
+   "water_proximity": {
+    "max_occurrence_pct": 60,
+    "wet_cells": 5,
+    "flood_cells": 5,
+    "total_cells": 100,
+    "nearest_water_m": 40,
+    "mean_occurrence_pct": 36
+   },
+   "hand": {
+    "hand_m": 8.1,
+    "point_elev_m": 38995.3,
+    "drainage_elev_m": 38987.3,
+    "relief_m": 16.2,
+    "uncertain": false,
+    "source": "dem_relief"
+   },
+   "elevation_confidence": "medium",
+   "official_layer": "checked_no_hit",
+   "overlay_basis": "local_library"
+  },
+  "srtm": {
+   "score": 25,
+   "label": "High Risk",
+   "disclaimer": "Estimate based on open data. Not a substitute for professional flood assessment or insurance evaluation.",
+   "flood_zones": [],
+   "state": "QLD",
+   "zone_count": 0,
+   "water_proximity": {
+    "max_occurrence_pct": 60,
+    "wet_cells": 5,
+    "flood_cells": 5,
+    "total_cells": 100,
+    "nearest_water_m": 40,
+    "mean_occurrence_pct": 36
+   },
+   "hand": {
+    "hand_m": 8.1,
+    "point_elev_m": 38995.3,
+    "drainage_elev_m": 38987.3,
+    "relief_m": 16.2,
+    "uncertain": false,
+    "source": "dem_relief"
+   },
+   "elevation_confidence": "medium",
+   "official_layer": "checked_no_hit",
+   "overlay_basis": "local_library"
+  }
+ },
+ "urls": [
+  "https://maps.six.nsw.gov.au/arcgis/rest/services/public/NSW_5M_Elevation/ImageServer/exportImage?bbox=150.99567516022697%2C-33.81859324469996%2C151.00932483977303%2C-33.80640675530004&bboxSR=4326&imageSR=4326&size=252%2C271&format=tiff&pixelType=F32&noData=-9999&interpolation=RSP_BilinearInterpolation&f=image",
+  "https://maps.six.nsw.gov.au/arcgis/rest/services/public/NSW_5M_Elevation/ImageServer/exportImage?bbox=150.99567516022697%2C-33.81859324469996%2C151.00932483977303%2C-33.80640675530004&bboxSR=4326&imageSR=4326&size=252%2C271&format=tiff&pixelType=F32&noData=-9999&interpolation=RSP_BilinearInterpolation&f=image",
+  "https://maps.six.nsw.gov.au/arcgis/rest/services/public/NSW_5M_Elevation/ImageServer/exportImage?bbox=150.99567516022697%2C-33.81859324469996%2C151.00932483977303%2C-33.80640675530004&bboxSR=4326&imageSR=4326&size=252%2C271&format=tiff&pixelType=F32&noData=-9999&interpolation=RSP_BilinearInterpolation&f=image",
+  "https://services-ap1.arcgis.com/P744lA0wf4LlBZ84/arcgis/rest/services/Vicmap_Elevation_METRO_1_to_5_metre/FeatureServer/1/query?where=1%3D1&geometry=144.9554516437264%2C-37.81859324469996%2C144.9695483562736%2C-37.80640675530004&geometryType=esriGeometryEnvelope&inSR=4326&outSR=4326&spatialRel=esriSpatialRelIntersects&outFields=altitude&returnGeometry=true&resultRecordCount=2000&f=json",
+  "https://services-ap1.arcgis.com/P744lA0wf4LlBZ84/arcgis/rest/services/Vicmap_Elevation_METRO_1_to_5_metre/FeatureServer/1/query?where=1%3D1&geometry=144.9554516437264%2C-37.81859324469996%2C144.9695483562736%2C-37.80640675530004&geometryType=esriGeometryEnvelope&inSR=4326&outSR=4326&spatialRel=esriSpatialRelIntersects&outFields=altitude&returnGeometry=true&resultRecordCount=2000&f=json",
+  "https://services-ap1.arcgis.com/P744lA0wf4LlBZ84/arcgis/rest/services/Vicmap_Elevation_METRO_1_to_5_metre/FeatureServer/1/query?where=1%3D1&geometry=144.9554516437264%2C-37.81859324469996%2C144.9695483562736%2C-37.80640675530004&geometryType=esriGeometryEnvelope&inSR=4326&outSR=4326&spatialRel=esriSpatialRelIntersects&outFields=altitude&returnGeometry=true&resultRecordCount=2000&f=json",
+  "https://spatial-img.information.qld.gov.au/arcgis/rest/services/Elevation/QldDem/ImageServer/identify?geometry=%7B%22x%22%3A+153.0235%2C+%22y%22%3A+-27.469%2C+%22spatialReference%22%3A+%7B%22wkid%22%3A+4326%7D%7D&geometryType=esriGeometryPoint&inSR=4326&returnGeometry=false&returnCatalogItems=true&maxItemCount=5&f=json",
+  "https://spatial-img.information.qld.gov.au/arcgis/rest/services/Elevation/QldDem/ImageServer/exportImage?bbox=153.01595018084905%2C-27.473593244699963%2C153.02904981915097%2C-27.461406755300036&bboxSR=4326&imageSR=4326&size=258%2C271&format=tiff&pixelType=F32&noData=-9999&interpolation=RSP_BilinearInterpolation&f=image",
+  "https://spatial-img.information.qld.gov.au/arcgis/rest/services/Elevation/QldDem/ImageServer/identify?geometry=%7B%22x%22%3A+153.0235%2C+%22y%22%3A+-27.469%2C+%22spatialReference%22%3A+%7B%22wkid%22%3A+4326%7D%7D&geometryType=esriGeometryPoint&inSR=4326&returnGeometry=false&returnCatalogItems=true&maxItemCount=5&f=json",
+  "https://spatial-img.information.qld.gov.au/arcgis/rest/services/Elevation/QldDem/ImageServer/identify?geometry=%7B%22x%22%3A+153.0235%2C+%22y%22%3A+-27.469%2C+%22spatialReference%22%3A+%7B%22wkid%22%3A+4326%7D%7D&geometryType=esriGeometryPoint&inSR=4326&returnGeometry=false&returnCatalogItems=true&maxItemCount=5&f=json",
+  "https://spatial-img.information.qld.gov.au/arcgis/rest/services/Elevation/QldDem/ImageServer/identify?geometry=%7B%22x%22%3A+153.0235%2C+%22y%22%3A+-27.469%2C+%22spatialReference%22%3A+%7B%22wkid%22%3A+4326%7D%7D&geometryType=esriGeometryPoint&inSR=4326&returnGeometry=false&returnCatalogItems=true&maxItemCount=5&f=json"
+ ]
+}

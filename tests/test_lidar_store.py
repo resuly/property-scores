@@ -11,11 +11,13 @@ test_only_the_outage_steps_differ_from_the_code_before_the_store.
 """
 from __future__ import annotations
 
+import fcntl
 import gzip
 import json
 import multiprocessing
 import os
 import sqlite3
+import threading
 from pathlib import Path
 
 import numpy as np
@@ -302,7 +304,7 @@ NO_DATA = {
 
 
 @pytest.mark.parametrize("case", list(NO_DATA))
-def test_explicit_no_data_is_stored_and_rechecked_sooner(model, case):
+def test_explicit_no_data_is_stored_and_rechecked_after_a_day(model, case):
     p, prefix, raw = NO_DATA[case]
     model.healthy()
     model.body(prefix, raw)
@@ -312,10 +314,117 @@ def test_explicit_no_data_is_stored_and_rechecked_sooner(model, case):
     model.healthy()
     restart()
     model.calls = 0
+    _age(0.9)
     assert _score(p) == first and model.calls == 0
-    _age(31)
+    _age(0.2)
     assert _score(p)["hand"]["source"].startswith("lidar_")
     assert [r["status"] for r in _rows()] == ["hand"]
+
+
+def test_no_data_seen_three_times_is_kept_30_days(model):
+    def ask_after(days):
+        _age(days)
+        restart()
+        model.calls = 0
+        assert _score(NSW)["hand"]["source"] == "dem_relief"
+        return model.calls
+
+    model.body(lidar._RASTER["NSW"], NODATA_TIF)
+    _score(NSW)
+    assert ask_after(1.1) == 1
+    # An outage confirms nothing and does not count.
+    model.down()
+    assert ask_after(1.1) == 1
+    assert [r["reads"] for r in _rows()] == [2]
+    model.body(lidar._RASTER["NSW"], NODATA_TIF)
+    assert ask_after(0) == 1
+    assert [r["reads"] for r in _rows()] == [3]
+    assert ask_after(29) == 0
+    assert ask_after(2) == 1
+    # Once there is an elevation it is kept as long as any other.
+    model.healthy()
+    _age(31)
+    restart()
+    assert _score(NSW)["hand"]["source"] == "lidar_5m"
+    model.down()
+    restart()
+    _age(170)
+    assert _score(NSW)["hand"]["source"] == "lidar_5m"
+
+
+def test_workers_asking_at_the_same_moment_count_as_one_no_data(model, monkeypatch):
+    model.body(lidar._RASTER["NSW"], NODATA_TIF)
+    _score(NSW)
+    _age(1.1)
+    restart()
+    inner = lidar._http
+
+    def other_worker_first(url):
+        monkeypatch.setattr(lidar, "_http", inner)
+        _score(NSW)
+        store._READS.clear()
+        return inner(url)
+
+    monkeypatch.setattr(lidar, "_http", other_worker_first)
+    _score(NSW)
+    assert [r["reads"] for r in _rows()] == [2]
+
+
+# --- what a stored value stands for --------------------------------------------
+
+def test_points_ten_metres_apart_keep_their_own_values(model):
+    """Same cell, one shared window, two heights and two rows."""
+    a, b = QLD, (QLD[0], QLD[1], QLD[2] + 0.0001)
+    model.healthy()
+    first, second = _score(a)["hand"], _score(b)["hand"]
+    assert first["point_elev_m"] != second["point_elev_m"]
+    assert len(_rows()) == 2
+    model.down()
+    restart()
+    assert (_score(a)["hand"], _score(b)["hand"]) == (first, second)
+
+
+def test_qld_catalogue_is_asked_at_every_point(model, monkeypatch):
+    """A capture edge crosses the cell: LiDAR on one side, SRTM on the other."""
+    a, b = QLD, (QLD[0], QLD[1], QLD[2] + 0.0001)
+    model.healthy()
+    inner, east = lidar._http, lidar._qld_identify_url(b[1], b[2])
+    asked = []
+
+    def http(url):
+        asked.append(url)
+        return QLD_SRTM if url == east else inner(url)
+
+    monkeypatch.setattr(lidar, "_http", http)
+    assert _score(a)["hand"]["source"] == "lidar_5m"
+    assert _score(b)["hand"]["source"] == "dem_relief"
+    assert sum("/identify?" in u for u in asked) == 2
+    assert sorted(r["status"] for r in _rows()) == ["hand", "no_data"]
+
+
+# --- clearing a wrong value ----------------------------------------------------
+
+def test_an_updated_row_reaches_a_process_that_used_the_old_value(model):
+    model.healthy()
+    first = _score(NSW)["hand"]
+    with sqlite3.connect(store.STORE_DB) as c:
+        c.execute("UPDATE answers SET v = json_set(v, '$.hand.hand_m', 42.0)")
+    assert _score(NSW)["hand"] == {**first, "hand_m": 42.0}
+
+
+def test_a_deleted_row_comes_back_unless_every_process_stopped(model):
+    """Why the documented way is: stop both services, delete, start both."""
+    model.healthy()
+    _score(NSW)
+    for all_stopped in (False, True):
+        with sqlite3.connect(store.STORE_DB) as c:
+            c.execute("DELETE FROM answers")
+        if all_stopped:
+            restart()
+        model.down()
+        store._READS.clear()
+        _score(NSW)
+        assert bool(_rows()) is not all_stopped
 
 
 def test_refresh_after_180_days(model):
@@ -479,6 +588,33 @@ def test_a_locked_file_is_not_taken_for_a_corrupt_one(model, monkeypatch):
         c.execute("ROLLBACK")
     assert not Path(store.STORE_DB + ".corrupt").exists()
     assert len(_rows()) == 1
+
+
+def test_a_stuck_repair_lock_does_not_hold_up_a_score(model, monkeypatch):
+    model.healthy()
+    first = _score(NSW)
+    _garbage(Path(store.STORE_DB))
+    monkeypatch.setattr(store, "_BUSY_S", 0.2)
+    other = open(store.STORE_DB + ".lock", "w")
+    fcntl.flock(other, fcntl.LOCK_EX)
+    # Lets go in the end, so that waiting for it fails the test, not hangs it.
+    release = threading.Timer(20, other.close)
+    release.start()
+    try:
+        model.down()
+        assert _score(NSW) == first
+        restart()
+        assert _score(NSW)["hand"]["source"] == "dem_relief"
+        assert not other.closed
+        assert not Path(store.STORE_DB + ".corrupt").exists()
+    finally:
+        release.cancel()
+        other.close()
+    # The holder is gone: the next request repairs the file.
+    restart()
+    model.healthy()
+    assert _score(NSW) == first
+    assert Path(store.STORE_DB + ".corrupt").exists()
 
 
 def test_unreadable_row_is_read_again(model):

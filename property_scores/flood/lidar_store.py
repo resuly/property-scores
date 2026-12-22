@@ -10,16 +10,22 @@ Every remote read ends in exactly one of three outcomes:
 
   hand     the service gave a usable elevation: stored with source and date
   no_data  the service answered, and it has nothing usable here (nodata, SRTM
-           fill, contours too sparse or too coarse): stored, shorter refresh
+           fill, contours too sparse or too coarse): stored, asked again after
+           a day until NO_DATA_CONFIRMED reads agree, then every 30 days
   failed   timeout, HTTP error, ArcGIS error body, unreadable payload: NEVER
            stored, because it says nothing about the point
 
-Refresh: a stored answer is used without a remote call until it is
-HAND_REFRESH_S / NO_DATA_REFRESH_S old. After that the next request asks again;
-a new elevation replaces the row. A failure keeps the old one in use, and so
-does a no_data: a survey does not un-measure a point, while a half-working
-service does answer with an empty list. To force a refresh, delete the row (or the
-file: it only holds re-readable answers) and restart both services.
+Refresh: a stored answer is used without a remote call until it is too old
+(`_refresh_after`). After that the next request asks again; a new elevation
+replaces the row. A failure keeps the old one in use, and so does a no_data: a
+survey does not un-measure a point, while a half-working service does answer
+with an empty list.
+
+To clear a wrong value: stop BOTH services, delete the row (or the file: it only
+holds re-readable answers), start both. Deleting under a running service does
+not work, nor does restarting them one at a time: a process that has used the
+answer writes it back. When the right value is known, UPDATE the row's `v`
+instead: that takes effect at once and needs no restart.
 
 The key is the scored coordinate at 5 decimals (about 1 m), not a lot id: HAND
 is a height at a point, so on a sloping lot one point's value is wrong for
@@ -62,6 +68,9 @@ _KEY_VERSION = "h1"
 
 _DAY = 86400.0
 HAND_REFRESH_S = 180 * _DAY    # terrain surveys are republished rarely
+# One empty answer may be a service having a bad day, so it is checked soon.
+NO_DATA_FIRST_S = _DAY
+NO_DATA_CONFIRMED = 3          # reads, each a refresh apart, that all found nothing
 NO_DATA_REFRESH_S = 30 * _DAY  # new captures do get added
 
 # One fetch per ~500 m cell feeds neighbouring points.
@@ -200,9 +209,22 @@ def _service(state: str) -> str:
         else lidar._CONTOUR[state]["url"]
 
 
+def _lock(f) -> None:
+    """Exclusive lock, or TimeoutError after _BUSY_S: a stuck holder must not
+    hold up a score."""
+    deadline = time.monotonic() + _BUSY_S
+    while True:
+        try:
+            return fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            if time.monotonic() >= deadline:
+                raise TimeoutError("another process holds the repair lock") from None
+            time.sleep(0.05)
+
+
 def _replace_corrupt_file(reason: Exception) -> None:
     with open(STORE_DB + ".lock", "w") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX)
+        _lock(lock)
         try:
             c = sqlite3.connect(STORE_DB, timeout=_BUSY_S)
             try:
@@ -291,16 +313,29 @@ def _stored(key: str) -> dict | None:
     return row
 
 
+def key_for(lat: float, lng: float, state: str) -> str:
+    return f"{_KEY_VERSION}:{state}:{lat:.5f},{lng:.5f}"
+
+
+def _refresh_after(row: dict) -> float:
+    if row["status"] == "hand":
+        return HAND_REFRESH_S
+    return NO_DATA_REFRESH_S if row.get("reads", 1) >= NO_DATA_CONFIRMED \
+        else NO_DATA_FIRST_S
+
+
+def is_fresh(row: dict) -> bool:
+    return time.time() - row["fetched_ts"] < _refresh_after(row)
+
+
 def hand(lat: float, lng: float, state: str, hand_from_elev) -> dict | None:
     """HAND from the state's open LiDAR, or None to fall back to DEM-H."""
     if not lidar.covered(state):
         return None
-    key = f"{_KEY_VERSION}:{state}:{lat:.5f},{lng:.5f}"
+    key = key_for(lat, lng, state)
     row = _stored(key)
-    if row is not None:
-        limit = HAND_REFRESH_S if row["status"] == "hand" else NO_DATA_REFRESH_S
-        if time.time() - row["fetched_ts"] < limit:
-            return row["hand"]
+    if row is not None and is_fresh(row):
+        return row["hand"]
     try:
         h = _ask_remote(lat, lng, state, hand_from_elev)
     except Exception as e:  # RemoteFailed, or a bug: neither is "no data"
@@ -310,9 +345,13 @@ def hand(lat: float, lng: float, state: str, hand_from_elev) -> dict | None:
                        "using stored answer" if row else "nothing stored", e)
         return row["hand"] if row else None
     now = time.time()
+    # Counted from the row this request started with, so workers that ask at the
+    # same moment count as one read.
+    reads = row.get("reads", 1) + 1 if h is None and row else 1
     return _save(key, {
         "status": "no_data" if h is None else "hand",
         "hand": h,
+        "reads": reads,
         "source": h["source"] if h else None,
         "service": _service(state),
         "fetched_ts": now,

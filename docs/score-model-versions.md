@@ -42,13 +42,20 @@ The selected version is a score-stamp component (`/version` ->
   `flood/lidar_store.py` keeps the first real answer per scored coordinate in
   `DATA_DIR/lidar_hand_store.sqlite`, with its source, service and date. Both
   services share DATA_DIR, so v1 and v2 use the same row.
-  - An elevation is reused for 180 days, an explicit "nothing here" for 30.
-    After that the next request asks again. If that fails, or the service now
-    says "nothing here" for a point it once measured, the stored elevation stays.
+  - An elevation is reused for 180 days. An explicit "nothing here" is reused
+    for 1 day, and for 30 days once three reads agree. After that the next
+    request asks again. If that fails, or the service now says "nothing here"
+    for a point it once measured, the stored elevation stays.
+  - To clear a wrong value: stop BOTH services, delete the row, start both.
+    Restarting one at a time does not work: a process that has used the value
+    writes it back. Or UPDATE the row's `v` with the right value, no restart.
+  - `scripts/prewarm_lidar_store.py` reads a list of points with a long timeout
+    before a release, because a live request gives up after 5 s.
   - A failure is never stored. ArcGIS sends errors as HTTP 200 with an `error`
     body; the old reader took that for "no contours" (VIC) or "not LiDAR" (QLD).
   - A point first scored while the service is down still gets DEM-H until the
-    first successful read, so it can change once.
+    first successful read, so it can change then. It can change again at a
+    180-day refresh if the state has published a new survey.
   - QLD "is this a LiDAR capture" is asked per point, not per ~500 m cell, so
     the answer no longer depends on which neighbour was scored first.
   - Corrupt file, full disk, locks: see the module docstring. None fails a score.

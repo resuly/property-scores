@@ -45,10 +45,16 @@ _BUILTIN = [
 ]
 
 
+def manifest_path() -> str:
+    """Also read by api/stamp.py: replacing the depth library must move the
+    score model stamp, or callers keep serving cached depths."""
+    return os.environ.get("STUDY_DEPTH_MANIFEST",
+                          "/data/flood/study_depth/manifest.json")
+
+
 def _load_registry():
     reg = list(_BUILTIN)
-    manifest = os.environ.get("STUDY_DEPTH_MANIFEST",
-                              "/data/flood/study_depth/manifest.json")
+    manifest = manifest_path()
     try:
         if os.path.exists(manifest):
             entries = json.load(open(manifest))

@@ -447,6 +447,22 @@ def test_a_service_that_never_stops_paging_is_given_up_on(model, monkeypatch):
     assert len(calls) == store._MAX_PAGES and _rows() == []
 
 
+def test_slow_pages_do_not_add_up_past_one_timeout(model, monkeypatch):
+    # Each page arrives just inside the timeout, and there is always another.
+    clock, asked = [0.0], []
+
+    def slow(url):
+        asked.append(url)
+        clock[0] += lidar._TIMEOUT * 0.6
+        return _contours([20, 21, 22], True)
+
+    monkeypatch.setattr(lidar, "_http", slow)
+    monkeypatch.setattr(store.time, "monotonic", lambda: clock[0])
+    with pytest.raises(store.RemoteFailed):
+        store._load_verts(VIC[1], VIC[2], "VIC")
+    assert len(asked) == 2
+
+
 def test_points_ten_metres_apart_keep_their_own_values(model):
     """Same cell, one shared window, two heights and two rows."""
     a, b = QLD, (QLD[0], QLD[1], QLD[2] + 0.0001)

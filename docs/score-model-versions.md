@@ -65,7 +65,8 @@ The selected version is a score-stamp component (`/version` ->
     bumping `lidar_store._KEY_VERSION`, or old heights stay in use.
   - Tests: `tests/test_lidar_store.py`. For a point with no stored answer, v1
     payloads and request URLs equal `tests/fixtures/lidar_store/v1_golden.json`
-    (recorded from cd5c067, not re-recorded) byte for byte. The steps that
+    (recorded from cd5c067, not re-recorded) byte for byte, except in a cell
+    whose contour list the old reader cut off at 2,000. The steps that
     differ once an answer is stored are listed in the test.
 
 ## v2 changes (flood, 2026-11-05)

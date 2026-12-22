@@ -167,7 +167,13 @@ def _load_verts(lat: float, lng: float, state: str) -> list:
     url = lidar._contour_url(lat, lng, state)
     field = lidar._CONTOUR[state]["field"]
     features = []
+    started = time.monotonic()
     for _ in range(_MAX_PAGES):
+        # The timeout is per request. Without this, a slow service would hold
+        # one score for a timeout per page.
+        if features and time.monotonic() - started >= lidar._TIMEOUT:
+            raise RemoteFailed(f"contours not complete after "
+                               f"{lidar._TIMEOUT} s")
         d = _fetch_json(f"{url}&resultOffset={len(features)}" if features
                         else url)
         page = d.get("features")

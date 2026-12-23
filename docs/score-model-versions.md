@@ -180,6 +180,23 @@ production shard. v1 must equal `tests/fixtures/nsw_nonflood_v1_golden.json`
 byte for byte (recorded from 7f4bdc4; the v1 change re-recorded only the two
 non-flood categories' entries).
 
+## v2 changes (bushfire per address, 2026-12-23)
+
+v1 keeps one whole bushfire result per ~330 m cell in process memory, so an
+address can get the official zone, score and BAL of whichever neighbour asked
+first after a restart. v2:
+
+1. **Official zone, fuel, slope, score and BAL are worked out for the address**
+   on every call. The payload no longer carries `cached`.
+2. **Only fire history (VIC, NSW) is shared by the cell**, read around the cell
+   centre so the answer does not depend on who asked first.
+3. **A failed fire history read is not kept**, and HTTP 200 with an `error`
+   body (or no `features`) is `unavailable`, not zero fires.
+
+Tests: `tests/test_bushfire_cell_cache.py`. v1 must equal
+`tests/fixtures/bushfire_v1/golden.json` (recorded from 89bafb2) on a request
+sequence that includes two neighbours in one cell, in both orders.
+
 ## Deploying
 
 1. Deploy the code to the existing `:8099` unit as usual, with no new env.

@@ -1,0 +1,5356 @@
+{
+ "ACT/fires/in_first": [
+  {
+   "score": 10,
+   "label": "Very High Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [
+    "Bushfire Prone Area (ACT BPA 2026)"
+   ],
+   "state": "ACT",
+   "category": "Hazard Category 1",
+   "official_zone_status": "in_zone",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "data_returned",
+    "vegetation_fuel": "data_returned",
+    "terrain_slope": "data_returned",
+    "fire_history": "not_integrated"
+   },
+   "overlay_basis": "state_service",
+   "vegetation": {
+    "land_cover_class": 10,
+    "land_cover_label": "x",
+    "fuel_risk": 0.9,
+    "has_nearby_trees": true
+   },
+   "slope": {
+    "slope_deg": 9.0,
+    "mean_slope_deg": 9.0,
+    "max_slope_deg": 13.5,
+    "elevation_m": 580
+   },
+   "slope_assessment": "measured",
+   "indicative_bal": {
+    "bal": "extreme/580/9.0",
+    "range": null,
+    "confidence": null,
+    "fdi": null,
+    "fdi_basis": null,
+    "inputs": null,
+    "method": null
+   }
+  },
+  {
+   "score": 10,
+   "label": "Very High Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [
+    "Bushfire Prone Area (ACT BPA 2026)"
+   ],
+   "state": "ACT",
+   "category": "Hazard Category 1",
+   "official_zone_status": "in_zone",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "data_returned",
+    "vegetation_fuel": "data_returned",
+    "terrain_slope": "data_returned",
+    "fire_history": "not_integrated"
+   },
+   "overlay_basis": "state_service",
+   "vegetation": {
+    "land_cover_class": 10,
+    "land_cover_label": "x",
+    "fuel_risk": 0.9,
+    "has_nearby_trees": true
+   },
+   "slope": {
+    "slope_deg": 9.0,
+    "mean_slope_deg": 9.0,
+    "max_slope_deg": 13.5,
+    "elevation_m": 580
+   },
+   "slope_assessment": "measured",
+   "indicative_bal": {
+    "bal": "extreme/580/9.0",
+    "range": null,
+    "confidence": null,
+    "fdi": null,
+    "fdi_basis": null,
+    "inputs": null,
+    "method": null
+   },
+   "cached": true
+  },
+  {
+   "score": 10,
+   "label": "Very High Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [
+    "Bushfire Prone Area (ACT BPA 2026)"
+   ],
+   "state": "ACT",
+   "category": "Hazard Category 1",
+   "official_zone_status": "in_zone",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "data_returned",
+    "vegetation_fuel": "data_returned",
+    "terrain_slope": "data_returned",
+    "fire_history": "not_integrated"
+   },
+   "overlay_basis": "state_service",
+   "vegetation": {
+    "land_cover_class": 10,
+    "land_cover_label": "x",
+    "fuel_risk": 0.9,
+    "has_nearby_trees": true
+   },
+   "slope": {
+    "slope_deg": 9.0,
+    "mean_slope_deg": 9.0,
+    "max_slope_deg": 13.5,
+    "elevation_m": 580
+   },
+   "slope_assessment": "measured",
+   "indicative_bal": {
+    "bal": "extreme/580/9.0",
+    "range": null,
+    "confidence": null,
+    "fdi": null,
+    "fdi_basis": null,
+    "inputs": null,
+    "method": null
+   },
+   "cached": true
+  },
+  {
+   "score": 10,
+   "label": "Very High Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [
+    "Bushfire Prone Area (ACT BPA 2026)"
+   ],
+   "state": "ACT",
+   "category": "Hazard Category 1",
+   "official_zone_status": "in_zone",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "data_returned",
+    "vegetation_fuel": "data_returned",
+    "terrain_slope": "data_returned",
+    "fire_history": "not_integrated"
+   },
+   "overlay_basis": "state_service",
+   "vegetation": {
+    "land_cover_class": 10,
+    "land_cover_label": "x",
+    "fuel_risk": 0.9,
+    "has_nearby_trees": true
+   },
+   "slope": {
+    "slope_deg": 9.0,
+    "mean_slope_deg": 9.0,
+    "max_slope_deg": 13.5,
+    "elevation_m": 580
+   },
+   "slope_assessment": "measured",
+   "indicative_bal": {
+    "bal": "extreme/580/9.0",
+    "range": null,
+    "confidence": null,
+    "fdi": null,
+    "fdi_basis": null,
+    "inputs": null,
+    "method": null
+   },
+   "cached": true
+  },
+  {
+   "score": 10,
+   "label": "Very High Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [
+    "Bushfire Prone Area (ACT BPA 2026)"
+   ],
+   "state": "ACT",
+   "category": "Hazard Category 1",
+   "official_zone_status": "in_zone",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "data_returned",
+    "vegetation_fuel": "not_requested",
+    "terrain_slope": "not_requested",
+    "fire_history": "not_requested"
+   },
+   "overlay_basis": "state_service"
+  },
+  {
+   "score": 90,
+   "label": "Very Low Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [],
+   "state": "ACT",
+   "category": null,
+   "official_zone_status": "outside",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "checked_clear",
+    "vegetation_fuel": "not_requested",
+    "terrain_slope": "not_requested",
+    "fire_history": "not_requested"
+   },
+   "overlay_basis": "state_service"
+  },
+  {
+   "score": 10,
+   "label": "Very High Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [
+    "Bushfire Prone Area (ACT BPA 2026)"
+   ],
+   "state": "ACT",
+   "category": "Hazard Category 1",
+   "official_zone_status": "in_zone",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "data_returned",
+    "vegetation_fuel": "not_requested",
+    "terrain_slope": "not_requested",
+    "fire_history": "not_requested"
+   },
+   "overlay_basis": "state_service"
+  },
+  {
+   "score": 90,
+   "label": "Very Low Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [],
+   "state": "ACT",
+   "category": null,
+   "official_zone_status": "outside",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "checked_clear",
+    "vegetation_fuel": "not_requested",
+    "terrain_slope": "not_requested",
+    "fire_history": "not_requested"
+   },
+   "overlay_basis": "state_service"
+  }
+ ],
+ "ACT/fires/out_first": [
+  {
+   "score": 76,
+   "label": "Low Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [],
+   "state": "ACT",
+   "category": null,
+   "official_zone_status": "outside",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "checked_clear",
+    "vegetation_fuel": "data_returned",
+    "terrain_slope": "data_returned",
+    "fire_history": "not_integrated"
+   },
+   "overlay_basis": "state_service",
+   "vegetation": {
+    "land_cover_class": 50,
+    "land_cover_label": "x",
+    "fuel_risk": 0.3,
+    "has_nearby_trees": false
+   },
+   "slope": {
+    "slope_deg": 2.0,
+    "mean_slope_deg": 2.0,
+    "max_slope_deg": 3.0,
+    "elevation_m": 566
+   },
+   "slope_assessment": "measured",
+   "indicative_bal": {
+    "bal": "None/566/2.0",
+    "range": null,
+    "confidence": null,
+    "fdi": null,
+    "fdi_basis": null,
+    "inputs": null,
+    "method": null
+   }
+  },
+  {
+   "score": 76,
+   "label": "Low Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [],
+   "state": "ACT",
+   "category": null,
+   "official_zone_status": "outside",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "checked_clear",
+    "vegetation_fuel": "data_returned",
+    "terrain_slope": "data_returned",
+    "fire_history": "not_integrated"
+   },
+   "overlay_basis": "state_service",
+   "vegetation": {
+    "land_cover_class": 50,
+    "land_cover_label": "x",
+    "fuel_risk": 0.3,
+    "has_nearby_trees": false
+   },
+   "slope": {
+    "slope_deg": 2.0,
+    "mean_slope_deg": 2.0,
+    "max_slope_deg": 3.0,
+    "elevation_m": 566
+   },
+   "slope_assessment": "measured",
+   "indicative_bal": {
+    "bal": "None/566/2.0",
+    "range": null,
+    "confidence": null,
+    "fdi": null,
+    "fdi_basis": null,
+    "inputs": null,
+    "method": null
+   },
+   "cached": true
+  },
+  {
+   "score": 76,
+   "label": "Low Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [],
+   "state": "ACT",
+   "category": null,
+   "official_zone_status": "outside",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "checked_clear",
+    "vegetation_fuel": "data_returned",
+    "terrain_slope": "data_returned",
+    "fire_history": "not_integrated"
+   },
+   "overlay_basis": "state_service",
+   "vegetation": {
+    "land_cover_class": 50,
+    "land_cover_label": "x",
+    "fuel_risk": 0.3,
+    "has_nearby_trees": false
+   },
+   "slope": {
+    "slope_deg": 2.0,
+    "mean_slope_deg": 2.0,
+    "max_slope_deg": 3.0,
+    "elevation_m": 566
+   },
+   "slope_assessment": "measured",
+   "indicative_bal": {
+    "bal": "None/566/2.0",
+    "range": null,
+    "confidence": null,
+    "fdi": null,
+    "fdi_basis": null,
+    "inputs": null,
+    "method": null
+   },
+   "cached": true
+  },
+  {
+   "score": 76,
+   "label": "Low Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [],
+   "state": "ACT",
+   "category": null,
+   "official_zone_status": "outside",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "checked_clear",
+    "vegetation_fuel": "data_returned",
+    "terrain_slope": "data_returned",
+    "fire_history": "not_integrated"
+   },
+   "overlay_basis": "state_service",
+   "vegetation": {
+    "land_cover_class": 50,
+    "land_cover_label": "x",
+    "fuel_risk": 0.3,
+    "has_nearby_trees": false
+   },
+   "slope": {
+    "slope_deg": 2.0,
+    "mean_slope_deg": 2.0,
+    "max_slope_deg": 3.0,
+    "elevation_m": 566
+   },
+   "slope_assessment": "measured",
+   "indicative_bal": {
+    "bal": "None/566/2.0",
+    "range": null,
+    "confidence": null,
+    "fdi": null,
+    "fdi_basis": null,
+    "inputs": null,
+    "method": null
+   },
+   "cached": true
+  },
+  {
+   "score": 90,
+   "label": "Very Low Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [],
+   "state": "ACT",
+   "category": null,
+   "official_zone_status": "outside",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "checked_clear",
+    "vegetation_fuel": "not_requested",
+    "terrain_slope": "not_requested",
+    "fire_history": "not_requested"
+   },
+   "overlay_basis": "state_service"
+  },
+  {
+   "score": 10,
+   "label": "Very High Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [
+    "Bushfire Prone Area (ACT BPA 2026)"
+   ],
+   "state": "ACT",
+   "category": "Hazard Category 1",
+   "official_zone_status": "in_zone",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "data_returned",
+    "vegetation_fuel": "not_requested",
+    "terrain_slope": "not_requested",
+    "fire_history": "not_requested"
+   },
+   "overlay_basis": "state_service"
+  },
+  {
+   "score": 90,
+   "label": "Very Low Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [],
+   "state": "ACT",
+   "category": null,
+   "official_zone_status": "outside",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "checked_clear",
+    "vegetation_fuel": "not_requested",
+    "terrain_slope": "not_requested",
+    "fire_history": "not_requested"
+   },
+   "overlay_basis": "state_service"
+  },
+  {
+   "score": 10,
+   "label": "Very High Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [
+    "Bushfire Prone Area (ACT BPA 2026)"
+   ],
+   "state": "ACT",
+   "category": "Hazard Category 1",
+   "official_zone_status": "in_zone",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "data_returned",
+    "vegetation_fuel": "not_requested",
+    "terrain_slope": "not_requested",
+    "fire_history": "not_requested"
+   },
+   "overlay_basis": "state_service"
+  }
+ ],
+ "ACT/error/in_first": [
+  {
+   "score": 10,
+   "label": "Very High Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [
+    "Bushfire Prone Area (ACT BPA 2026)"
+   ],
+   "state": "ACT",
+   "category": "Hazard Category 1",
+   "official_zone_status": "in_zone",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "data_returned",
+    "vegetation_fuel": "data_returned",
+    "terrain_slope": "data_returned",
+    "fire_history": "not_integrated"
+   },
+   "overlay_basis": "state_service",
+   "vegetation": {
+    "land_cover_class": 10,
+    "land_cover_label": "x",
+    "fuel_risk": 0.9,
+    "has_nearby_trees": true
+   },
+   "slope": {
+    "slope_deg": 9.0,
+    "mean_slope_deg": 9.0,
+    "max_slope_deg": 13.5,
+    "elevation_m": 580
+   },
+   "slope_assessment": "measured",
+   "indicative_bal": {
+    "bal": "extreme/580/9.0",
+    "range": null,
+    "confidence": null,
+    "fdi": null,
+    "fdi_basis": null,
+    "inputs": null,
+    "method": null
+   }
+  },
+  {
+   "score": 10,
+   "label": "Very High Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [
+    "Bushfire Prone Area (ACT BPA 2026)"
+   ],
+   "state": "ACT",
+   "category": "Hazard Category 1",
+   "official_zone_status": "in_zone",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "data_returned",
+    "vegetation_fuel": "data_returned",
+    "terrain_slope": "data_returned",
+    "fire_history": "not_integrated"
+   },
+   "overlay_basis": "state_service",
+   "vegetation": {
+    "land_cover_class": 10,
+    "land_cover_label": "x",
+    "fuel_risk": 0.9,
+    "has_nearby_trees": true
+   },
+   "slope": {
+    "slope_deg": 9.0,
+    "mean_slope_deg": 9.0,
+    "max_slope_deg": 13.5,
+    "elevation_m": 580
+   },
+   "slope_assessment": "measured",
+   "indicative_bal": {
+    "bal": "extreme/580/9.0",
+    "range": null,
+    "confidence": null,
+    "fdi": null,
+    "fdi_basis": null,
+    "inputs": null,
+    "method": null
+   },
+   "cached": true
+  },
+  {
+   "score": 10,
+   "label": "Very High Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [
+    "Bushfire Prone Area (ACT BPA 2026)"
+   ],
+   "state": "ACT",
+   "category": "Hazard Category 1",
+   "official_zone_status": "in_zone",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "data_returned",
+    "vegetation_fuel": "data_returned",
+    "terrain_slope": "data_returned",
+    "fire_history": "not_integrated"
+   },
+   "overlay_basis": "state_service",
+   "vegetation": {
+    "land_cover_class": 10,
+    "land_cover_label": "x",
+    "fuel_risk": 0.9,
+    "has_nearby_trees": true
+   },
+   "slope": {
+    "slope_deg": 9.0,
+    "mean_slope_deg": 9.0,
+    "max_slope_deg": 13.5,
+    "elevation_m": 580
+   },
+   "slope_assessment": "measured",
+   "indicative_bal": {
+    "bal": "extreme/580/9.0",
+    "range": null,
+    "confidence": null,
+    "fdi": null,
+    "fdi_basis": null,
+    "inputs": null,
+    "method": null
+   },
+   "cached": true
+  },
+  {
+   "score": 10,
+   "label": "Very High Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [
+    "Bushfire Prone Area (ACT BPA 2026)"
+   ],
+   "state": "ACT",
+   "category": "Hazard Category 1",
+   "official_zone_status": "in_zone",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "data_returned",
+    "vegetation_fuel": "data_returned",
+    "terrain_slope": "data_returned",
+    "fire_history": "not_integrated"
+   },
+   "overlay_basis": "state_service",
+   "vegetation": {
+    "land_cover_class": 10,
+    "land_cover_label": "x",
+    "fuel_risk": 0.9,
+    "has_nearby_trees": true
+   },
+   "slope": {
+    "slope_deg": 9.0,
+    "mean_slope_deg": 9.0,
+    "max_slope_deg": 13.5,
+    "elevation_m": 580
+   },
+   "slope_assessment": "measured",
+   "indicative_bal": {
+    "bal": "extreme/580/9.0",
+    "range": null,
+    "confidence": null,
+    "fdi": null,
+    "fdi_basis": null,
+    "inputs": null,
+    "method": null
+   },
+   "cached": true
+  },
+  {
+   "score": 10,
+   "label": "Very High Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [
+    "Bushfire Prone Area (ACT BPA 2026)"
+   ],
+   "state": "ACT",
+   "category": "Hazard Category 1",
+   "official_zone_status": "in_zone",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "data_returned",
+    "vegetation_fuel": "not_requested",
+    "terrain_slope": "not_requested",
+    "fire_history": "not_requested"
+   },
+   "overlay_basis": "state_service"
+  },
+  {
+   "score": 90,
+   "label": "Very Low Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [],
+   "state": "ACT",
+   "category": null,
+   "official_zone_status": "outside",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "checked_clear",
+    "vegetation_fuel": "not_requested",
+    "terrain_slope": "not_requested",
+    "fire_history": "not_requested"
+   },
+   "overlay_basis": "state_service"
+  },
+  {
+   "score": 10,
+   "label": "Very High Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [
+    "Bushfire Prone Area (ACT BPA 2026)"
+   ],
+   "state": "ACT",
+   "category": "Hazard Category 1",
+   "official_zone_status": "in_zone",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "data_returned",
+    "vegetation_fuel": "not_requested",
+    "terrain_slope": "not_requested",
+    "fire_history": "not_requested"
+   },
+   "overlay_basis": "state_service"
+  },
+  {
+   "score": 90,
+   "label": "Very Low Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [],
+   "state": "ACT",
+   "category": null,
+   "official_zone_status": "outside",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "checked_clear",
+    "vegetation_fuel": "not_requested",
+    "terrain_slope": "not_requested",
+    "fire_history": "not_requested"
+   },
+   "overlay_basis": "state_service"
+  }
+ ],
+ "ACT/error/out_first": [
+  {
+   "score": 76,
+   "label": "Low Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [],
+   "state": "ACT",
+   "category": null,
+   "official_zone_status": "outside",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "checked_clear",
+    "vegetation_fuel": "data_returned",
+    "terrain_slope": "data_returned",
+    "fire_history": "not_integrated"
+   },
+   "overlay_basis": "state_service",
+   "vegetation": {
+    "land_cover_class": 50,
+    "land_cover_label": "x",
+    "fuel_risk": 0.3,
+    "has_nearby_trees": false
+   },
+   "slope": {
+    "slope_deg": 2.0,
+    "mean_slope_deg": 2.0,
+    "max_slope_deg": 3.0,
+    "elevation_m": 566
+   },
+   "slope_assessment": "measured",
+   "indicative_bal": {
+    "bal": "None/566/2.0",
+    "range": null,
+    "confidence": null,
+    "fdi": null,
+    "fdi_basis": null,
+    "inputs": null,
+    "method": null
+   }
+  },
+  {
+   "score": 76,
+   "label": "Low Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [],
+   "state": "ACT",
+   "category": null,
+   "official_zone_status": "outside",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "checked_clear",
+    "vegetation_fuel": "data_returned",
+    "terrain_slope": "data_returned",
+    "fire_history": "not_integrated"
+   },
+   "overlay_basis": "state_service",
+   "vegetation": {
+    "land_cover_class": 50,
+    "land_cover_label": "x",
+    "fuel_risk": 0.3,
+    "has_nearby_trees": false
+   },
+   "slope": {
+    "slope_deg": 2.0,
+    "mean_slope_deg": 2.0,
+    "max_slope_deg": 3.0,
+    "elevation_m": 566
+   },
+   "slope_assessment": "measured",
+   "indicative_bal": {
+    "bal": "None/566/2.0",
+    "range": null,
+    "confidence": null,
+    "fdi": null,
+    "fdi_basis": null,
+    "inputs": null,
+    "method": null
+   },
+   "cached": true
+  },
+  {
+   "score": 76,
+   "label": "Low Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [],
+   "state": "ACT",
+   "category": null,
+   "official_zone_status": "outside",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "checked_clear",
+    "vegetation_fuel": "data_returned",
+    "terrain_slope": "data_returned",
+    "fire_history": "not_integrated"
+   },
+   "overlay_basis": "state_service",
+   "vegetation": {
+    "land_cover_class": 50,
+    "land_cover_label": "x",
+    "fuel_risk": 0.3,
+    "has_nearby_trees": false
+   },
+   "slope": {
+    "slope_deg": 2.0,
+    "mean_slope_deg": 2.0,
+    "max_slope_deg": 3.0,
+    "elevation_m": 566
+   },
+   "slope_assessment": "measured",
+   "indicative_bal": {
+    "bal": "None/566/2.0",
+    "range": null,
+    "confidence": null,
+    "fdi": null,
+    "fdi_basis": null,
+    "inputs": null,
+    "method": null
+   },
+   "cached": true
+  },
+  {
+   "score": 76,
+   "label": "Low Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [],
+   "state": "ACT",
+   "category": null,
+   "official_zone_status": "outside",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "checked_clear",
+    "vegetation_fuel": "data_returned",
+    "terrain_slope": "data_returned",
+    "fire_history": "not_integrated"
+   },
+   "overlay_basis": "state_service",
+   "vegetation": {
+    "land_cover_class": 50,
+    "land_cover_label": "x",
+    "fuel_risk": 0.3,
+    "has_nearby_trees": false
+   },
+   "slope": {
+    "slope_deg": 2.0,
+    "mean_slope_deg": 2.0,
+    "max_slope_deg": 3.0,
+    "elevation_m": 566
+   },
+   "slope_assessment": "measured",
+   "indicative_bal": {
+    "bal": "None/566/2.0",
+    "range": null,
+    "confidence": null,
+    "fdi": null,
+    "fdi_basis": null,
+    "inputs": null,
+    "method": null
+   },
+   "cached": true
+  },
+  {
+   "score": 90,
+   "label": "Very Low Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [],
+   "state": "ACT",
+   "category": null,
+   "official_zone_status": "outside",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "checked_clear",
+    "vegetation_fuel": "not_requested",
+    "terrain_slope": "not_requested",
+    "fire_history": "not_requested"
+   },
+   "overlay_basis": "state_service"
+  },
+  {
+   "score": 10,
+   "label": "Very High Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [
+    "Bushfire Prone Area (ACT BPA 2026)"
+   ],
+   "state": "ACT",
+   "category": "Hazard Category 1",
+   "official_zone_status": "in_zone",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "data_returned",
+    "vegetation_fuel": "not_requested",
+    "terrain_slope": "not_requested",
+    "fire_history": "not_requested"
+   },
+   "overlay_basis": "state_service"
+  },
+  {
+   "score": 90,
+   "label": "Very Low Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [],
+   "state": "ACT",
+   "category": null,
+   "official_zone_status": "outside",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "checked_clear",
+    "vegetation_fuel": "not_requested",
+    "terrain_slope": "not_requested",
+    "fire_history": "not_requested"
+   },
+   "overlay_basis": "state_service"
+  },
+  {
+   "score": 10,
+   "label": "Very High Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [
+    "Bushfire Prone Area (ACT BPA 2026)"
+   ],
+   "state": "ACT",
+   "category": "Hazard Category 1",
+   "official_zone_status": "in_zone",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "data_returned",
+    "vegetation_fuel": "not_requested",
+    "terrain_slope": "not_requested",
+    "fire_history": "not_requested"
+   },
+   "overlay_basis": "state_service"
+  }
+ ],
+ "ACT/none/in_first": [
+  {
+   "score": 10,
+   "label": "Very High Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [
+    "Bushfire Prone Area (ACT BPA 2026)"
+   ],
+   "state": "ACT",
+   "category": "Hazard Category 1",
+   "official_zone_status": "in_zone",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "data_returned",
+    "vegetation_fuel": "data_returned",
+    "terrain_slope": "data_returned",
+    "fire_history": "not_integrated"
+   },
+   "overlay_basis": "state_service",
+   "vegetation": {
+    "land_cover_class": 10,
+    "land_cover_label": "x",
+    "fuel_risk": 0.9,
+    "has_nearby_trees": true
+   },
+   "slope": {
+    "slope_deg": 9.0,
+    "mean_slope_deg": 9.0,
+    "max_slope_deg": 13.5,
+    "elevation_m": 580
+   },
+   "slope_assessment": "measured",
+   "indicative_bal": {
+    "bal": "extreme/580/9.0",
+    "range": null,
+    "confidence": null,
+    "fdi": null,
+    "fdi_basis": null,
+    "inputs": null,
+    "method": null
+   }
+  },
+  {
+   "score": 10,
+   "label": "Very High Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [
+    "Bushfire Prone Area (ACT BPA 2026)"
+   ],
+   "state": "ACT",
+   "category": "Hazard Category 1",
+   "official_zone_status": "in_zone",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "data_returned",
+    "vegetation_fuel": "data_returned",
+    "terrain_slope": "data_returned",
+    "fire_history": "not_integrated"
+   },
+   "overlay_basis": "state_service",
+   "vegetation": {
+    "land_cover_class": 10,
+    "land_cover_label": "x",
+    "fuel_risk": 0.9,
+    "has_nearby_trees": true
+   },
+   "slope": {
+    "slope_deg": 9.0,
+    "mean_slope_deg": 9.0,
+    "max_slope_deg": 13.5,
+    "elevation_m": 580
+   },
+   "slope_assessment": "measured",
+   "indicative_bal": {
+    "bal": "extreme/580/9.0",
+    "range": null,
+    "confidence": null,
+    "fdi": null,
+    "fdi_basis": null,
+    "inputs": null,
+    "method": null
+   },
+   "cached": true
+  },
+  {
+   "score": 10,
+   "label": "Very High Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [
+    "Bushfire Prone Area (ACT BPA 2026)"
+   ],
+   "state": "ACT",
+   "category": "Hazard Category 1",
+   "official_zone_status": "in_zone",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "data_returned",
+    "vegetation_fuel": "data_returned",
+    "terrain_slope": "data_returned",
+    "fire_history": "not_integrated"
+   },
+   "overlay_basis": "state_service",
+   "vegetation": {
+    "land_cover_class": 10,
+    "land_cover_label": "x",
+    "fuel_risk": 0.9,
+    "has_nearby_trees": true
+   },
+   "slope": {
+    "slope_deg": 9.0,
+    "mean_slope_deg": 9.0,
+    "max_slope_deg": 13.5,
+    "elevation_m": 580
+   },
+   "slope_assessment": "measured",
+   "indicative_bal": {
+    "bal": "extreme/580/9.0",
+    "range": null,
+    "confidence": null,
+    "fdi": null,
+    "fdi_basis": null,
+    "inputs": null,
+    "method": null
+   },
+   "cached": true
+  },
+  {
+   "score": 10,
+   "label": "Very High Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [
+    "Bushfire Prone Area (ACT BPA 2026)"
+   ],
+   "state": "ACT",
+   "category": "Hazard Category 1",
+   "official_zone_status": "in_zone",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "data_returned",
+    "vegetation_fuel": "data_returned",
+    "terrain_slope": "data_returned",
+    "fire_history": "not_integrated"
+   },
+   "overlay_basis": "state_service",
+   "vegetation": {
+    "land_cover_class": 10,
+    "land_cover_label": "x",
+    "fuel_risk": 0.9,
+    "has_nearby_trees": true
+   },
+   "slope": {
+    "slope_deg": 9.0,
+    "mean_slope_deg": 9.0,
+    "max_slope_deg": 13.5,
+    "elevation_m": 580
+   },
+   "slope_assessment": "measured",
+   "indicative_bal": {
+    "bal": "extreme/580/9.0",
+    "range": null,
+    "confidence": null,
+    "fdi": null,
+    "fdi_basis": null,
+    "inputs": null,
+    "method": null
+   },
+   "cached": true
+  },
+  {
+   "score": 10,
+   "label": "Very High Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [
+    "Bushfire Prone Area (ACT BPA 2026)"
+   ],
+   "state": "ACT",
+   "category": "Hazard Category 1",
+   "official_zone_status": "in_zone",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "data_returned",
+    "vegetation_fuel": "not_requested",
+    "terrain_slope": "not_requested",
+    "fire_history": "not_requested"
+   },
+   "overlay_basis": "state_service"
+  },
+  {
+   "score": 90,
+   "label": "Very Low Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [],
+   "state": "ACT",
+   "category": null,
+   "official_zone_status": "outside",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "checked_clear",
+    "vegetation_fuel": "not_requested",
+    "terrain_slope": "not_requested",
+    "fire_history": "not_requested"
+   },
+   "overlay_basis": "state_service"
+  },
+  {
+   "score": 10,
+   "label": "Very High Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [
+    "Bushfire Prone Area (ACT BPA 2026)"
+   ],
+   "state": "ACT",
+   "category": "Hazard Category 1",
+   "official_zone_status": "in_zone",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "data_returned",
+    "vegetation_fuel": "not_requested",
+    "terrain_slope": "not_requested",
+    "fire_history": "not_requested"
+   },
+   "overlay_basis": "state_service"
+  },
+  {
+   "score": 90,
+   "label": "Very Low Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [],
+   "state": "ACT",
+   "category": null,
+   "official_zone_status": "outside",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "checked_clear",
+    "vegetation_fuel": "not_requested",
+    "terrain_slope": "not_requested",
+    "fire_history": "not_requested"
+   },
+   "overlay_basis": "state_service"
+  }
+ ],
+ "ACT/none/out_first": [
+  {
+   "score": 76,
+   "label": "Low Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [],
+   "state": "ACT",
+   "category": null,
+   "official_zone_status": "outside",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "checked_clear",
+    "vegetation_fuel": "data_returned",
+    "terrain_slope": "data_returned",
+    "fire_history": "not_integrated"
+   },
+   "overlay_basis": "state_service",
+   "vegetation": {
+    "land_cover_class": 50,
+    "land_cover_label": "x",
+    "fuel_risk": 0.3,
+    "has_nearby_trees": false
+   },
+   "slope": {
+    "slope_deg": 2.0,
+    "mean_slope_deg": 2.0,
+    "max_slope_deg": 3.0,
+    "elevation_m": 566
+   },
+   "slope_assessment": "measured",
+   "indicative_bal": {
+    "bal": "None/566/2.0",
+    "range": null,
+    "confidence": null,
+    "fdi": null,
+    "fdi_basis": null,
+    "inputs": null,
+    "method": null
+   }
+  },
+  {
+   "score": 76,
+   "label": "Low Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [],
+   "state": "ACT",
+   "category": null,
+   "official_zone_status": "outside",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "checked_clear",
+    "vegetation_fuel": "data_returned",
+    "terrain_slope": "data_returned",
+    "fire_history": "not_integrated"
+   },
+   "overlay_basis": "state_service",
+   "vegetation": {
+    "land_cover_class": 50,
+    "land_cover_label": "x",
+    "fuel_risk": 0.3,
+    "has_nearby_trees": false
+   },
+   "slope": {
+    "slope_deg": 2.0,
+    "mean_slope_deg": 2.0,
+    "max_slope_deg": 3.0,
+    "elevation_m": 566
+   },
+   "slope_assessment": "measured",
+   "indicative_bal": {
+    "bal": "None/566/2.0",
+    "range": null,
+    "confidence": null,
+    "fdi": null,
+    "fdi_basis": null,
+    "inputs": null,
+    "method": null
+   },
+   "cached": true
+  },
+  {
+   "score": 76,
+   "label": "Low Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [],
+   "state": "ACT",
+   "category": null,
+   "official_zone_status": "outside",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "checked_clear",
+    "vegetation_fuel": "data_returned",
+    "terrain_slope": "data_returned",
+    "fire_history": "not_integrated"
+   },
+   "overlay_basis": "state_service",
+   "vegetation": {
+    "land_cover_class": 50,
+    "land_cover_label": "x",
+    "fuel_risk": 0.3,
+    "has_nearby_trees": false
+   },
+   "slope": {
+    "slope_deg": 2.0,
+    "mean_slope_deg": 2.0,
+    "max_slope_deg": 3.0,
+    "elevation_m": 566
+   },
+   "slope_assessment": "measured",
+   "indicative_bal": {
+    "bal": "None/566/2.0",
+    "range": null,
+    "confidence": null,
+    "fdi": null,
+    "fdi_basis": null,
+    "inputs": null,
+    "method": null
+   },
+   "cached": true
+  },
+  {
+   "score": 76,
+   "label": "Low Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [],
+   "state": "ACT",
+   "category": null,
+   "official_zone_status": "outside",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "checked_clear",
+    "vegetation_fuel": "data_returned",
+    "terrain_slope": "data_returned",
+    "fire_history": "not_integrated"
+   },
+   "overlay_basis": "state_service",
+   "vegetation": {
+    "land_cover_class": 50,
+    "land_cover_label": "x",
+    "fuel_risk": 0.3,
+    "has_nearby_trees": false
+   },
+   "slope": {
+    "slope_deg": 2.0,
+    "mean_slope_deg": 2.0,
+    "max_slope_deg": 3.0,
+    "elevation_m": 566
+   },
+   "slope_assessment": "measured",
+   "indicative_bal": {
+    "bal": "None/566/2.0",
+    "range": null,
+    "confidence": null,
+    "fdi": null,
+    "fdi_basis": null,
+    "inputs": null,
+    "method": null
+   },
+   "cached": true
+  },
+  {
+   "score": 90,
+   "label": "Very Low Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [],
+   "state": "ACT",
+   "category": null,
+   "official_zone_status": "outside",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "checked_clear",
+    "vegetation_fuel": "not_requested",
+    "terrain_slope": "not_requested",
+    "fire_history": "not_requested"
+   },
+   "overlay_basis": "state_service"
+  },
+  {
+   "score": 10,
+   "label": "Very High Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [
+    "Bushfire Prone Area (ACT BPA 2026)"
+   ],
+   "state": "ACT",
+   "category": "Hazard Category 1",
+   "official_zone_status": "in_zone",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "data_returned",
+    "vegetation_fuel": "not_requested",
+    "terrain_slope": "not_requested",
+    "fire_history": "not_requested"
+   },
+   "overlay_basis": "state_service"
+  },
+  {
+   "score": 90,
+   "label": "Very Low Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [],
+   "state": "ACT",
+   "category": null,
+   "official_zone_status": "outside",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "checked_clear",
+    "vegetation_fuel": "not_requested",
+    "terrain_slope": "not_requested",
+    "fire_history": "not_requested"
+   },
+   "overlay_basis": "state_service"
+  },
+  {
+   "score": 10,
+   "label": "Very High Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [
+    "Bushfire Prone Area (ACT BPA 2026)"
+   ],
+   "state": "ACT",
+   "category": "Hazard Category 1",
+   "official_zone_status": "in_zone",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "data_returned",
+    "vegetation_fuel": "not_requested",
+    "terrain_slope": "not_requested",
+    "fire_history": "not_requested"
+   },
+   "overlay_basis": "state_service"
+  }
+ ],
+ "NSW/fires/in_first": [
+  {
+   "score": 30,
+   "label": "High Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [
+    "Vegetation Buffer"
+   ],
+   "state": "NSW",
+   "category": "Vegetation Buffer",
+   "official_zone_status": "in_zone",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "data_returned",
+    "vegetation_fuel": "data_returned",
+    "terrain_slope": "data_returned",
+    "fire_history": "data_returned"
+   },
+   "overlay_basis": "local_library",
+   "vegetation": {
+    "land_cover_class": 10,
+    "land_cover_label": "x",
+    "fuel_risk": 0.9,
+    "has_nearby_trees": true
+   },
+   "slope": {
+    "slope_deg": 9.0,
+    "mean_slope_deg": 9.0,
+    "max_slope_deg": 13.5,
+    "elevation_m": 580
+   },
+   "slope_assessment": "measured",
+   "fire_history": {
+    "seasons_with_fire": 1,
+    "window_years": 30,
+    "last_fire_season": "2019-20",
+    "total_fires": 1,
+    "recent_fires": 1,
+    "largest_label": "2019-20 Wildfire"
+   },
+   "indicative_bal": {
+    "bal": "moderate/580/9.0",
+    "range": null,
+    "confidence": null,
+    "fdi": null,
+    "fdi_basis": null,
+    "inputs": null,
+    "method": null
+   }
+  },
+  {
+   "score": 30,
+   "label": "High Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [
+    "Vegetation Buffer"
+   ],
+   "state": "NSW",
+   "category": "Vegetation Buffer",
+   "official_zone_status": "in_zone",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "data_returned",
+    "vegetation_fuel": "data_returned",
+    "terrain_slope": "data_returned",
+    "fire_history": "data_returned"
+   },
+   "overlay_basis": "local_library",
+   "vegetation": {
+    "land_cover_class": 10,
+    "land_cover_label": "x",
+    "fuel_risk": 0.9,
+    "has_nearby_trees": true
+   },
+   "slope": {
+    "slope_deg": 9.0,
+    "mean_slope_deg": 9.0,
+    "max_slope_deg": 13.5,
+    "elevation_m": 580
+   },
+   "slope_assessment": "measured",
+   "fire_history": {
+    "seasons_with_fire": 1,
+    "window_years": 30,
+    "last_fire_season": "2019-20",
+    "total_fires": 1,
+    "recent_fires": 1,
+    "largest_label": "2019-20 Wildfire"
+   },
+   "indicative_bal": {
+    "bal": "moderate/580/9.0",
+    "range": null,
+    "confidence": null,
+    "fdi": null,
+    "fdi_basis": null,
+    "inputs": null,
+    "method": null
+   },
+   "cached": true
+  },
+  {
+   "score": 30,
+   "label": "High Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [
+    "Vegetation Buffer"
+   ],
+   "state": "NSW",
+   "category": "Vegetation Buffer",
+   "official_zone_status": "in_zone",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "data_returned",
+    "vegetation_fuel": "data_returned",
+    "terrain_slope": "data_returned",
+    "fire_history": "data_returned"
+   },
+   "overlay_basis": "local_library",
+   "vegetation": {
+    "land_cover_class": 10,
+    "land_cover_label": "x",
+    "fuel_risk": 0.9,
+    "has_nearby_trees": true
+   },
+   "slope": {
+    "slope_deg": 9.0,
+    "mean_slope_deg": 9.0,
+    "max_slope_deg": 13.5,
+    "elevation_m": 580
+   },
+   "slope_assessment": "measured",
+   "fire_history": {
+    "seasons_with_fire": 1,
+    "window_years": 30,
+    "last_fire_season": "2019-20",
+    "total_fires": 1,
+    "recent_fires": 1,
+    "largest_label": "2019-20 Wildfire"
+   },
+   "indicative_bal": {
+    "bal": "moderate/580/9.0",
+    "range": null,
+    "confidence": null,
+    "fdi": null,
+    "fdi_basis": null,
+    "inputs": null,
+    "method": null
+   },
+   "cached": true
+  },
+  {
+   "score": 30,
+   "label": "High Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [
+    "Vegetation Buffer"
+   ],
+   "state": "NSW",
+   "category": "Vegetation Buffer",
+   "official_zone_status": "in_zone",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "data_returned",
+    "vegetation_fuel": "data_returned",
+    "terrain_slope": "data_returned",
+    "fire_history": "data_returned"
+   },
+   "overlay_basis": "local_library",
+   "vegetation": {
+    "land_cover_class": 10,
+    "land_cover_label": "x",
+    "fuel_risk": 0.9,
+    "has_nearby_trees": true
+   },
+   "slope": {
+    "slope_deg": 9.0,
+    "mean_slope_deg": 9.0,
+    "max_slope_deg": 13.5,
+    "elevation_m": 580
+   },
+   "slope_assessment": "measured",
+   "fire_history": {
+    "seasons_with_fire": 1,
+    "window_years": 30,
+    "last_fire_season": "2019-20",
+    "total_fires": 1,
+    "recent_fires": 1,
+    "largest_label": "2019-20 Wildfire"
+   },
+   "indicative_bal": {
+    "bal": "moderate/580/9.0",
+    "range": null,
+    "confidence": null,
+    "fdi": null,
+    "fdi_basis": null,
+    "inputs": null,
+    "method": null
+   },
+   "cached": true
+  },
+  {
+   "score": 40,
+   "label": "Moderate Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [
+    "Vegetation Buffer"
+   ],
+   "state": "NSW",
+   "category": "Vegetation Buffer",
+   "official_zone_status": "in_zone",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "data_returned",
+    "vegetation_fuel": "not_requested",
+    "terrain_slope": "not_requested",
+    "fire_history": "not_requested"
+   },
+   "overlay_basis": "local_library"
+  },
+  {
+   "score": 90,
+   "label": "Very Low Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [],
+   "state": "NSW",
+   "category": null,
+   "official_zone_status": "outside",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "checked_clear",
+    "vegetation_fuel": "not_requested",
+    "terrain_slope": "not_requested",
+    "fire_history": "not_requested"
+   },
+   "overlay_basis": "local_library"
+  },
+  {
+   "score": 40,
+   "label": "Moderate Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [
+    "Vegetation Buffer"
+   ],
+   "state": "NSW",
+   "category": "Vegetation Buffer",
+   "official_zone_status": "in_zone",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "data_returned",
+    "vegetation_fuel": "not_requested",
+    "terrain_slope": "not_requested",
+    "fire_history": "not_requested"
+   },
+   "overlay_basis": "local_library"
+  },
+  {
+   "score": 90,
+   "label": "Very Low Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [],
+   "state": "NSW",
+   "category": null,
+   "official_zone_status": "outside",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "checked_clear",
+    "vegetation_fuel": "not_requested",
+    "terrain_slope": "not_requested",
+    "fire_history": "not_requested"
+   },
+   "overlay_basis": "local_library"
+  }
+ ],
+ "NSW/fires/out_first": [
+  {
+   "score": 61,
+   "label": "Low Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [],
+   "state": "NSW",
+   "category": null,
+   "official_zone_status": "outside",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "checked_clear",
+    "vegetation_fuel": "data_returned",
+    "terrain_slope": "data_returned",
+    "fire_history": "data_returned"
+   },
+   "overlay_basis": "local_library",
+   "vegetation": {
+    "land_cover_class": 50,
+    "land_cover_label": "x",
+    "fuel_risk": 0.3,
+    "has_nearby_trees": false
+   },
+   "slope": {
+    "slope_deg": 2.0,
+    "mean_slope_deg": 2.0,
+    "max_slope_deg": 3.0,
+    "elevation_m": 566
+   },
+   "slope_assessment": "measured",
+   "fire_history": {
+    "seasons_with_fire": 1,
+    "window_years": 30,
+    "last_fire_season": "2019-20",
+    "total_fires": 1,
+    "recent_fires": 1,
+    "largest_label": "2019-20 Wildfire"
+   },
+   "indicative_bal": {
+    "bal": "None/566/2.0",
+    "range": null,
+    "confidence": null,
+    "fdi": null,
+    "fdi_basis": null,
+    "inputs": null,
+    "method": null
+   }
+  },
+  {
+   "score": 61,
+   "label": "Low Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [],
+   "state": "NSW",
+   "category": null,
+   "official_zone_status": "outside",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "checked_clear",
+    "vegetation_fuel": "data_returned",
+    "terrain_slope": "data_returned",
+    "fire_history": "data_returned"
+   },
+   "overlay_basis": "local_library",
+   "vegetation": {
+    "land_cover_class": 50,
+    "land_cover_label": "x",
+    "fuel_risk": 0.3,
+    "has_nearby_trees": false
+   },
+   "slope": {
+    "slope_deg": 2.0,
+    "mean_slope_deg": 2.0,
+    "max_slope_deg": 3.0,
+    "elevation_m": 566
+   },
+   "slope_assessment": "measured",
+   "fire_history": {
+    "seasons_with_fire": 1,
+    "window_years": 30,
+    "last_fire_season": "2019-20",
+    "total_fires": 1,
+    "recent_fires": 1,
+    "largest_label": "2019-20 Wildfire"
+   },
+   "indicative_bal": {
+    "bal": "None/566/2.0",
+    "range": null,
+    "confidence": null,
+    "fdi": null,
+    "fdi_basis": null,
+    "inputs": null,
+    "method": null
+   },
+   "cached": true
+  },
+  {
+   "score": 61,
+   "label": "Low Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [],
+   "state": "NSW",
+   "category": null,
+   "official_zone_status": "outside",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "checked_clear",
+    "vegetation_fuel": "data_returned",
+    "terrain_slope": "data_returned",
+    "fire_history": "data_returned"
+   },
+   "overlay_basis": "local_library",
+   "vegetation": {
+    "land_cover_class": 50,
+    "land_cover_label": "x",
+    "fuel_risk": 0.3,
+    "has_nearby_trees": false
+   },
+   "slope": {
+    "slope_deg": 2.0,
+    "mean_slope_deg": 2.0,
+    "max_slope_deg": 3.0,
+    "elevation_m": 566
+   },
+   "slope_assessment": "measured",
+   "fire_history": {
+    "seasons_with_fire": 1,
+    "window_years": 30,
+    "last_fire_season": "2019-20",
+    "total_fires": 1,
+    "recent_fires": 1,
+    "largest_label": "2019-20 Wildfire"
+   },
+   "indicative_bal": {
+    "bal": "None/566/2.0",
+    "range": null,
+    "confidence": null,
+    "fdi": null,
+    "fdi_basis": null,
+    "inputs": null,
+    "method": null
+   },
+   "cached": true
+  },
+  {
+   "score": 61,
+   "label": "Low Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [],
+   "state": "NSW",
+   "category": null,
+   "official_zone_status": "outside",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "checked_clear",
+    "vegetation_fuel": "data_returned",
+    "terrain_slope": "data_returned",
+    "fire_history": "data_returned"
+   },
+   "overlay_basis": "local_library",
+   "vegetation": {
+    "land_cover_class": 50,
+    "land_cover_label": "x",
+    "fuel_risk": 0.3,
+    "has_nearby_trees": false
+   },
+   "slope": {
+    "slope_deg": 2.0,
+    "mean_slope_deg": 2.0,
+    "max_slope_deg": 3.0,
+    "elevation_m": 566
+   },
+   "slope_assessment": "measured",
+   "fire_history": {
+    "seasons_with_fire": 1,
+    "window_years": 30,
+    "last_fire_season": "2019-20",
+    "total_fires": 1,
+    "recent_fires": 1,
+    "largest_label": "2019-20 Wildfire"
+   },
+   "indicative_bal": {
+    "bal": "None/566/2.0",
+    "range": null,
+    "confidence": null,
+    "fdi": null,
+    "fdi_basis": null,
+    "inputs": null,
+    "method": null
+   },
+   "cached": true
+  },
+  {
+   "score": 90,
+   "label": "Very Low Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [],
+   "state": "NSW",
+   "category": null,
+   "official_zone_status": "outside",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "checked_clear",
+    "vegetation_fuel": "not_requested",
+    "terrain_slope": "not_requested",
+    "fire_history": "not_requested"
+   },
+   "overlay_basis": "local_library"
+  },
+  {
+   "score": 40,
+   "label": "Moderate Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [
+    "Vegetation Buffer"
+   ],
+   "state": "NSW",
+   "category": "Vegetation Buffer",
+   "official_zone_status": "in_zone",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "data_returned",
+    "vegetation_fuel": "not_requested",
+    "terrain_slope": "not_requested",
+    "fire_history": "not_requested"
+   },
+   "overlay_basis": "local_library"
+  },
+  {
+   "score": 90,
+   "label": "Very Low Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [],
+   "state": "NSW",
+   "category": null,
+   "official_zone_status": "outside",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "checked_clear",
+    "vegetation_fuel": "not_requested",
+    "terrain_slope": "not_requested",
+    "fire_history": "not_requested"
+   },
+   "overlay_basis": "local_library"
+  },
+  {
+   "score": 40,
+   "label": "Moderate Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [
+    "Vegetation Buffer"
+   ],
+   "state": "NSW",
+   "category": "Vegetation Buffer",
+   "official_zone_status": "in_zone",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "data_returned",
+    "vegetation_fuel": "not_requested",
+    "terrain_slope": "not_requested",
+    "fire_history": "not_requested"
+   },
+   "overlay_basis": "local_library"
+  }
+ ],
+ "NSW/error/in_first": [
+  {
+   "score": 30,
+   "label": "High Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [
+    "Vegetation Buffer"
+   ],
+   "state": "NSW",
+   "category": "Vegetation Buffer",
+   "official_zone_status": "in_zone",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "data_returned",
+    "vegetation_fuel": "data_returned",
+    "terrain_slope": "data_returned",
+    "fire_history": "data_returned"
+   },
+   "overlay_basis": "local_library",
+   "vegetation": {
+    "land_cover_class": 10,
+    "land_cover_label": "x",
+    "fuel_risk": 0.9,
+    "has_nearby_trees": true
+   },
+   "slope": {
+    "slope_deg": 9.0,
+    "mean_slope_deg": 9.0,
+    "max_slope_deg": 13.5,
+    "elevation_m": 580
+   },
+   "slope_assessment": "measured",
+   "fire_history": {
+    "seasons_with_fire": 0,
+    "window_years": 30,
+    "last_fire_season": null,
+    "total_fires": 0,
+    "recent_fires": 0
+   },
+   "indicative_bal": {
+    "bal": "moderate/580/9.0",
+    "range": null,
+    "confidence": null,
+    "fdi": null,
+    "fdi_basis": null,
+    "inputs": null,
+    "method": null
+   }
+  },
+  {
+   "score": 30,
+   "label": "High Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [
+    "Vegetation Buffer"
+   ],
+   "state": "NSW",
+   "category": "Vegetation Buffer",
+   "official_zone_status": "in_zone",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "data_returned",
+    "vegetation_fuel": "data_returned",
+    "terrain_slope": "data_returned",
+    "fire_history": "data_returned"
+   },
+   "overlay_basis": "local_library",
+   "vegetation": {
+    "land_cover_class": 10,
+    "land_cover_label": "x",
+    "fuel_risk": 0.9,
+    "has_nearby_trees": true
+   },
+   "slope": {
+    "slope_deg": 9.0,
+    "mean_slope_deg": 9.0,
+    "max_slope_deg": 13.5,
+    "elevation_m": 580
+   },
+   "slope_assessment": "measured",
+   "fire_history": {
+    "seasons_with_fire": 0,
+    "window_years": 30,
+    "last_fire_season": null,
+    "total_fires": 0,
+    "recent_fires": 0
+   },
+   "indicative_bal": {
+    "bal": "moderate/580/9.0",
+    "range": null,
+    "confidence": null,
+    "fdi": null,
+    "fdi_basis": null,
+    "inputs": null,
+    "method": null
+   },
+   "cached": true
+  },
+  {
+   "score": 30,
+   "label": "High Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [
+    "Vegetation Buffer"
+   ],
+   "state": "NSW",
+   "category": "Vegetation Buffer",
+   "official_zone_status": "in_zone",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "data_returned",
+    "vegetation_fuel": "data_returned",
+    "terrain_slope": "data_returned",
+    "fire_history": "data_returned"
+   },
+   "overlay_basis": "local_library",
+   "vegetation": {
+    "land_cover_class": 10,
+    "land_cover_label": "x",
+    "fuel_risk": 0.9,
+    "has_nearby_trees": true
+   },
+   "slope": {
+    "slope_deg": 9.0,
+    "mean_slope_deg": 9.0,
+    "max_slope_deg": 13.5,
+    "elevation_m": 580
+   },
+   "slope_assessment": "measured",
+   "fire_history": {
+    "seasons_with_fire": 0,
+    "window_years": 30,
+    "last_fire_season": null,
+    "total_fires": 0,
+    "recent_fires": 0
+   },
+   "indicative_bal": {
+    "bal": "moderate/580/9.0",
+    "range": null,
+    "confidence": null,
+    "fdi": null,
+    "fdi_basis": null,
+    "inputs": null,
+    "method": null
+   },
+   "cached": true
+  },
+  {
+   "score": 30,
+   "label": "High Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [
+    "Vegetation Buffer"
+   ],
+   "state": "NSW",
+   "category": "Vegetation Buffer",
+   "official_zone_status": "in_zone",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "data_returned",
+    "vegetation_fuel": "data_returned",
+    "terrain_slope": "data_returned",
+    "fire_history": "data_returned"
+   },
+   "overlay_basis": "local_library",
+   "vegetation": {
+    "land_cover_class": 10,
+    "land_cover_label": "x",
+    "fuel_risk": 0.9,
+    "has_nearby_trees": true
+   },
+   "slope": {
+    "slope_deg": 9.0,
+    "mean_slope_deg": 9.0,
+    "max_slope_deg": 13.5,
+    "elevation_m": 580
+   },
+   "slope_assessment": "measured",
+   "fire_history": {
+    "seasons_with_fire": 0,
+    "window_years": 30,
+    "last_fire_season": null,
+    "total_fires": 0,
+    "recent_fires": 0
+   },
+   "indicative_bal": {
+    "bal": "moderate/580/9.0",
+    "range": null,
+    "confidence": null,
+    "fdi": null,
+    "fdi_basis": null,
+    "inputs": null,
+    "method": null
+   },
+   "cached": true
+  },
+  {
+   "score": 40,
+   "label": "Moderate Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [
+    "Vegetation Buffer"
+   ],
+   "state": "NSW",
+   "category": "Vegetation Buffer",
+   "official_zone_status": "in_zone",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "data_returned",
+    "vegetation_fuel": "not_requested",
+    "terrain_slope": "not_requested",
+    "fire_history": "not_requested"
+   },
+   "overlay_basis": "local_library"
+  },
+  {
+   "score": 90,
+   "label": "Very Low Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [],
+   "state": "NSW",
+   "category": null,
+   "official_zone_status": "outside",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "checked_clear",
+    "vegetation_fuel": "not_requested",
+    "terrain_slope": "not_requested",
+    "fire_history": "not_requested"
+   },
+   "overlay_basis": "local_library"
+  },
+  {
+   "score": 40,
+   "label": "Moderate Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [
+    "Vegetation Buffer"
+   ],
+   "state": "NSW",
+   "category": "Vegetation Buffer",
+   "official_zone_status": "in_zone",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "data_returned",
+    "vegetation_fuel": "not_requested",
+    "terrain_slope": "not_requested",
+    "fire_history": "not_requested"
+   },
+   "overlay_basis": "local_library"
+  },
+  {
+   "score": 90,
+   "label": "Very Low Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [],
+   "state": "NSW",
+   "category": null,
+   "official_zone_status": "outside",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "checked_clear",
+    "vegetation_fuel": "not_requested",
+    "terrain_slope": "not_requested",
+    "fire_history": "not_requested"
+   },
+   "overlay_basis": "local_library"
+  }
+ ],
+ "NSW/error/out_first": [
+  {
+   "score": 76,
+   "label": "Low Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [],
+   "state": "NSW",
+   "category": null,
+   "official_zone_status": "outside",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "checked_clear",
+    "vegetation_fuel": "data_returned",
+    "terrain_slope": "data_returned",
+    "fire_history": "data_returned"
+   },
+   "overlay_basis": "local_library",
+   "vegetation": {
+    "land_cover_class": 50,
+    "land_cover_label": "x",
+    "fuel_risk": 0.3,
+    "has_nearby_trees": false
+   },
+   "slope": {
+    "slope_deg": 2.0,
+    "mean_slope_deg": 2.0,
+    "max_slope_deg": 3.0,
+    "elevation_m": 566
+   },
+   "slope_assessment": "measured",
+   "fire_history": {
+    "seasons_with_fire": 0,
+    "window_years": 30,
+    "last_fire_season": null,
+    "total_fires": 0,
+    "recent_fires": 0
+   },
+   "indicative_bal": {
+    "bal": "None/566/2.0",
+    "range": null,
+    "confidence": null,
+    "fdi": null,
+    "fdi_basis": null,
+    "inputs": null,
+    "method": null
+   }
+  },
+  {
+   "score": 76,
+   "label": "Low Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [],
+   "state": "NSW",
+   "category": null,
+   "official_zone_status": "outside",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "checked_clear",
+    "vegetation_fuel": "data_returned",
+    "terrain_slope": "data_returned",
+    "fire_history": "data_returned"
+   },
+   "overlay_basis": "local_library",
+   "vegetation": {
+    "land_cover_class": 50,
+    "land_cover_label": "x",
+    "fuel_risk": 0.3,
+    "has_nearby_trees": false
+   },
+   "slope": {
+    "slope_deg": 2.0,
+    "mean_slope_deg": 2.0,
+    "max_slope_deg": 3.0,
+    "elevation_m": 566
+   },
+   "slope_assessment": "measured",
+   "fire_history": {
+    "seasons_with_fire": 0,
+    "window_years": 30,
+    "last_fire_season": null,
+    "total_fires": 0,
+    "recent_fires": 0
+   },
+   "indicative_bal": {
+    "bal": "None/566/2.0",
+    "range": null,
+    "confidence": null,
+    "fdi": null,
+    "fdi_basis": null,
+    "inputs": null,
+    "method": null
+   },
+   "cached": true
+  },
+  {
+   "score": 76,
+   "label": "Low Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [],
+   "state": "NSW",
+   "category": null,
+   "official_zone_status": "outside",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "checked_clear",
+    "vegetation_fuel": "data_returned",
+    "terrain_slope": "data_returned",
+    "fire_history": "data_returned"
+   },
+   "overlay_basis": "local_library",
+   "vegetation": {
+    "land_cover_class": 50,
+    "land_cover_label": "x",
+    "fuel_risk": 0.3,
+    "has_nearby_trees": false
+   },
+   "slope": {
+    "slope_deg": 2.0,
+    "mean_slope_deg": 2.0,
+    "max_slope_deg": 3.0,
+    "elevation_m": 566
+   },
+   "slope_assessment": "measured",
+   "fire_history": {
+    "seasons_with_fire": 0,
+    "window_years": 30,
+    "last_fire_season": null,
+    "total_fires": 0,
+    "recent_fires": 0
+   },
+   "indicative_bal": {
+    "bal": "None/566/2.0",
+    "range": null,
+    "confidence": null,
+    "fdi": null,
+    "fdi_basis": null,
+    "inputs": null,
+    "method": null
+   },
+   "cached": true
+  },
+  {
+   "score": 76,
+   "label": "Low Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [],
+   "state": "NSW",
+   "category": null,
+   "official_zone_status": "outside",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "checked_clear",
+    "vegetation_fuel": "data_returned",
+    "terrain_slope": "data_returned",
+    "fire_history": "data_returned"
+   },
+   "overlay_basis": "local_library",
+   "vegetation": {
+    "land_cover_class": 50,
+    "land_cover_label": "x",
+    "fuel_risk": 0.3,
+    "has_nearby_trees": false
+   },
+   "slope": {
+    "slope_deg": 2.0,
+    "mean_slope_deg": 2.0,
+    "max_slope_deg": 3.0,
+    "elevation_m": 566
+   },
+   "slope_assessment": "measured",
+   "fire_history": {
+    "seasons_with_fire": 0,
+    "window_years": 30,
+    "last_fire_season": null,
+    "total_fires": 0,
+    "recent_fires": 0
+   },
+   "indicative_bal": {
+    "bal": "None/566/2.0",
+    "range": null,
+    "confidence": null,
+    "fdi": null,
+    "fdi_basis": null,
+    "inputs": null,
+    "method": null
+   },
+   "cached": true
+  },
+  {
+   "score": 90,
+   "label": "Very Low Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [],
+   "state": "NSW",
+   "category": null,
+   "official_zone_status": "outside",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "checked_clear",
+    "vegetation_fuel": "not_requested",
+    "terrain_slope": "not_requested",
+    "fire_history": "not_requested"
+   },
+   "overlay_basis": "local_library"
+  },
+  {
+   "score": 40,
+   "label": "Moderate Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [
+    "Vegetation Buffer"
+   ],
+   "state": "NSW",
+   "category": "Vegetation Buffer",
+   "official_zone_status": "in_zone",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "data_returned",
+    "vegetation_fuel": "not_requested",
+    "terrain_slope": "not_requested",
+    "fire_history": "not_requested"
+   },
+   "overlay_basis": "local_library"
+  },
+  {
+   "score": 90,
+   "label": "Very Low Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [],
+   "state": "NSW",
+   "category": null,
+   "official_zone_status": "outside",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "checked_clear",
+    "vegetation_fuel": "not_requested",
+    "terrain_slope": "not_requested",
+    "fire_history": "not_requested"
+   },
+   "overlay_basis": "local_library"
+  },
+  {
+   "score": 40,
+   "label": "Moderate Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [
+    "Vegetation Buffer"
+   ],
+   "state": "NSW",
+   "category": "Vegetation Buffer",
+   "official_zone_status": "in_zone",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "data_returned",
+    "vegetation_fuel": "not_requested",
+    "terrain_slope": "not_requested",
+    "fire_history": "not_requested"
+   },
+   "overlay_basis": "local_library"
+  }
+ ],
+ "NSW/none/in_first": [
+  {
+   "score": 30,
+   "label": "High Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [
+    "Vegetation Buffer"
+   ],
+   "state": "NSW",
+   "category": "Vegetation Buffer",
+   "official_zone_status": "in_zone",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "data_returned",
+    "vegetation_fuel": "data_returned",
+    "terrain_slope": "data_returned",
+    "fire_history": "data_returned"
+   },
+   "overlay_basis": "local_library",
+   "vegetation": {
+    "land_cover_class": 10,
+    "land_cover_label": "x",
+    "fuel_risk": 0.9,
+    "has_nearby_trees": true
+   },
+   "slope": {
+    "slope_deg": 9.0,
+    "mean_slope_deg": 9.0,
+    "max_slope_deg": 13.5,
+    "elevation_m": 580
+   },
+   "slope_assessment": "measured",
+   "fire_history": {
+    "seasons_with_fire": 0,
+    "window_years": 30,
+    "last_fire_season": null,
+    "total_fires": 0,
+    "recent_fires": 0
+   },
+   "indicative_bal": {
+    "bal": "moderate/580/9.0",
+    "range": null,
+    "confidence": null,
+    "fdi": null,
+    "fdi_basis": null,
+    "inputs": null,
+    "method": null
+   }
+  },
+  {
+   "score": 30,
+   "label": "High Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [
+    "Vegetation Buffer"
+   ],
+   "state": "NSW",
+   "category": "Vegetation Buffer",
+   "official_zone_status": "in_zone",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "data_returned",
+    "vegetation_fuel": "data_returned",
+    "terrain_slope": "data_returned",
+    "fire_history": "data_returned"
+   },
+   "overlay_basis": "local_library",
+   "vegetation": {
+    "land_cover_class": 10,
+    "land_cover_label": "x",
+    "fuel_risk": 0.9,
+    "has_nearby_trees": true
+   },
+   "slope": {
+    "slope_deg": 9.0,
+    "mean_slope_deg": 9.0,
+    "max_slope_deg": 13.5,
+    "elevation_m": 580
+   },
+   "slope_assessment": "measured",
+   "fire_history": {
+    "seasons_with_fire": 0,
+    "window_years": 30,
+    "last_fire_season": null,
+    "total_fires": 0,
+    "recent_fires": 0
+   },
+   "indicative_bal": {
+    "bal": "moderate/580/9.0",
+    "range": null,
+    "confidence": null,
+    "fdi": null,
+    "fdi_basis": null,
+    "inputs": null,
+    "method": null
+   },
+   "cached": true
+  },
+  {
+   "score": 30,
+   "label": "High Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [
+    "Vegetation Buffer"
+   ],
+   "state": "NSW",
+   "category": "Vegetation Buffer",
+   "official_zone_status": "in_zone",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "data_returned",
+    "vegetation_fuel": "data_returned",
+    "terrain_slope": "data_returned",
+    "fire_history": "data_returned"
+   },
+   "overlay_basis": "local_library",
+   "vegetation": {
+    "land_cover_class": 10,
+    "land_cover_label": "x",
+    "fuel_risk": 0.9,
+    "has_nearby_trees": true
+   },
+   "slope": {
+    "slope_deg": 9.0,
+    "mean_slope_deg": 9.0,
+    "max_slope_deg": 13.5,
+    "elevation_m": 580
+   },
+   "slope_assessment": "measured",
+   "fire_history": {
+    "seasons_with_fire": 0,
+    "window_years": 30,
+    "last_fire_season": null,
+    "total_fires": 0,
+    "recent_fires": 0
+   },
+   "indicative_bal": {
+    "bal": "moderate/580/9.0",
+    "range": null,
+    "confidence": null,
+    "fdi": null,
+    "fdi_basis": null,
+    "inputs": null,
+    "method": null
+   },
+   "cached": true
+  },
+  {
+   "score": 30,
+   "label": "High Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [
+    "Vegetation Buffer"
+   ],
+   "state": "NSW",
+   "category": "Vegetation Buffer",
+   "official_zone_status": "in_zone",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "data_returned",
+    "vegetation_fuel": "data_returned",
+    "terrain_slope": "data_returned",
+    "fire_history": "data_returned"
+   },
+   "overlay_basis": "local_library",
+   "vegetation": {
+    "land_cover_class": 10,
+    "land_cover_label": "x",
+    "fuel_risk": 0.9,
+    "has_nearby_trees": true
+   },
+   "slope": {
+    "slope_deg": 9.0,
+    "mean_slope_deg": 9.0,
+    "max_slope_deg": 13.5,
+    "elevation_m": 580
+   },
+   "slope_assessment": "measured",
+   "fire_history": {
+    "seasons_with_fire": 0,
+    "window_years": 30,
+    "last_fire_season": null,
+    "total_fires": 0,
+    "recent_fires": 0
+   },
+   "indicative_bal": {
+    "bal": "moderate/580/9.0",
+    "range": null,
+    "confidence": null,
+    "fdi": null,
+    "fdi_basis": null,
+    "inputs": null,
+    "method": null
+   },
+   "cached": true
+  },
+  {
+   "score": 40,
+   "label": "Moderate Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [
+    "Vegetation Buffer"
+   ],
+   "state": "NSW",
+   "category": "Vegetation Buffer",
+   "official_zone_status": "in_zone",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "data_returned",
+    "vegetation_fuel": "not_requested",
+    "terrain_slope": "not_requested",
+    "fire_history": "not_requested"
+   },
+   "overlay_basis": "local_library"
+  },
+  {
+   "score": 90,
+   "label": "Very Low Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [],
+   "state": "NSW",
+   "category": null,
+   "official_zone_status": "outside",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "checked_clear",
+    "vegetation_fuel": "not_requested",
+    "terrain_slope": "not_requested",
+    "fire_history": "not_requested"
+   },
+   "overlay_basis": "local_library"
+  },
+  {
+   "score": 40,
+   "label": "Moderate Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [
+    "Vegetation Buffer"
+   ],
+   "state": "NSW",
+   "category": "Vegetation Buffer",
+   "official_zone_status": "in_zone",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "data_returned",
+    "vegetation_fuel": "not_requested",
+    "terrain_slope": "not_requested",
+    "fire_history": "not_requested"
+   },
+   "overlay_basis": "local_library"
+  },
+  {
+   "score": 90,
+   "label": "Very Low Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [],
+   "state": "NSW",
+   "category": null,
+   "official_zone_status": "outside",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "checked_clear",
+    "vegetation_fuel": "not_requested",
+    "terrain_slope": "not_requested",
+    "fire_history": "not_requested"
+   },
+   "overlay_basis": "local_library"
+  }
+ ],
+ "NSW/none/out_first": [
+  {
+   "score": 76,
+   "label": "Low Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [],
+   "state": "NSW",
+   "category": null,
+   "official_zone_status": "outside",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "checked_clear",
+    "vegetation_fuel": "data_returned",
+    "terrain_slope": "data_returned",
+    "fire_history": "data_returned"
+   },
+   "overlay_basis": "local_library",
+   "vegetation": {
+    "land_cover_class": 50,
+    "land_cover_label": "x",
+    "fuel_risk": 0.3,
+    "has_nearby_trees": false
+   },
+   "slope": {
+    "slope_deg": 2.0,
+    "mean_slope_deg": 2.0,
+    "max_slope_deg": 3.0,
+    "elevation_m": 566
+   },
+   "slope_assessment": "measured",
+   "fire_history": {
+    "seasons_with_fire": 0,
+    "window_years": 30,
+    "last_fire_season": null,
+    "total_fires": 0,
+    "recent_fires": 0
+   },
+   "indicative_bal": {
+    "bal": "None/566/2.0",
+    "range": null,
+    "confidence": null,
+    "fdi": null,
+    "fdi_basis": null,
+    "inputs": null,
+    "method": null
+   }
+  },
+  {
+   "score": 76,
+   "label": "Low Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [],
+   "state": "NSW",
+   "category": null,
+   "official_zone_status": "outside",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "checked_clear",
+    "vegetation_fuel": "data_returned",
+    "terrain_slope": "data_returned",
+    "fire_history": "data_returned"
+   },
+   "overlay_basis": "local_library",
+   "vegetation": {
+    "land_cover_class": 50,
+    "land_cover_label": "x",
+    "fuel_risk": 0.3,
+    "has_nearby_trees": false
+   },
+   "slope": {
+    "slope_deg": 2.0,
+    "mean_slope_deg": 2.0,
+    "max_slope_deg": 3.0,
+    "elevation_m": 566
+   },
+   "slope_assessment": "measured",
+   "fire_history": {
+    "seasons_with_fire": 0,
+    "window_years": 30,
+    "last_fire_season": null,
+    "total_fires": 0,
+    "recent_fires": 0
+   },
+   "indicative_bal": {
+    "bal": "None/566/2.0",
+    "range": null,
+    "confidence": null,
+    "fdi": null,
+    "fdi_basis": null,
+    "inputs": null,
+    "method": null
+   },
+   "cached": true
+  },
+  {
+   "score": 76,
+   "label": "Low Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [],
+   "state": "NSW",
+   "category": null,
+   "official_zone_status": "outside",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "checked_clear",
+    "vegetation_fuel": "data_returned",
+    "terrain_slope": "data_returned",
+    "fire_history": "data_returned"
+   },
+   "overlay_basis": "local_library",
+   "vegetation": {
+    "land_cover_class": 50,
+    "land_cover_label": "x",
+    "fuel_risk": 0.3,
+    "has_nearby_trees": false
+   },
+   "slope": {
+    "slope_deg": 2.0,
+    "mean_slope_deg": 2.0,
+    "max_slope_deg": 3.0,
+    "elevation_m": 566
+   },
+   "slope_assessment": "measured",
+   "fire_history": {
+    "seasons_with_fire": 0,
+    "window_years": 30,
+    "last_fire_season": null,
+    "total_fires": 0,
+    "recent_fires": 0
+   },
+   "indicative_bal": {
+    "bal": "None/566/2.0",
+    "range": null,
+    "confidence": null,
+    "fdi": null,
+    "fdi_basis": null,
+    "inputs": null,
+    "method": null
+   },
+   "cached": true
+  },
+  {
+   "score": 76,
+   "label": "Low Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [],
+   "state": "NSW",
+   "category": null,
+   "official_zone_status": "outside",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "checked_clear",
+    "vegetation_fuel": "data_returned",
+    "terrain_slope": "data_returned",
+    "fire_history": "data_returned"
+   },
+   "overlay_basis": "local_library",
+   "vegetation": {
+    "land_cover_class": 50,
+    "land_cover_label": "x",
+    "fuel_risk": 0.3,
+    "has_nearby_trees": false
+   },
+   "slope": {
+    "slope_deg": 2.0,
+    "mean_slope_deg": 2.0,
+    "max_slope_deg": 3.0,
+    "elevation_m": 566
+   },
+   "slope_assessment": "measured",
+   "fire_history": {
+    "seasons_with_fire": 0,
+    "window_years": 30,
+    "last_fire_season": null,
+    "total_fires": 0,
+    "recent_fires": 0
+   },
+   "indicative_bal": {
+    "bal": "None/566/2.0",
+    "range": null,
+    "confidence": null,
+    "fdi": null,
+    "fdi_basis": null,
+    "inputs": null,
+    "method": null
+   },
+   "cached": true
+  },
+  {
+   "score": 90,
+   "label": "Very Low Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [],
+   "state": "NSW",
+   "category": null,
+   "official_zone_status": "outside",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "checked_clear",
+    "vegetation_fuel": "not_requested",
+    "terrain_slope": "not_requested",
+    "fire_history": "not_requested"
+   },
+   "overlay_basis": "local_library"
+  },
+  {
+   "score": 40,
+   "label": "Moderate Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [
+    "Vegetation Buffer"
+   ],
+   "state": "NSW",
+   "category": "Vegetation Buffer",
+   "official_zone_status": "in_zone",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "data_returned",
+    "vegetation_fuel": "not_requested",
+    "terrain_slope": "not_requested",
+    "fire_history": "not_requested"
+   },
+   "overlay_basis": "local_library"
+  },
+  {
+   "score": 90,
+   "label": "Very Low Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [],
+   "state": "NSW",
+   "category": null,
+   "official_zone_status": "outside",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "checked_clear",
+    "vegetation_fuel": "not_requested",
+    "terrain_slope": "not_requested",
+    "fire_history": "not_requested"
+   },
+   "overlay_basis": "local_library"
+  },
+  {
+   "score": 40,
+   "label": "Moderate Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [
+    "Vegetation Buffer"
+   ],
+   "state": "NSW",
+   "category": "Vegetation Buffer",
+   "official_zone_status": "in_zone",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "data_returned",
+    "vegetation_fuel": "not_requested",
+    "terrain_slope": "not_requested",
+    "fire_history": "not_requested"
+   },
+   "overlay_basis": "local_library"
+  }
+ ],
+ "VIC/fires/in_first": [
+  {
+   "score": 30,
+   "label": "High Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [
+    "Vegetation Buffer"
+   ],
+   "state": "VIC",
+   "category": "Vegetation Buffer",
+   "official_zone_status": "in_zone",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "data_returned",
+    "vegetation_fuel": "data_returned",
+    "terrain_slope": "data_returned",
+    "fire_history": "data_returned"
+   },
+   "overlay_basis": "local_library",
+   "vegetation": {
+    "land_cover_class": 10,
+    "land_cover_label": "x",
+    "fuel_risk": 0.9,
+    "has_nearby_trees": true
+   },
+   "slope": {
+    "slope_deg": 9.0,
+    "mean_slope_deg": 9.0,
+    "max_slope_deg": 13.5,
+    "elevation_m": 580
+   },
+   "slope_assessment": "measured",
+   "fire_history": {
+    "seasons_with_fire": 1,
+    "window_years": 30,
+    "last_fire_season": "2020",
+    "total_fires": 1,
+    "recent_fires": 1,
+    "records_returned": 1
+   },
+   "indicative_bal": {
+    "bal": "moderate/580/9.0",
+    "range": null,
+    "confidence": null,
+    "fdi": null,
+    "fdi_basis": null,
+    "inputs": null,
+    "method": null
+   }
+  },
+  {
+   "score": 30,
+   "label": "High Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [
+    "Vegetation Buffer"
+   ],
+   "state": "VIC",
+   "category": "Vegetation Buffer",
+   "official_zone_status": "in_zone",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "data_returned",
+    "vegetation_fuel": "data_returned",
+    "terrain_slope": "data_returned",
+    "fire_history": "data_returned"
+   },
+   "overlay_basis": "local_library",
+   "vegetation": {
+    "land_cover_class": 10,
+    "land_cover_label": "x",
+    "fuel_risk": 0.9,
+    "has_nearby_trees": true
+   },
+   "slope": {
+    "slope_deg": 9.0,
+    "mean_slope_deg": 9.0,
+    "max_slope_deg": 13.5,
+    "elevation_m": 580
+   },
+   "slope_assessment": "measured",
+   "fire_history": {
+    "seasons_with_fire": 1,
+    "window_years": 30,
+    "last_fire_season": "2020",
+    "total_fires": 1,
+    "recent_fires": 1,
+    "records_returned": 1
+   },
+   "indicative_bal": {
+    "bal": "moderate/580/9.0",
+    "range": null,
+    "confidence": null,
+    "fdi": null,
+    "fdi_basis": null,
+    "inputs": null,
+    "method": null
+   },
+   "cached": true
+  },
+  {
+   "score": 30,
+   "label": "High Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [
+    "Vegetation Buffer"
+   ],
+   "state": "VIC",
+   "category": "Vegetation Buffer",
+   "official_zone_status": "in_zone",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "data_returned",
+    "vegetation_fuel": "data_returned",
+    "terrain_slope": "data_returned",
+    "fire_history": "data_returned"
+   },
+   "overlay_basis": "local_library",
+   "vegetation": {
+    "land_cover_class": 10,
+    "land_cover_label": "x",
+    "fuel_risk": 0.9,
+    "has_nearby_trees": true
+   },
+   "slope": {
+    "slope_deg": 9.0,
+    "mean_slope_deg": 9.0,
+    "max_slope_deg": 13.5,
+    "elevation_m": 580
+   },
+   "slope_assessment": "measured",
+   "fire_history": {
+    "seasons_with_fire": 1,
+    "window_years": 30,
+    "last_fire_season": "2020",
+    "total_fires": 1,
+    "recent_fires": 1,
+    "records_returned": 1
+   },
+   "indicative_bal": {
+    "bal": "moderate/580/9.0",
+    "range": null,
+    "confidence": null,
+    "fdi": null,
+    "fdi_basis": null,
+    "inputs": null,
+    "method": null
+   },
+   "cached": true
+  },
+  {
+   "score": 30,
+   "label": "High Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [
+    "Vegetation Buffer"
+   ],
+   "state": "VIC",
+   "category": "Vegetation Buffer",
+   "official_zone_status": "in_zone",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "data_returned",
+    "vegetation_fuel": "data_returned",
+    "terrain_slope": "data_returned",
+    "fire_history": "data_returned"
+   },
+   "overlay_basis": "local_library",
+   "vegetation": {
+    "land_cover_class": 10,
+    "land_cover_label": "x",
+    "fuel_risk": 0.9,
+    "has_nearby_trees": true
+   },
+   "slope": {
+    "slope_deg": 9.0,
+    "mean_slope_deg": 9.0,
+    "max_slope_deg": 13.5,
+    "elevation_m": 580
+   },
+   "slope_assessment": "measured",
+   "fire_history": {
+    "seasons_with_fire": 1,
+    "window_years": 30,
+    "last_fire_season": "2020",
+    "total_fires": 1,
+    "recent_fires": 1,
+    "records_returned": 1
+   },
+   "indicative_bal": {
+    "bal": "moderate/580/9.0",
+    "range": null,
+    "confidence": null,
+    "fdi": null,
+    "fdi_basis": null,
+    "inputs": null,
+    "method": null
+   },
+   "cached": true
+  },
+  {
+   "score": 40,
+   "label": "Moderate Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [
+    "Vegetation Buffer"
+   ],
+   "state": "VIC",
+   "category": "Vegetation Buffer",
+   "official_zone_status": "in_zone",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "data_returned",
+    "vegetation_fuel": "not_requested",
+    "terrain_slope": "not_requested",
+    "fire_history": "not_requested"
+   },
+   "overlay_basis": "local_library"
+  },
+  {
+   "score": 90,
+   "label": "Very Low Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [],
+   "state": "VIC",
+   "category": null,
+   "official_zone_status": "outside",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "checked_clear",
+    "vegetation_fuel": "not_requested",
+    "terrain_slope": "not_requested",
+    "fire_history": "not_requested"
+   },
+   "overlay_basis": "local_library"
+  },
+  {
+   "score": 40,
+   "label": "Moderate Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [
+    "Vegetation Buffer"
+   ],
+   "state": "VIC",
+   "category": "Vegetation Buffer",
+   "official_zone_status": "in_zone",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "data_returned",
+    "vegetation_fuel": "not_requested",
+    "terrain_slope": "not_requested",
+    "fire_history": "not_requested"
+   },
+   "overlay_basis": "local_library"
+  },
+  {
+   "score": 90,
+   "label": "Very Low Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [],
+   "state": "VIC",
+   "category": null,
+   "official_zone_status": "outside",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "checked_clear",
+    "vegetation_fuel": "not_requested",
+    "terrain_slope": "not_requested",
+    "fire_history": "not_requested"
+   },
+   "overlay_basis": "local_library"
+  }
+ ],
+ "VIC/fires/out_first": [
+  {
+   "score": 61,
+   "label": "Low Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [],
+   "state": "VIC",
+   "category": null,
+   "official_zone_status": "outside",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "checked_clear",
+    "vegetation_fuel": "data_returned",
+    "terrain_slope": "data_returned",
+    "fire_history": "data_returned"
+   },
+   "overlay_basis": "local_library",
+   "vegetation": {
+    "land_cover_class": 50,
+    "land_cover_label": "x",
+    "fuel_risk": 0.3,
+    "has_nearby_trees": false
+   },
+   "slope": {
+    "slope_deg": 2.0,
+    "mean_slope_deg": 2.0,
+    "max_slope_deg": 3.0,
+    "elevation_m": 566
+   },
+   "slope_assessment": "measured",
+   "fire_history": {
+    "seasons_with_fire": 1,
+    "window_years": 30,
+    "last_fire_season": "2020",
+    "total_fires": 1,
+    "recent_fires": 1,
+    "records_returned": 1
+   },
+   "indicative_bal": {
+    "bal": "None/566/2.0",
+    "range": null,
+    "confidence": null,
+    "fdi": null,
+    "fdi_basis": null,
+    "inputs": null,
+    "method": null
+   }
+  },
+  {
+   "score": 61,
+   "label": "Low Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [],
+   "state": "VIC",
+   "category": null,
+   "official_zone_status": "outside",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "checked_clear",
+    "vegetation_fuel": "data_returned",
+    "terrain_slope": "data_returned",
+    "fire_history": "data_returned"
+   },
+   "overlay_basis": "local_library",
+   "vegetation": {
+    "land_cover_class": 50,
+    "land_cover_label": "x",
+    "fuel_risk": 0.3,
+    "has_nearby_trees": false
+   },
+   "slope": {
+    "slope_deg": 2.0,
+    "mean_slope_deg": 2.0,
+    "max_slope_deg": 3.0,
+    "elevation_m": 566
+   },
+   "slope_assessment": "measured",
+   "fire_history": {
+    "seasons_with_fire": 1,
+    "window_years": 30,
+    "last_fire_season": "2020",
+    "total_fires": 1,
+    "recent_fires": 1,
+    "records_returned": 1
+   },
+   "indicative_bal": {
+    "bal": "None/566/2.0",
+    "range": null,
+    "confidence": null,
+    "fdi": null,
+    "fdi_basis": null,
+    "inputs": null,
+    "method": null
+   },
+   "cached": true
+  },
+  {
+   "score": 61,
+   "label": "Low Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [],
+   "state": "VIC",
+   "category": null,
+   "official_zone_status": "outside",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "checked_clear",
+    "vegetation_fuel": "data_returned",
+    "terrain_slope": "data_returned",
+    "fire_history": "data_returned"
+   },
+   "overlay_basis": "local_library",
+   "vegetation": {
+    "land_cover_class": 50,
+    "land_cover_label": "x",
+    "fuel_risk": 0.3,
+    "has_nearby_trees": false
+   },
+   "slope": {
+    "slope_deg": 2.0,
+    "mean_slope_deg": 2.0,
+    "max_slope_deg": 3.0,
+    "elevation_m": 566
+   },
+   "slope_assessment": "measured",
+   "fire_history": {
+    "seasons_with_fire": 1,
+    "window_years": 30,
+    "last_fire_season": "2020",
+    "total_fires": 1,
+    "recent_fires": 1,
+    "records_returned": 1
+   },
+   "indicative_bal": {
+    "bal": "None/566/2.0",
+    "range": null,
+    "confidence": null,
+    "fdi": null,
+    "fdi_basis": null,
+    "inputs": null,
+    "method": null
+   },
+   "cached": true
+  },
+  {
+   "score": 61,
+   "label": "Low Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [],
+   "state": "VIC",
+   "category": null,
+   "official_zone_status": "outside",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "checked_clear",
+    "vegetation_fuel": "data_returned",
+    "terrain_slope": "data_returned",
+    "fire_history": "data_returned"
+   },
+   "overlay_basis": "local_library",
+   "vegetation": {
+    "land_cover_class": 50,
+    "land_cover_label": "x",
+    "fuel_risk": 0.3,
+    "has_nearby_trees": false
+   },
+   "slope": {
+    "slope_deg": 2.0,
+    "mean_slope_deg": 2.0,
+    "max_slope_deg": 3.0,
+    "elevation_m": 566
+   },
+   "slope_assessment": "measured",
+   "fire_history": {
+    "seasons_with_fire": 1,
+    "window_years": 30,
+    "last_fire_season": "2020",
+    "total_fires": 1,
+    "recent_fires": 1,
+    "records_returned": 1
+   },
+   "indicative_bal": {
+    "bal": "None/566/2.0",
+    "range": null,
+    "confidence": null,
+    "fdi": null,
+    "fdi_basis": null,
+    "inputs": null,
+    "method": null
+   },
+   "cached": true
+  },
+  {
+   "score": 90,
+   "label": "Very Low Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [],
+   "state": "VIC",
+   "category": null,
+   "official_zone_status": "outside",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "checked_clear",
+    "vegetation_fuel": "not_requested",
+    "terrain_slope": "not_requested",
+    "fire_history": "not_requested"
+   },
+   "overlay_basis": "local_library"
+  },
+  {
+   "score": 40,
+   "label": "Moderate Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [
+    "Vegetation Buffer"
+   ],
+   "state": "VIC",
+   "category": "Vegetation Buffer",
+   "official_zone_status": "in_zone",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "data_returned",
+    "vegetation_fuel": "not_requested",
+    "terrain_slope": "not_requested",
+    "fire_history": "not_requested"
+   },
+   "overlay_basis": "local_library"
+  },
+  {
+   "score": 90,
+   "label": "Very Low Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [],
+   "state": "VIC",
+   "category": null,
+   "official_zone_status": "outside",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "checked_clear",
+    "vegetation_fuel": "not_requested",
+    "terrain_slope": "not_requested",
+    "fire_history": "not_requested"
+   },
+   "overlay_basis": "local_library"
+  },
+  {
+   "score": 40,
+   "label": "Moderate Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [
+    "Vegetation Buffer"
+   ],
+   "state": "VIC",
+   "category": "Vegetation Buffer",
+   "official_zone_status": "in_zone",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "data_returned",
+    "vegetation_fuel": "not_requested",
+    "terrain_slope": "not_requested",
+    "fire_history": "not_requested"
+   },
+   "overlay_basis": "local_library"
+  }
+ ],
+ "VIC/error/in_first": [
+  {
+   "score": 30,
+   "label": "High Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [
+    "Vegetation Buffer"
+   ],
+   "state": "VIC",
+   "category": "Vegetation Buffer",
+   "official_zone_status": "in_zone",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "data_returned",
+    "vegetation_fuel": "data_returned",
+    "terrain_slope": "data_returned",
+    "fire_history": "data_returned"
+   },
+   "overlay_basis": "local_library",
+   "vegetation": {
+    "land_cover_class": 10,
+    "land_cover_label": "x",
+    "fuel_risk": 0.9,
+    "has_nearby_trees": true
+   },
+   "slope": {
+    "slope_deg": 9.0,
+    "mean_slope_deg": 9.0,
+    "max_slope_deg": 13.5,
+    "elevation_m": 580
+   },
+   "slope_assessment": "measured",
+   "fire_history": {
+    "seasons_with_fire": 0,
+    "window_years": 30,
+    "last_fire_season": null,
+    "total_fires": 0,
+    "recent_fires": 0,
+    "records_returned": 0
+   },
+   "indicative_bal": {
+    "bal": "moderate/580/9.0",
+    "range": null,
+    "confidence": null,
+    "fdi": null,
+    "fdi_basis": null,
+    "inputs": null,
+    "method": null
+   }
+  },
+  {
+   "score": 30,
+   "label": "High Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [
+    "Vegetation Buffer"
+   ],
+   "state": "VIC",
+   "category": "Vegetation Buffer",
+   "official_zone_status": "in_zone",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "data_returned",
+    "vegetation_fuel": "data_returned",
+    "terrain_slope": "data_returned",
+    "fire_history": "data_returned"
+   },
+   "overlay_basis": "local_library",
+   "vegetation": {
+    "land_cover_class": 10,
+    "land_cover_label": "x",
+    "fuel_risk": 0.9,
+    "has_nearby_trees": true
+   },
+   "slope": {
+    "slope_deg": 9.0,
+    "mean_slope_deg": 9.0,
+    "max_slope_deg": 13.5,
+    "elevation_m": 580
+   },
+   "slope_assessment": "measured",
+   "fire_history": {
+    "seasons_with_fire": 0,
+    "window_years": 30,
+    "last_fire_season": null,
+    "total_fires": 0,
+    "recent_fires": 0,
+    "records_returned": 0
+   },
+   "indicative_bal": {
+    "bal": "moderate/580/9.0",
+    "range": null,
+    "confidence": null,
+    "fdi": null,
+    "fdi_basis": null,
+    "inputs": null,
+    "method": null
+   },
+   "cached": true
+  },
+  {
+   "score": 30,
+   "label": "High Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [
+    "Vegetation Buffer"
+   ],
+   "state": "VIC",
+   "category": "Vegetation Buffer",
+   "official_zone_status": "in_zone",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "data_returned",
+    "vegetation_fuel": "data_returned",
+    "terrain_slope": "data_returned",
+    "fire_history": "data_returned"
+   },
+   "overlay_basis": "local_library",
+   "vegetation": {
+    "land_cover_class": 10,
+    "land_cover_label": "x",
+    "fuel_risk": 0.9,
+    "has_nearby_trees": true
+   },
+   "slope": {
+    "slope_deg": 9.0,
+    "mean_slope_deg": 9.0,
+    "max_slope_deg": 13.5,
+    "elevation_m": 580
+   },
+   "slope_assessment": "measured",
+   "fire_history": {
+    "seasons_with_fire": 0,
+    "window_years": 30,
+    "last_fire_season": null,
+    "total_fires": 0,
+    "recent_fires": 0,
+    "records_returned": 0
+   },
+   "indicative_bal": {
+    "bal": "moderate/580/9.0",
+    "range": null,
+    "confidence": null,
+    "fdi": null,
+    "fdi_basis": null,
+    "inputs": null,
+    "method": null
+   },
+   "cached": true
+  },
+  {
+   "score": 30,
+   "label": "High Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [
+    "Vegetation Buffer"
+   ],
+   "state": "VIC",
+   "category": "Vegetation Buffer",
+   "official_zone_status": "in_zone",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "data_returned",
+    "vegetation_fuel": "data_returned",
+    "terrain_slope": "data_returned",
+    "fire_history": "data_returned"
+   },
+   "overlay_basis": "local_library",
+   "vegetation": {
+    "land_cover_class": 10,
+    "land_cover_label": "x",
+    "fuel_risk": 0.9,
+    "has_nearby_trees": true
+   },
+   "slope": {
+    "slope_deg": 9.0,
+    "mean_slope_deg": 9.0,
+    "max_slope_deg": 13.5,
+    "elevation_m": 580
+   },
+   "slope_assessment": "measured",
+   "fire_history": {
+    "seasons_with_fire": 0,
+    "window_years": 30,
+    "last_fire_season": null,
+    "total_fires": 0,
+    "recent_fires": 0,
+    "records_returned": 0
+   },
+   "indicative_bal": {
+    "bal": "moderate/580/9.0",
+    "range": null,
+    "confidence": null,
+    "fdi": null,
+    "fdi_basis": null,
+    "inputs": null,
+    "method": null
+   },
+   "cached": true
+  },
+  {
+   "score": 40,
+   "label": "Moderate Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [
+    "Vegetation Buffer"
+   ],
+   "state": "VIC",
+   "category": "Vegetation Buffer",
+   "official_zone_status": "in_zone",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "data_returned",
+    "vegetation_fuel": "not_requested",
+    "terrain_slope": "not_requested",
+    "fire_history": "not_requested"
+   },
+   "overlay_basis": "local_library"
+  },
+  {
+   "score": 90,
+   "label": "Very Low Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [],
+   "state": "VIC",
+   "category": null,
+   "official_zone_status": "outside",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "checked_clear",
+    "vegetation_fuel": "not_requested",
+    "terrain_slope": "not_requested",
+    "fire_history": "not_requested"
+   },
+   "overlay_basis": "local_library"
+  },
+  {
+   "score": 40,
+   "label": "Moderate Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [
+    "Vegetation Buffer"
+   ],
+   "state": "VIC",
+   "category": "Vegetation Buffer",
+   "official_zone_status": "in_zone",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "data_returned",
+    "vegetation_fuel": "not_requested",
+    "terrain_slope": "not_requested",
+    "fire_history": "not_requested"
+   },
+   "overlay_basis": "local_library"
+  },
+  {
+   "score": 90,
+   "label": "Very Low Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [],
+   "state": "VIC",
+   "category": null,
+   "official_zone_status": "outside",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "checked_clear",
+    "vegetation_fuel": "not_requested",
+    "terrain_slope": "not_requested",
+    "fire_history": "not_requested"
+   },
+   "overlay_basis": "local_library"
+  }
+ ],
+ "VIC/error/out_first": [
+  {
+   "score": 76,
+   "label": "Low Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [],
+   "state": "VIC",
+   "category": null,
+   "official_zone_status": "outside",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "checked_clear",
+    "vegetation_fuel": "data_returned",
+    "terrain_slope": "data_returned",
+    "fire_history": "data_returned"
+   },
+   "overlay_basis": "local_library",
+   "vegetation": {
+    "land_cover_class": 50,
+    "land_cover_label": "x",
+    "fuel_risk": 0.3,
+    "has_nearby_trees": false
+   },
+   "slope": {
+    "slope_deg": 2.0,
+    "mean_slope_deg": 2.0,
+    "max_slope_deg": 3.0,
+    "elevation_m": 566
+   },
+   "slope_assessment": "measured",
+   "fire_history": {
+    "seasons_with_fire": 0,
+    "window_years": 30,
+    "last_fire_season": null,
+    "total_fires": 0,
+    "recent_fires": 0,
+    "records_returned": 0
+   },
+   "indicative_bal": {
+    "bal": "None/566/2.0",
+    "range": null,
+    "confidence": null,
+    "fdi": null,
+    "fdi_basis": null,
+    "inputs": null,
+    "method": null
+   }
+  },
+  {
+   "score": 76,
+   "label": "Low Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [],
+   "state": "VIC",
+   "category": null,
+   "official_zone_status": "outside",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "checked_clear",
+    "vegetation_fuel": "data_returned",
+    "terrain_slope": "data_returned",
+    "fire_history": "data_returned"
+   },
+   "overlay_basis": "local_library",
+   "vegetation": {
+    "land_cover_class": 50,
+    "land_cover_label": "x",
+    "fuel_risk": 0.3,
+    "has_nearby_trees": false
+   },
+   "slope": {
+    "slope_deg": 2.0,
+    "mean_slope_deg": 2.0,
+    "max_slope_deg": 3.0,
+    "elevation_m": 566
+   },
+   "slope_assessment": "measured",
+   "fire_history": {
+    "seasons_with_fire": 0,
+    "window_years": 30,
+    "last_fire_season": null,
+    "total_fires": 0,
+    "recent_fires": 0,
+    "records_returned": 0
+   },
+   "indicative_bal": {
+    "bal": "None/566/2.0",
+    "range": null,
+    "confidence": null,
+    "fdi": null,
+    "fdi_basis": null,
+    "inputs": null,
+    "method": null
+   },
+   "cached": true
+  },
+  {
+   "score": 76,
+   "label": "Low Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [],
+   "state": "VIC",
+   "category": null,
+   "official_zone_status": "outside",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "checked_clear",
+    "vegetation_fuel": "data_returned",
+    "terrain_slope": "data_returned",
+    "fire_history": "data_returned"
+   },
+   "overlay_basis": "local_library",
+   "vegetation": {
+    "land_cover_class": 50,
+    "land_cover_label": "x",
+    "fuel_risk": 0.3,
+    "has_nearby_trees": false
+   },
+   "slope": {
+    "slope_deg": 2.0,
+    "mean_slope_deg": 2.0,
+    "max_slope_deg": 3.0,
+    "elevation_m": 566
+   },
+   "slope_assessment": "measured",
+   "fire_history": {
+    "seasons_with_fire": 0,
+    "window_years": 30,
+    "last_fire_season": null,
+    "total_fires": 0,
+    "recent_fires": 0,
+    "records_returned": 0
+   },
+   "indicative_bal": {
+    "bal": "None/566/2.0",
+    "range": null,
+    "confidence": null,
+    "fdi": null,
+    "fdi_basis": null,
+    "inputs": null,
+    "method": null
+   },
+   "cached": true
+  },
+  {
+   "score": 76,
+   "label": "Low Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [],
+   "state": "VIC",
+   "category": null,
+   "official_zone_status": "outside",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "checked_clear",
+    "vegetation_fuel": "data_returned",
+    "terrain_slope": "data_returned",
+    "fire_history": "data_returned"
+   },
+   "overlay_basis": "local_library",
+   "vegetation": {
+    "land_cover_class": 50,
+    "land_cover_label": "x",
+    "fuel_risk": 0.3,
+    "has_nearby_trees": false
+   },
+   "slope": {
+    "slope_deg": 2.0,
+    "mean_slope_deg": 2.0,
+    "max_slope_deg": 3.0,
+    "elevation_m": 566
+   },
+   "slope_assessment": "measured",
+   "fire_history": {
+    "seasons_with_fire": 0,
+    "window_years": 30,
+    "last_fire_season": null,
+    "total_fires": 0,
+    "recent_fires": 0,
+    "records_returned": 0
+   },
+   "indicative_bal": {
+    "bal": "None/566/2.0",
+    "range": null,
+    "confidence": null,
+    "fdi": null,
+    "fdi_basis": null,
+    "inputs": null,
+    "method": null
+   },
+   "cached": true
+  },
+  {
+   "score": 90,
+   "label": "Very Low Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [],
+   "state": "VIC",
+   "category": null,
+   "official_zone_status": "outside",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "checked_clear",
+    "vegetation_fuel": "not_requested",
+    "terrain_slope": "not_requested",
+    "fire_history": "not_requested"
+   },
+   "overlay_basis": "local_library"
+  },
+  {
+   "score": 40,
+   "label": "Moderate Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [
+    "Vegetation Buffer"
+   ],
+   "state": "VIC",
+   "category": "Vegetation Buffer",
+   "official_zone_status": "in_zone",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "data_returned",
+    "vegetation_fuel": "not_requested",
+    "terrain_slope": "not_requested",
+    "fire_history": "not_requested"
+   },
+   "overlay_basis": "local_library"
+  },
+  {
+   "score": 90,
+   "label": "Very Low Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [],
+   "state": "VIC",
+   "category": null,
+   "official_zone_status": "outside",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "checked_clear",
+    "vegetation_fuel": "not_requested",
+    "terrain_slope": "not_requested",
+    "fire_history": "not_requested"
+   },
+   "overlay_basis": "local_library"
+  },
+  {
+   "score": 40,
+   "label": "Moderate Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [
+    "Vegetation Buffer"
+   ],
+   "state": "VIC",
+   "category": "Vegetation Buffer",
+   "official_zone_status": "in_zone",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "data_returned",
+    "vegetation_fuel": "not_requested",
+    "terrain_slope": "not_requested",
+    "fire_history": "not_requested"
+   },
+   "overlay_basis": "local_library"
+  }
+ ],
+ "VIC/none/in_first": [
+  {
+   "score": 30,
+   "label": "High Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [
+    "Vegetation Buffer"
+   ],
+   "state": "VIC",
+   "category": "Vegetation Buffer",
+   "official_zone_status": "in_zone",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "data_returned",
+    "vegetation_fuel": "data_returned",
+    "terrain_slope": "data_returned",
+    "fire_history": "data_returned"
+   },
+   "overlay_basis": "local_library",
+   "vegetation": {
+    "land_cover_class": 10,
+    "land_cover_label": "x",
+    "fuel_risk": 0.9,
+    "has_nearby_trees": true
+   },
+   "slope": {
+    "slope_deg": 9.0,
+    "mean_slope_deg": 9.0,
+    "max_slope_deg": 13.5,
+    "elevation_m": 580
+   },
+   "slope_assessment": "measured",
+   "fire_history": {
+    "seasons_with_fire": 0,
+    "window_years": 30,
+    "last_fire_season": null,
+    "total_fires": 0,
+    "recent_fires": 0,
+    "records_returned": 0
+   },
+   "indicative_bal": {
+    "bal": "moderate/580/9.0",
+    "range": null,
+    "confidence": null,
+    "fdi": null,
+    "fdi_basis": null,
+    "inputs": null,
+    "method": null
+   }
+  },
+  {
+   "score": 30,
+   "label": "High Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [
+    "Vegetation Buffer"
+   ],
+   "state": "VIC",
+   "category": "Vegetation Buffer",
+   "official_zone_status": "in_zone",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "data_returned",
+    "vegetation_fuel": "data_returned",
+    "terrain_slope": "data_returned",
+    "fire_history": "data_returned"
+   },
+   "overlay_basis": "local_library",
+   "vegetation": {
+    "land_cover_class": 10,
+    "land_cover_label": "x",
+    "fuel_risk": 0.9,
+    "has_nearby_trees": true
+   },
+   "slope": {
+    "slope_deg": 9.0,
+    "mean_slope_deg": 9.0,
+    "max_slope_deg": 13.5,
+    "elevation_m": 580
+   },
+   "slope_assessment": "measured",
+   "fire_history": {
+    "seasons_with_fire": 0,
+    "window_years": 30,
+    "last_fire_season": null,
+    "total_fires": 0,
+    "recent_fires": 0,
+    "records_returned": 0
+   },
+   "indicative_bal": {
+    "bal": "moderate/580/9.0",
+    "range": null,
+    "confidence": null,
+    "fdi": null,
+    "fdi_basis": null,
+    "inputs": null,
+    "method": null
+   },
+   "cached": true
+  },
+  {
+   "score": 30,
+   "label": "High Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [
+    "Vegetation Buffer"
+   ],
+   "state": "VIC",
+   "category": "Vegetation Buffer",
+   "official_zone_status": "in_zone",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "data_returned",
+    "vegetation_fuel": "data_returned",
+    "terrain_slope": "data_returned",
+    "fire_history": "data_returned"
+   },
+   "overlay_basis": "local_library",
+   "vegetation": {
+    "land_cover_class": 10,
+    "land_cover_label": "x",
+    "fuel_risk": 0.9,
+    "has_nearby_trees": true
+   },
+   "slope": {
+    "slope_deg": 9.0,
+    "mean_slope_deg": 9.0,
+    "max_slope_deg": 13.5,
+    "elevation_m": 580
+   },
+   "slope_assessment": "measured",
+   "fire_history": {
+    "seasons_with_fire": 0,
+    "window_years": 30,
+    "last_fire_season": null,
+    "total_fires": 0,
+    "recent_fires": 0,
+    "records_returned": 0
+   },
+   "indicative_bal": {
+    "bal": "moderate/580/9.0",
+    "range": null,
+    "confidence": null,
+    "fdi": null,
+    "fdi_basis": null,
+    "inputs": null,
+    "method": null
+   },
+   "cached": true
+  },
+  {
+   "score": 30,
+   "label": "High Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [
+    "Vegetation Buffer"
+   ],
+   "state": "VIC",
+   "category": "Vegetation Buffer",
+   "official_zone_status": "in_zone",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "data_returned",
+    "vegetation_fuel": "data_returned",
+    "terrain_slope": "data_returned",
+    "fire_history": "data_returned"
+   },
+   "overlay_basis": "local_library",
+   "vegetation": {
+    "land_cover_class": 10,
+    "land_cover_label": "x",
+    "fuel_risk": 0.9,
+    "has_nearby_trees": true
+   },
+   "slope": {
+    "slope_deg": 9.0,
+    "mean_slope_deg": 9.0,
+    "max_slope_deg": 13.5,
+    "elevation_m": 580
+   },
+   "slope_assessment": "measured",
+   "fire_history": {
+    "seasons_with_fire": 0,
+    "window_years": 30,
+    "last_fire_season": null,
+    "total_fires": 0,
+    "recent_fires": 0,
+    "records_returned": 0
+   },
+   "indicative_bal": {
+    "bal": "moderate/580/9.0",
+    "range": null,
+    "confidence": null,
+    "fdi": null,
+    "fdi_basis": null,
+    "inputs": null,
+    "method": null
+   },
+   "cached": true
+  },
+  {
+   "score": 40,
+   "label": "Moderate Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [
+    "Vegetation Buffer"
+   ],
+   "state": "VIC",
+   "category": "Vegetation Buffer",
+   "official_zone_status": "in_zone",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "data_returned",
+    "vegetation_fuel": "not_requested",
+    "terrain_slope": "not_requested",
+    "fire_history": "not_requested"
+   },
+   "overlay_basis": "local_library"
+  },
+  {
+   "score": 90,
+   "label": "Very Low Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [],
+   "state": "VIC",
+   "category": null,
+   "official_zone_status": "outside",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "checked_clear",
+    "vegetation_fuel": "not_requested",
+    "terrain_slope": "not_requested",
+    "fire_history": "not_requested"
+   },
+   "overlay_basis": "local_library"
+  },
+  {
+   "score": 40,
+   "label": "Moderate Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [
+    "Vegetation Buffer"
+   ],
+   "state": "VIC",
+   "category": "Vegetation Buffer",
+   "official_zone_status": "in_zone",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "data_returned",
+    "vegetation_fuel": "not_requested",
+    "terrain_slope": "not_requested",
+    "fire_history": "not_requested"
+   },
+   "overlay_basis": "local_library"
+  },
+  {
+   "score": 90,
+   "label": "Very Low Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [],
+   "state": "VIC",
+   "category": null,
+   "official_zone_status": "outside",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "checked_clear",
+    "vegetation_fuel": "not_requested",
+    "terrain_slope": "not_requested",
+    "fire_history": "not_requested"
+   },
+   "overlay_basis": "local_library"
+  }
+ ],
+ "VIC/none/out_first": [
+  {
+   "score": 76,
+   "label": "Low Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [],
+   "state": "VIC",
+   "category": null,
+   "official_zone_status": "outside",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "checked_clear",
+    "vegetation_fuel": "data_returned",
+    "terrain_slope": "data_returned",
+    "fire_history": "data_returned"
+   },
+   "overlay_basis": "local_library",
+   "vegetation": {
+    "land_cover_class": 50,
+    "land_cover_label": "x",
+    "fuel_risk": 0.3,
+    "has_nearby_trees": false
+   },
+   "slope": {
+    "slope_deg": 2.0,
+    "mean_slope_deg": 2.0,
+    "max_slope_deg": 3.0,
+    "elevation_m": 566
+   },
+   "slope_assessment": "measured",
+   "fire_history": {
+    "seasons_with_fire": 0,
+    "window_years": 30,
+    "last_fire_season": null,
+    "total_fires": 0,
+    "recent_fires": 0,
+    "records_returned": 0
+   },
+   "indicative_bal": {
+    "bal": "None/566/2.0",
+    "range": null,
+    "confidence": null,
+    "fdi": null,
+    "fdi_basis": null,
+    "inputs": null,
+    "method": null
+   }
+  },
+  {
+   "score": 76,
+   "label": "Low Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [],
+   "state": "VIC",
+   "category": null,
+   "official_zone_status": "outside",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "checked_clear",
+    "vegetation_fuel": "data_returned",
+    "terrain_slope": "data_returned",
+    "fire_history": "data_returned"
+   },
+   "overlay_basis": "local_library",
+   "vegetation": {
+    "land_cover_class": 50,
+    "land_cover_label": "x",
+    "fuel_risk": 0.3,
+    "has_nearby_trees": false
+   },
+   "slope": {
+    "slope_deg": 2.0,
+    "mean_slope_deg": 2.0,
+    "max_slope_deg": 3.0,
+    "elevation_m": 566
+   },
+   "slope_assessment": "measured",
+   "fire_history": {
+    "seasons_with_fire": 0,
+    "window_years": 30,
+    "last_fire_season": null,
+    "total_fires": 0,
+    "recent_fires": 0,
+    "records_returned": 0
+   },
+   "indicative_bal": {
+    "bal": "None/566/2.0",
+    "range": null,
+    "confidence": null,
+    "fdi": null,
+    "fdi_basis": null,
+    "inputs": null,
+    "method": null
+   },
+   "cached": true
+  },
+  {
+   "score": 76,
+   "label": "Low Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [],
+   "state": "VIC",
+   "category": null,
+   "official_zone_status": "outside",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "checked_clear",
+    "vegetation_fuel": "data_returned",
+    "terrain_slope": "data_returned",
+    "fire_history": "data_returned"
+   },
+   "overlay_basis": "local_library",
+   "vegetation": {
+    "land_cover_class": 50,
+    "land_cover_label": "x",
+    "fuel_risk": 0.3,
+    "has_nearby_trees": false
+   },
+   "slope": {
+    "slope_deg": 2.0,
+    "mean_slope_deg": 2.0,
+    "max_slope_deg": 3.0,
+    "elevation_m": 566
+   },
+   "slope_assessment": "measured",
+   "fire_history": {
+    "seasons_with_fire": 0,
+    "window_years": 30,
+    "last_fire_season": null,
+    "total_fires": 0,
+    "recent_fires": 0,
+    "records_returned": 0
+   },
+   "indicative_bal": {
+    "bal": "None/566/2.0",
+    "range": null,
+    "confidence": null,
+    "fdi": null,
+    "fdi_basis": null,
+    "inputs": null,
+    "method": null
+   },
+   "cached": true
+  },
+  {
+   "score": 76,
+   "label": "Low Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [],
+   "state": "VIC",
+   "category": null,
+   "official_zone_status": "outside",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "checked_clear",
+    "vegetation_fuel": "data_returned",
+    "terrain_slope": "data_returned",
+    "fire_history": "data_returned"
+   },
+   "overlay_basis": "local_library",
+   "vegetation": {
+    "land_cover_class": 50,
+    "land_cover_label": "x",
+    "fuel_risk": 0.3,
+    "has_nearby_trees": false
+   },
+   "slope": {
+    "slope_deg": 2.0,
+    "mean_slope_deg": 2.0,
+    "max_slope_deg": 3.0,
+    "elevation_m": 566
+   },
+   "slope_assessment": "measured",
+   "fire_history": {
+    "seasons_with_fire": 0,
+    "window_years": 30,
+    "last_fire_season": null,
+    "total_fires": 0,
+    "recent_fires": 0,
+    "records_returned": 0
+   },
+   "indicative_bal": {
+    "bal": "None/566/2.0",
+    "range": null,
+    "confidence": null,
+    "fdi": null,
+    "fdi_basis": null,
+    "inputs": null,
+    "method": null
+   },
+   "cached": true
+  },
+  {
+   "score": 90,
+   "label": "Very Low Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [],
+   "state": "VIC",
+   "category": null,
+   "official_zone_status": "outside",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "checked_clear",
+    "vegetation_fuel": "not_requested",
+    "terrain_slope": "not_requested",
+    "fire_history": "not_requested"
+   },
+   "overlay_basis": "local_library"
+  },
+  {
+   "score": 40,
+   "label": "Moderate Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [
+    "Vegetation Buffer"
+   ],
+   "state": "VIC",
+   "category": "Vegetation Buffer",
+   "official_zone_status": "in_zone",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "data_returned",
+    "vegetation_fuel": "not_requested",
+    "terrain_slope": "not_requested",
+    "fire_history": "not_requested"
+   },
+   "overlay_basis": "local_library"
+  },
+  {
+   "score": 90,
+   "label": "Very Low Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [],
+   "state": "VIC",
+   "category": null,
+   "official_zone_status": "outside",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "checked_clear",
+    "vegetation_fuel": "not_requested",
+    "terrain_slope": "not_requested",
+    "fire_history": "not_requested"
+   },
+   "overlay_basis": "local_library"
+  },
+  {
+   "score": 40,
+   "label": "Moderate Risk",
+   "disclaimer": "Estimate based on open data. The indicative BAL is a pre-screen, not a certified Bushfire Attack Level assessment (which requires an accredited assessor on site).",
+   "bushfire_zones": [
+    "Vegetation Buffer"
+   ],
+   "state": "VIC",
+   "category": "Vegetation Buffer",
+   "official_zone_status": "in_zone",
+   "screening_contract": {
+    "schema_version": "bushfire-screening-v1",
+    "intended_use": "property-level preliminary screening",
+    "formal_assessment_required": true,
+    "regulatory_reliance": "not_permitted"
+   },
+   "coverage": {
+    "official_overlay": "data_returned",
+    "vegetation_fuel": "not_requested",
+    "terrain_slope": "not_requested",
+    "fire_history": "not_requested"
+   },
+   "overlay_basis": "local_library"
+  }
+ ]
+}

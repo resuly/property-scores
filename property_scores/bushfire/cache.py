@@ -1,43 +1,78 @@
-"""Runtime spatial cache for the surroundings a bushfire score reads.
+"""Runtime spatial cache for bushfire satellite data.
 
-Vegetation fuel (200 m window of 10 m WorldCover), slope (250 m ring) and fire
-history (about 2 km box) barely move within a ~330 m cell, so neighbours share
-them. The official zone check does NOT belong in here: a mapped boundary runs
-between two houses, and until 2026-12-23 this cache held the whole result, so
-the first address asked about in a cell decided in_zone / outside for every
-neighbour. bushfire_score() now runs that check, and everything built on it
-(score, category, indicative BAL), for the address itself on every call.
+WorldCover is 10m, DEM is 30m, so results within ~200m are nearly identical.
+Cache full score results keyed by rounded coordinates and by the stamp of the
+overlay shards they were computed from (local_overlays.score_shards_token):
+entries never expire, so without it a score from an index outage, or from a
+shard since rebuilt, would be returned under the current model stamp.
+
+v1 only. A mapped boundary runs between two houses, so sharing the whole result
+gives an address its neighbour's official zone, score and BAL. v1 keeps that
+because its numbers are pinned (common/model_version.py). v2 works everything
+out for the address and shares one thing per cell: the fire history below, the
+only slow remote read.
 """
 
+import math
 import threading
 from collections import OrderedDict
 
 _lock = threading.Lock()
-_cache: OrderedDict[tuple[int, int, str], tuple] = OrderedDict()
+_cache: OrderedDict[tuple[int, int, str], dict] = OrderedDict()
 _CACHE_MAX = 5000
 _GRID = 0.003  # ~330m grid cells (WorldCover 10m, DEM 30m -- safe margin)
 
 
-def _key(lat: float, lng: float, state: str) -> tuple[int, int, str]:
-    # The state is in the key because fire history comes from a state service,
-    # and a cell can sit across a border.
-    return (round(lat / _GRID), round(lng / _GRID), state)
+def _key(lat: float, lng: float, shards: str) -> tuple[int, int, str]:
+    return (round(lat / _GRID), round(lng / _GRID), shards)
 
 
-def get(lat: float, lng: float, state: str) -> tuple | None:
-    """(vegetation, slope, fire history) read earlier in this cell, or None."""
-    k = _key(lat, lng, state)
+def get(lat: float, lng: float, shards: str) -> dict | None:
+    k = _key(lat, lng, shards)
     with _lock:
         cached = _cache.get(k)
         if cached is not None:
             _cache.move_to_end(k)
-    return cached
+    if cached is None:
+        return None
+    result = dict(cached)
+    result["cached"] = True
+    return result
 
 
-def put(lat: float, lng: float, state: str, surroundings: tuple) -> None:
-    if not any(surroundings):
+def put(lat: float, lng: float, shards: str, result: dict):
+    if result.get("score") is None:
         return
+    k = _key(lat, lng, shards)
     with _lock:
-        _cache[_key(lat, lng, state)] = surroundings
+        _cache[k] = dict(result)
         if len(_cache) > _CACHE_MAX:
             _cache.popitem(last=False)
+
+
+# --- v2: fire history shared by a cell --------------------------------------
+
+_fire: OrderedDict[tuple[int, int, str], dict] = OrderedDict()
+
+
+def fire_history(state: str, lat: float, lng: float, read) -> dict | None:
+    """The cell's fire history, from `read(state, lat, lng)` on a miss.
+
+    Read around the cell centre, not the address, so the answer does not
+    depend on which neighbour asked first. None (the service did not answer,
+    or the state has none) is not kept, so the next request asks again.
+    """
+    k = (round(lat / _GRID), round(lng / _GRID), state)
+    with _lock:
+        found = _fire.get(k)
+        if found is not None:
+            _fire.move_to_end(k)
+    if found is None:
+        found = read(state, k[0] * _GRID, k[1] * _GRID)
+        if found is None:
+            return None
+        with _lock:
+            _fire[k] = found
+            if len(_fire) > _CACHE_MAX:
+                _fire.popitem(last=False)
+    return dict(found)

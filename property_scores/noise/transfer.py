@@ -27,6 +27,7 @@ from pathlib import Path
 
 import numpy as np
 
+from property_scores.common.grid_window import parquet_table
 from property_scores.noise import model_registry as _registry
 from property_scores.noise import raster_sample as rs
 
@@ -153,7 +154,14 @@ def _load() -> bool:
         return False
     try:
         with open(RF_PATH, "rb") as f:
-            _RF = pickle.load(f)
+            rf = pickle.load(f)
+        # The model was saved with n_jobs=-1 for training. Every call here is
+        # one row, where handing 300 small trees to a thread pool costs more
+        # than walking them: on the server 44 ms against 13 ms alone, and
+        # 2.9 s against 0.9 s for 60 rows from a grid's 6 threads
+        # (2026-12-23). Same trees, same sum to 1e-14.
+        rf.n_jobs = 1
+        _RF = rf
         with open(CALIB_PATH) as f:
             _CALIB = json.load(f)
         _FEATURE_KEYS = list(_CALIB["_feature_keys"])
@@ -177,6 +185,14 @@ def transfer_feats(db, lat: float, lng: float) -> tuple[dict, bool]:
     deg = 0.013
     mpd = 111_320 * math.cos(math.radians(lat))
 
+    def table(name, dx, dy):
+        return parquet_table(_DATA_DIR / name, lng - dx, lat - dy,
+                             lng + dx, lat + dy)
+
+    table_roads = table("overture_roads.parquet", deg, deg)
+    table_buildings = table("overture_buildings.parquet", 0.004, 0.003)
+    table_pois = table("overture_pois.parquet", 0.006, 0.0045)
+
     # --- Roads (bbox STRUCT in production) ---
     # ST_Distance on linestrings is the cold-path hotspot in dense areas
     # (thousands of segments in the bbox). Compute it ONCE in a subquery and
@@ -186,7 +202,7 @@ def transfer_feats(db, lat: float, lng: float) -> tuple[dict, bool]:
         SELECT class, d FROM (
             SELECT class,
                    ST_Distance(geometry, ST_Point({lng},{lat})) * {mpd} AS d
-            FROM read_parquet('{_DATA_DIR / "overture_roads.parquet"}')
+            FROM {table_roads}
             WHERE bbox.xmin BETWEEN {lng-deg} AND {lng+deg}
               AND bbox.ymin BETWEEN {lat-deg} AND {lat+deg}
               AND subtype = 'road'
@@ -211,7 +227,7 @@ def transfer_feats(db, lat: float, lng: float) -> tuple[dict, bool]:
         SELECT COALESCE(height, 6.0) AS h,
                ST_X(ST_Centroid(geometry)) AS clng,
                ST_Y(ST_Centroid(geometry)) AS clat
-        FROM read_parquet('{_DATA_DIR / "overture_buildings.parquet"}')
+        FROM {table_buildings}
         WHERE bbox.xmin BETWEEN {lng-0.004} AND {lng+0.004}
           AND bbox.ymin BETWEEN {lat-0.003} AND {lat+0.003}
     """).fetchall()
@@ -227,7 +243,7 @@ def transfer_feats(db, lat: float, lng: float) -> tuple[dict, bool]:
     # --- POIs (ST_X/ST_Y of geometry) ---
     p = db.execute(f"""
         SELECT ST_X(geometry) AS plng, ST_Y(geometry) AS plat
-        FROM read_parquet('{_DATA_DIR / "overture_pois.parquet"}')
+        FROM {table_pois}
         WHERE bbox.xmin BETWEEN {lng-0.006} AND {lng+0.006}
           AND bbox.ymin BETWEEN {lat-0.0045} AND {lat+0.0045}
     """).fetchall()

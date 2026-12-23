@@ -6,6 +6,7 @@ import os
 import duckdb
 
 from property_scores.common.config import data_path
+from property_scores.common.grid_window import active_cursor, parquet_table
 
 import threading
 
@@ -143,8 +144,14 @@ def get_db() -> duckdb.DuckDBPyConnection:
     connect + extension reload on every score call. All runtime queries are
     read-only (read_parquet, no temp tables / SET state), so cursors cannot
     collide on shared catalog state.
+
+    Inside a noise grid (common/grid_window.py) the cursor is the grid's own
+    database, which holds the rows its nodes share.
     """
     global _base_db
+    shared = active_cursor()
+    if shared is not None:
+        return shared
     if _base_db is None:
         with _install_lock:
             if _base_db is None:
@@ -177,8 +184,9 @@ def roads_near(db: duckdb.DuckDBPyConnection, lat: float, lng: float,
 
     {_LEGACY_DISTANCE_DOC}
     """
-    table = f"read_parquet('{source or _local_or_fail(ROADS_FILE)}')"
     delta = radius_m / 111_000 * 1.5
+    table = parquet_table(source or _local_or_fail(ROADS_FILE),
+                          lng - delta, lat - delta, lng + delta, lat + delta)
     import math
     m_per_deg = 111_320 * math.cos(math.radians(lat))
     deg_thresh = radius_m / m_per_deg
@@ -363,8 +371,9 @@ def rail_near(db: duckdb.DuckDBPyConnection, lat: float, lng: float,
 
     {_LEGACY_DISTANCE_DOC}
     """
-    table = f"read_parquet('{source or _local_or_fail(ROADS_FILE)}')"
     delta = radius_m / 111_000 * 1.5
+    table = parquet_table(source or _local_or_fail(ROADS_FILE),
+                          lng - delta, lat - delta, lng + delta, lat + delta)
     import math
     m_per_deg = 111_320 * math.cos(math.radians(lat))
     deg_thresh = radius_m / m_per_deg
@@ -588,6 +597,8 @@ def water_near(db: duckdb.DuckDBPyConnection, lat: float, lng: float,
     m_per_deg = 111_320 * math.cos(math.radians(lat))
     delta = radius_m / 111_000 * 1.5
     deg_thresh = radius_m / m_per_deg
+    table = parquet_table(water_path, lng - delta, lat - delta,
+                          lng + delta, lat + delta)
     # Use overlap logic (not BETWEEN) so large polygons (ocean, bay)
     # whose bbox spans the search area are included.
     where = f"""bbox.xmin <= {lng + delta}
@@ -599,7 +610,7 @@ def water_near(db: duckdb.DuckDBPyConnection, lat: float, lng: float,
         sql = f"""
             SELECT class, subtype,
                    {_legacy_dist_sql(lng, lat, m_per_deg)} AS dist_m
-            FROM read_parquet('{water_path}')
+            FROM {table}
             WHERE {where}
             ORDER BY dist_m
         """
@@ -611,7 +622,7 @@ def water_near(db: duckdb.DuckDBPyConnection, lat: float, lng: float,
                 FROM (
                     SELECT class, subtype,
                            {_closest_point_sql('geometry', lng, lat)} AS cp
-                    FROM read_parquet('{water_path}')
+                    FROM {table}
                     WHERE {where}
                 )
             )

@@ -14,6 +14,7 @@ import math
 import numpy as np
 
 from property_scores.common.config import data_path
+from property_scores.common.grid_window import parquet_table
 
 BUILDINGS_FILE = "overture_buildings.parquet"
 DEFAULT_BUILDING_HEIGHT = 6.0  # 2-storey house
@@ -43,12 +44,14 @@ def buildings_in_radius(db, lat: float, lng: float,
         return []
 
     delta = radius_m / 111_000 * 1.5
+    table = parquet_table(buildings_path, lng - delta, lat - delta,
+                          lng + delta, lat + delta)
 
     sql = f"""
         SELECT COALESCE(height, {DEFAULT_BUILDING_HEIGHT}) as h,
                ST_X(ST_Centroid(geometry)) as clng,
                ST_Y(ST_Centroid(geometry)) as clat
-        FROM read_parquet('{buildings_path}')
+        FROM {table}
         WHERE bbox.xmin < {lng + delta} AND bbox.xmax > {lng - delta}
           AND bbox.ymin < {lat + delta} AND bbox.ymax > {lat - delta}
     """

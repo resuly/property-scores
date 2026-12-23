@@ -37,7 +37,9 @@ import math
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from concurrent.futures import TimeoutError as FuturesTimeoutError
+from contextlib import nullcontext
 
+from property_scores.common.grid_window import GridWindow
 from property_scores.noise.score import noise_score, _TRANSFER_ENABLED
 
 logger = logging.getLogger(__name__)
@@ -148,8 +150,11 @@ def _coverage_gap(lat: float, lng: float) -> bool:
 
 def _node(lat: float, lng: float, expected: str | None = None,
           exclude_aircraft: bool = False, aircraft_estimate: bool = True,
-          syd_anef_2045: bool = False):
+          syd_anef_2045: bool = False, window: GridWindow | None = None):
     """(noise_score result or None, off-path node explained by a coverage gap).
+
+    `window` holds the map rows the grid's nodes share (common/grid_window.py);
+    without it the node reads the files itself, with the same result.
 
     The second item is only ever True for a transfer expectation: physics has
     no raster inputs to be out of coverage of.
@@ -162,7 +167,8 @@ def _node(lat: float, lng: float, expected: str | None = None,
             kw["aircraft_estimate"] = False
         if syd_anef_2045:
             kw["syd_anef_2045"] = True
-        got = noise_score(lat, lng, **kw)
+        with window.active() if window is not None else nullcontext():
+            got = noise_score(lat, lng, **kw)
     except Exception:
         logger.warning("noise surface node failed at %s,%s", lat, lng, exc_info=True)
         return None, False
@@ -235,13 +241,15 @@ def noise_surface(lat: float, lng: float, radius_m: int = RADIUS_DEFAULT_M,
     coverage_gaps = 0
     started = time.monotonic()
 
+    window = GridWindow(lng - half * dlng, lat - half * dlat,
+                        lng + half * dlng, lat + half * dlat)
+
     # Not a `with` block: ThreadPoolExecutor.__exit__ joins every running
     # worker, which would make the deadline decorative.
     pool = ThreadPoolExecutor(max_workers=CONCURRENCY)
     try:
-        node_args = ((expected, exclude_aircraft, aircraft_estimate, True)
-                     if syd_anef_2045 else
-                     (expected, exclude_aircraft, aircraft_estimate))
+        node_args = (expected, exclude_aircraft, aircraft_estimate,
+                     bool(syd_anef_2045), window)
         futures = {pool.submit(_node, nlat, nlng, *node_args): (r, c)
                    for r, c, nlat, nlng in nodes}
         try:

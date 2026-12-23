@@ -959,13 +959,7 @@ def bushfire_score(lat: float, lng: float, *, quick: bool = False) -> dict:
     Combines official planning overlays with satellite-derived vegetation
     and terrain data for full Australia coverage.
     """
-    if not quick:
-        from property_scores.bushfire.cache import get as cache_get, put as cache_put
-        from property_scores.flood.local_overlays import score_shards_token
-        shards = score_shards_token()
-        cached = cache_get(lat, lng, shards)
-        if cached:
-            return cached
+    from property_scores.bushfire.cache import get as cache_get, put as cache_put
 
     state = _detect_state(lat, lng)
     if not state:
@@ -977,14 +971,19 @@ def bushfire_score(lat: float, lng: float, *, quick: bool = False) -> dict:
             "category": None,
         }
 
+    # Neighbours share the surroundings, never the official zone answer.
+    surroundings = None if quick else cache_get(lat, lng, state)
+    from_cache = surroundings is not None
+    read = not quick and not from_cache
+
     # --- All phases in parallel ---
     from concurrent.futures import ThreadPoolExecutor
 
     with ThreadPoolExecutor(max_workers=4) as pool:
         f_overlay = pool.submit(_overlay_check, state, lat, lng)
-        f_veg = None if quick else pool.submit(_vegetation_fuel, lat, lng)
-        f_slope = None if quick else pool.submit(_terrain_slope, lat, lng)
-        f_fire = None if quick else pool.submit(_fire_history_local, state, lat, lng)
+        f_veg = pool.submit(_vegetation_fuel, lat, lng) if read else None
+        f_slope = pool.submit(_terrain_slope, lat, lng) if read else None
+        f_fire = pool.submit(_fire_history_local, state, lat, lng) if read else None
 
     worst_severity, hits, worst_category, overlay_ok, overlay_basis = f_overlay.result()
     fallback = _library_fallback(state, overlay_basis)
@@ -1002,9 +1001,10 @@ def bushfire_score(lat: float, lng: float, *, quick: bool = False) -> dict:
     overlay_clear = (worst_severity is None and overlay_ok
                      and overlay_basis is not None and not incomplete)
 
-    veg = f_veg.result() if f_veg else None
-    slope = f_slope.result() if f_slope else None
-    fire = f_fire.result() if f_fire else None
+    if read:
+        surroundings = (f_veg.result(), f_slope.result(), f_fire.result())
+        cache_put(lat, lng, state, surroundings)
+    veg, slope, fire = surroundings or (None, None, None)
 
     sat_score = _satellite_to_score(veg, slope, fire)
 
@@ -1102,12 +1102,8 @@ def bushfire_score(lat: float, lng: float, *, quick: bool = False) -> dict:
         except Exception:
             logger.exception("indicative BAL computation failed")
 
-    # Not filed when the index moved while this was being computed: the overlay
-    # may have been read on either side of the change. Nor is a stand-in
-    # answer: one broken shard does not move the stamp, and the first request
-    # after it is repaired must be back on the library.
-    if not quick and not fallback and score_shards_token() == shards:
-        cache_put(lat, lng, shards, result)
+    if from_cache:
+        result["cached"] = True  # the surroundings, not the zone answer
 
     return result
 

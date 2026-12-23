@@ -844,26 +844,24 @@ def fire_remote(monkeypatch):
 def _fire():
     out = bushfire_score.bushfire_score(*INSIDE)
     assert (out["score"] is None) == (out["official_zone_status"] == "unavailable")
-    return out["official_zone_status"], out.get("cached", False)
+    return out["official_zone_status"]
 
 
 @pytest.mark.parametrize("damage", [_corrupt, _lose_both])
 def test_a_bushfire_score_from_an_outage_ends_with_it(lib, fire_remote, damage):
-    assert _fire() == ("in_zone", False)
-    assert _fire() == ("in_zone", True)
+    assert _fire() == "in_zone"
     damage(lib)
-    assert _fire() == ("unavailable", False)
-    assert _fire() == ("unavailable", False)
+    assert _fire() == "unavailable"
     lib.publish()
-    assert _fire()[0] == "in_zone"
+    assert _fire() == "in_zone"
 
 
 def test_a_rebuilt_bushfire_shard_is_not_answered_from_the_cache(lib, fire_remote):
-    assert _fire() == ("in_zone", False)
+    assert _fire() == "in_zone"
     lib.sources[FIRE] = _bake(lib.root, FIRE, "bushfire",
                               {"desc": "High Bushfire Hazard Area"}, ELSEWHERE)
     lib.publish()
-    assert _fire() == ("outside", False)
+    assert _fire() == "outside"
 
 
 def test_losing_the_index_mid_score_is_not_filed_as_healthy(
@@ -876,10 +874,10 @@ def test_losing_the_index_mid_score_is_not_filed_as_healthy(
         return real(*args)
 
     monkeypatch.setattr(bushfire_score, "_overlay_check", breaks_first)
-    assert _fire() == ("unavailable", False)
+    assert _fire() == "unavailable"
     monkeypatch.setattr(bushfire_score, "_overlay_check", real)
     lib.publish()
-    assert _fire() == ("in_zone", False)
+    assert _fire() == "in_zone"
 
 
 def test_an_outage_answer_is_not_filed_under_the_restored_index(
@@ -894,9 +892,9 @@ def test_an_outage_answer_is_not_filed_under_the_restored_index(
 
     _corrupt(lib)
     monkeypatch.setattr(bushfire_score, "_overlay_check", restores_after)
-    assert _fire() == ("unavailable", False)
+    assert _fire() == "unavailable"
     monkeypatch.setattr(bushfire_score, "_overlay_check", real)
-    assert _fire() == ("in_zone", False)
+    assert _fire() == "in_zone"
 
 
 # --- 8b. bushfire: which state service may stand in ------------------------
@@ -939,7 +937,6 @@ def test_a_silent_state_service_withholds_the_bushfire_score(
     assert out["coverage"]["official_overlay"] == "unavailable"
     lib.publish()
     after = bushfire_score.bushfire_score(*INSIDE, quick=quick)
-    after.pop("cached", None)
     assert after == before
 
 

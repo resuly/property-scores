@@ -39,6 +39,7 @@ import requests
 
 _session = requests.Session()
 
+from property_scores.common import model_version
 from property_scores.common.au_state import detect_state
 from property_scores.common.config import data_path
 
@@ -562,9 +563,14 @@ def aircraft_noise_penalty(lat: float, lng: float, *,
     inside the Sydney box (see _query_syd_2045). Off, the call is exactly
     the pre-existing one.
     """
+    # The rounded point is the point that gets queried, not just the cache key.
+    # Three decimals moves an address by up to about 70 m, across a contour if
+    # one is near; five is about 1 m. v1 is a pinned model and keeps three.
+    places = 5 if model_version.at_least("v2") else 3
+    lat, lng = round(lat, places), round(lng, places)
     if syd_anef_2045:
-        return _aircraft_cached(round(lat, 3), round(lng, 3), True)
-    return _aircraft_cached(round(lat, 3), round(lng, 3))
+        return _aircraft_cached(lat, lng, True)
+    return _aircraft_cached(lat, lng)
 
 
 @lru_cache(maxsize=256)

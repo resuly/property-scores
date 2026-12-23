@@ -226,3 +226,10 @@ equality tests. Any new change that moves numbers must be gated the same way,
 unless it is a deliberate v1 methodology change (as SBO on 2026-12-03), which
 is listed under "Changes applied to both v1 and v2" and goes through the
 customer notice the licence requires.
+
+## v2 changes (aircraft noise, 2026-12-23)
+
+The official airport contours are read at the address rounded to five decimals
+(about 1 m). v1 keeps three decimals, which moves the point by up to about 70 m.
+The v2 noise result cache has its own slot for this (`:ax5`).
+Tests: `tests/test_aircraft_exact_address.py`.

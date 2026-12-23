@@ -929,11 +929,13 @@ def noise_score(lat: float, lng: float, radius_m: int = 500,
     _aa_mode = _AA_MODE if aircraft_estimate else "off"
     _ck = f"{round(lat, 5)}:{round(lng, 5)}:{radius_m}:{source or ''}:{_CONFIG_SIG}"
     # v1 and v2 processes share this cache file and their noise results differ
-    # only in the quiet-end note's wording. The v2 slot keeps a v1 sentence out
+    # in the quiet-end note's wording and the airport contour lookup. The v2 slot keeps a v1 sentence out
     # of v2 and retires every v2 result cached before the change; the v1 key is
     # untouched.
+    # ax5: v2 reads the airport contours at the address itself. Results cached
+    # while it read them at a ~110 m grid point must not be served again.
     if _quiet_note_v2():
-        _ck += ":qn2"
+        _ck += ":qn2:ax5"
     if exclude_aircraft:
         _ck += ":noair"
     # Its own slot whenever it changes anything (the flag is on), so a result

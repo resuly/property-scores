@@ -77,10 +77,20 @@ def test_shared_cache_never_crosses_versions(monkeypatch):
     ns.noise_score(*ADELAIDE, 500)
     (v1_key,) = store
     assert ":qn2" not in v1_key  # the v1 cache key is unchanged
+    assert ":ax5" not in v1_key
     monkeypatch.setenv("PROPERTY_SCORES_MODEL_VERSION", "v2")
     r = ns.noise_score(*ADELAIDE, 500)
     assert not r.get("cached")
     assert "quiet" not in r["confidence_note"].lower()
+
+
+def test_v2_result_from_the_old_contour_lookup_is_not_served(monkeypatch):
+    store = _setup(monkeypatch, rail=True, version="v2")
+    ns.noise_score(*ADELAIDE, 500)
+    (key,) = store
+    assert ns.noise_score(*ADELAIDE, 500).get("cached")
+    store[key.replace(":ax5", "")] = store.pop(key)  # the slot used before the change
+    assert not ns.noise_score(*ADELAIDE, 500).get("cached")
 
 
 @pytest.mark.parametrize("label,quiet", [
